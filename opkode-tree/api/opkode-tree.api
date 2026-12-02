@@ -1,0 +1,411 @@
+public final class dev/gateguardian/opkode/tree/annotation/AnnotationNodes {
+	public static final fun addAnnotation-bFKBKRg (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun addAnnotation-bFKBKRg (Lorg/objectweb/asm/tree/FieldNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun addAnnotation-bFKBKRg (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun addAnnotation-bFKBKRg (Lorg/objectweb/asm/tree/RecordComponentNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static synthetic fun addAnnotation-bFKBKRg$default (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static synthetic fun addAnnotation-bFKBKRg$default (Lorg/objectweb/asm/tree/FieldNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static synthetic fun addAnnotation-bFKBKRg$default (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static synthetic fun addAnnotation-bFKBKRg$default (Lorg/objectweb/asm/tree/RecordComponentNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun addAnnotation-kTdLEfs (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun addAnnotation-kTdLEfs (Lorg/objectweb/asm/tree/FieldNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun addAnnotation-kTdLEfs (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun addAnnotation-kTdLEfs (Lorg/objectweb/asm/tree/RecordComponentNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static synthetic fun addAnnotation-kTdLEfs$default (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static synthetic fun addAnnotation-kTdLEfs$default (Lorg/objectweb/asm/tree/FieldNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static synthetic fun addAnnotation-kTdLEfs$default (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static synthetic fun addAnnotation-kTdLEfs$default (Lorg/objectweb/asm/tree/RecordComponentNode;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun addParameterAnnotation-kNLnvTY (Lorg/objectweb/asm/tree/MethodNode;ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static synthetic fun addParameterAnnotation-kNLnvTY$default (Lorg/objectweb/asm/tree/MethodNode;ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun addParameterAnnotation-znkub1A (Lorg/objectweb/asm/tree/MethodNode;ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static synthetic fun addParameterAnnotation-znkub1A$default (Lorg/objectweb/asm/tree/MethodNode;ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun allAnnotations (Lorg/objectweb/asm/tree/ClassNode;)Lkotlin/sequences/Sequence;
+	public static final fun allAnnotations (Lorg/objectweb/asm/tree/FieldNode;)Lkotlin/sequences/Sequence;
+	public static final fun allAnnotations (Lorg/objectweb/asm/tree/MethodNode;)Lkotlin/sequences/Sequence;
+	public static final fun allAnnotations (Lorg/objectweb/asm/tree/RecordComponentNode;)Lkotlin/sequences/Sequence;
+	public static final fun allTypeAnnotations (Lorg/objectweb/asm/tree/ClassNode;)Lkotlin/sequences/Sequence;
+	public static final fun allTypeAnnotations (Lorg/objectweb/asm/tree/FieldNode;)Lkotlin/sequences/Sequence;
+	public static final fun allTypeAnnotations (Lorg/objectweb/asm/tree/MethodNode;)Lkotlin/sequences/Sequence;
+	public static final fun allTypeAnnotations (Lorg/objectweb/asm/tree/RecordComponentNode;)Lkotlin/sequences/Sequence;
+	public static final fun buildAnnotationNode-A3dmiuI (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static synthetic fun buildAnnotationNode-A3dmiuI$default (Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun buildAnnotationNode-a3_OtyQ (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static synthetic fun buildAnnotationNode-a3_OtyQ$default (Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun findAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun findAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/FieldNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun findAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun findAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/RecordComponentNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun findAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun findAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/FieldNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun findAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun findAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/RecordComponentNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun findParameterAnnotation-7JlE8r8 (Lorg/objectweb/asm/tree/MethodNode;ILjava/lang/String;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun findParameterAnnotation-z9hkAdI (Lorg/objectweb/asm/tree/MethodNode;ILjava/lang/String;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun findTypeAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/TypeAnnotationNode;
+	public static final fun findTypeAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/FieldNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/TypeAnnotationNode;
+	public static final fun findTypeAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/TypeAnnotationNode;
+	public static final fun findTypeAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/RecordComponentNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/TypeAnnotationNode;
+	public static final fun findTypeAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/TypeAnnotationNode;
+	public static final fun findTypeAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/FieldNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/TypeAnnotationNode;
+	public static final fun findTypeAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/TypeAnnotationNode;
+	public static final fun findTypeAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/RecordComponentNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/TypeAnnotationNode;
+	public static final fun get (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/lang/Object;
+	public static final fun getAnnotation (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static synthetic fun getAnnotation$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AnnotationNode;
+	public static final fun getAnnotationList (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun getAnnotationList$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun getBoolean (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/lang/Boolean;
+	public static synthetic fun getBoolean$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/Boolean;
+	public static final fun getBooleanArray (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)[Z
+	public static synthetic fun getBooleanArray$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)[Z
+	public static final fun getBooleanList (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun getBooleanList$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun getByte (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/lang/Byte;
+	public static synthetic fun getByte$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/Byte;
+	public static final fun getByteArray (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)[B
+	public static synthetic fun getByteArray$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)[B
+	public static final fun getByteList (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun getByteList$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun getChar (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/lang/Character;
+	public static synthetic fun getChar$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/Character;
+	public static final fun getCharArray (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)[C
+	public static synthetic fun getCharArray$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)[C
+	public static final fun getCharList (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun getCharList$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun getDouble (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/lang/Double;
+	public static synthetic fun getDouble$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/Double;
+	public static final fun getDoubleArray (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)[D
+	public static synthetic fun getDoubleArray$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)[D
+	public static final fun getDoubleList (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun getDoubleList$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun getEnum (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ldev/gateguardian/opkode/core/annotation/EnumConstant;
+	public static synthetic fun getEnum$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ldev/gateguardian/opkode/core/annotation/EnumConstant;
+	public static final fun getEnumList (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun getEnumList$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun getFloat (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/lang/Float;
+	public static synthetic fun getFloat$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/Float;
+	public static final fun getFloatArray (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)[F
+	public static synthetic fun getFloatArray$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)[F
+	public static final fun getFloatList (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun getFloatList$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun getInt (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/lang/Integer;
+	public static synthetic fun getInt$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/Integer;
+	public static final fun getIntArray (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)[I
+	public static synthetic fun getIntArray$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)[I
+	public static final fun getIntList (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun getIntList$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun getLong (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/lang/Long;
+	public static synthetic fun getLong$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/Long;
+	public static final fun getLongArray (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)[J
+	public static synthetic fun getLongArray$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)[J
+	public static final fun getLongList (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun getLongList$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun getShort (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/lang/Short;
+	public static synthetic fun getShort$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/Short;
+	public static final fun getShortArray (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)[S
+	public static synthetic fun getShortArray$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)[S
+	public static final fun getShortList (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun getShortList$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun getString (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun getString$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun getStringList (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun getStringList$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun getType (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/lang/String;
+	public static synthetic fun getType$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun getTypeDescriptor (Lorg/objectweb/asm/tree/AnnotationNode;)Ljava/lang/String;
+	public static final fun getTypeList (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/util/List;
+	public static synthetic fun getTypeList$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/List;
+	public static final synthetic fun getTyped (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ljava/lang/Class;)Ljava/lang/Object;
+	public static final synthetic fun getTypedList (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ljava/lang/Class;)Ljava/util/List;
+	public static final fun hasAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;)Z
+	public static final fun hasAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/FieldNode;Ljava/lang/String;)Z
+	public static final fun hasAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;)Z
+	public static final fun hasAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/RecordComponentNode;Ljava/lang/String;)Z
+	public static final fun hasAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;)Z
+	public static final fun hasAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/FieldNode;Ljava/lang/String;)Z
+	public static final fun hasAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;)Z
+	public static final fun hasAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/RecordComponentNode;Ljava/lang/String;)Z
+	public static final fun hasParameterAnnotation-7JlE8r8 (Lorg/objectweb/asm/tree/MethodNode;ILjava/lang/String;)Z
+	public static final fun hasParameterAnnotation-z9hkAdI (Lorg/objectweb/asm/tree/MethodNode;ILjava/lang/String;)Z
+	public static final fun parameterAnnotations (Lorg/objectweb/asm/tree/MethodNode;I)Lkotlin/sequences/Sequence;
+	public static final fun rawValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Ljava/lang/Object;
+	public static synthetic fun rawValue$default (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun removeAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;)Z
+	public static final fun removeAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/FieldNode;Ljava/lang/String;)Z
+	public static final fun removeAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;)Z
+	public static final fun removeAnnotation--8HnqM0 (Lorg/objectweb/asm/tree/RecordComponentNode;Ljava/lang/String;)Z
+	public static final fun removeAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;)Z
+	public static final fun removeAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/FieldNode;Ljava/lang/String;)Z
+	public static final fun removeAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;)Z
+	public static final fun removeAnnotation-iBmx6_w (Lorg/objectweb/asm/tree/RecordComponentNode;Ljava/lang/String;)Z
+	public static final fun removeParameterAnnotation-7JlE8r8 (Lorg/objectweb/asm/tree/MethodNode;ILjava/lang/String;)Z
+	public static final fun removeParameterAnnotation-z9hkAdI (Lorg/objectweb/asm/tree/MethodNode;ILjava/lang/String;)Z
+	public static final fun removeValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;)Z
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;B)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;C)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;D)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;F)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;I)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;J)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ldev/gateguardian/opkode/core/annotation/EnumConstant;)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ljava/lang/Enum;)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ljava/lang/String;)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Lorg/objectweb/asm/tree/AnnotationNode;)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;S)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Z)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[B)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[C)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[D)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[F)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[I)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[J)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[S)V
+	public static final fun set (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[Z)V
+	public static final fun set-7JlE8r8 (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ljava/lang/String;)V
+	public static final fun set-z9hkAdI (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ljava/lang/String;)V
+	public static final fun setArrayValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;B)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;C)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;D)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;F)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;I)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;J)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ldev/gateguardian/opkode/core/annotation/EnumConstant;)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ljava/lang/Enum;)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ljava/lang/String;)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Lorg/objectweb/asm/tree/AnnotationNode;)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;S)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Z)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[B)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[C)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[D)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[F)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[I)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[J)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[S)V
+	public static final fun setValue (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;[Z)V
+	public static final fun setValue-7JlE8r8 (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ljava/lang/String;)V
+	public static final fun setValue-z9hkAdI (Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ljava/lang/String;)V
+	public static final fun valuesMap (Lorg/objectweb/asm/tree/AnnotationNode;)Ljava/util/Map;
+}
+
+public final class dev/gateguardian/opkode/tree/insn/InsnLists {
+	public static final fun allRealInsns (Lorg/objectweb/asm/tree/InsnList;Lkotlin/jvm/functions/Function1;)Z
+	public static final fun anyRealInsn (Lorg/objectweb/asm/tree/InsnList;Lkotlin/jvm/functions/Function1;)Z
+	public static final fun asSequence (Lorg/objectweb/asm/tree/InsnList;)Lkotlin/sequences/Sequence;
+	public static final fun constantValueOrNull (Lorg/objectweb/asm/tree/AbstractInsnNode;)Ljava/lang/Object;
+	public static final fun doubleConstantOrNull (Lorg/objectweb/asm/tree/AbstractInsnNode;)Ljava/lang/Double;
+	public static final fun firstRealInsnOrNull (Lorg/objectweb/asm/tree/InsnList;Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public static synthetic fun firstRealInsnOrNull$default (Lorg/objectweb/asm/tree/InsnList;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public static final fun floatConstantOrNull (Lorg/objectweb/asm/tree/AbstractInsnNode;)Ljava/lang/Float;
+	public static final fun forEachRealInsn (Lorg/objectweb/asm/tree/InsnList;Lkotlin/jvm/functions/Function1;)V
+	public static final fun getFirstRealInsn (Lorg/objectweb/asm/tree/InsnList;)Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public static final fun getLastRealInsn (Lorg/objectweb/asm/tree/InsnList;)Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public static final fun getNextRealInsn (Lorg/objectweb/asm/tree/AbstractInsnNode;)Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public static final fun getPreviousRealInsn (Lorg/objectweb/asm/tree/AbstractInsnNode;)Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public static final fun getRealInsnCount (Lorg/objectweb/asm/tree/InsnList;)I
+	public static final fun intConstantOrNull (Lorg/objectweb/asm/tree/AbstractInsnNode;)Ljava/lang/Integer;
+	public static final fun isRealInsn (Lorg/objectweb/asm/tree/AbstractInsnNode;)Z
+	public static final fun longConstantOrNull (Lorg/objectweb/asm/tree/AbstractInsnNode;)Ljava/lang/Long;
+	public static final fun realInsns (Lorg/objectweb/asm/tree/InsnList;)Lkotlin/sequences/Sequence;
+	public static final fun stringConstantOrNull (Lorg/objectweb/asm/tree/AbstractInsnNode;)Ljava/lang/String;
+}
+
+public final class dev/gateguardian/opkode/tree/insn/InsnMatch {
+	public final fun captureNode (Ljava/lang/String;)Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public final fun captureNodeOrNull (Ljava/lang/String;)Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public final fun captureNodes (Ljava/lang/String;)Ljava/util/List;
+	public final fun get (I)Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public final fun get (Ljava/lang/String;)Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public final fun getFirst ()Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public final fun getInstructions ()Ljava/util/List;
+	public final fun getLast ()Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public final fun getSize ()I
+}
+
+public final class dev/gateguardian/opkode/tree/insn/InsnMatchers {
+	public static final fun findFirstMatch (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnPattern;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;)Ldev/gateguardian/opkode/tree/insn/InsnMatch;
+	public static final fun findFirstMatch (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/tree/insn/InsnMatch;
+	public static final fun findFirstMatch (Lorg/objectweb/asm/tree/MethodNode;Ldev/gateguardian/opkode/tree/insn/InsnPattern;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;)Ldev/gateguardian/opkode/tree/insn/InsnMatch;
+	public static final fun findFirstMatch (Lorg/objectweb/asm/tree/MethodNode;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/tree/insn/InsnMatch;
+	public static synthetic fun findFirstMatch$default (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnPattern;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;ILjava/lang/Object;)Ldev/gateguardian/opkode/tree/insn/InsnMatch;
+	public static synthetic fun findFirstMatch$default (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gateguardian/opkode/tree/insn/InsnMatch;
+	public static synthetic fun findFirstMatch$default (Lorg/objectweb/asm/tree/MethodNode;Ldev/gateguardian/opkode/tree/insn/InsnPattern;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;ILjava/lang/Object;)Ldev/gateguardian/opkode/tree/insn/InsnMatch;
+	public static synthetic fun findFirstMatch$default (Lorg/objectweb/asm/tree/MethodNode;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gateguardian/opkode/tree/insn/InsnMatch;
+	public static final fun findMatches (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnPattern;ZLdev/gateguardian/opkode/tree/insn/MatchBoundary;)Ljava/util/List;
+	public static final fun findMatches (Lorg/objectweb/asm/tree/InsnList;ZLdev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public static final fun findMatches (Lorg/objectweb/asm/tree/MethodNode;Ldev/gateguardian/opkode/tree/insn/InsnPattern;ZLdev/gateguardian/opkode/tree/insn/MatchBoundary;)Ljava/util/List;
+	public static final fun findMatches (Lorg/objectweb/asm/tree/MethodNode;ZLdev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function1;)Ljava/util/List;
+	public static synthetic fun findMatches$default (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnPattern;ZLdev/gateguardian/opkode/tree/insn/MatchBoundary;ILjava/lang/Object;)Ljava/util/List;
+	public static synthetic fun findMatches$default (Lorg/objectweb/asm/tree/InsnList;ZLdev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
+	public static synthetic fun findMatches$default (Lorg/objectweb/asm/tree/MethodNode;Ldev/gateguardian/opkode/tree/insn/InsnPattern;ZLdev/gateguardian/opkode/tree/insn/MatchBoundary;ILjava/lang/Object;)Ljava/util/List;
+	public static synthetic fun findMatches$default (Lorg/objectweb/asm/tree/MethodNode;ZLdev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun insnPattern (Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/tree/insn/InsnPattern;
+	public static final fun replaceAllMatches (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnPattern;Ldev/gateguardian/opkode/tree/insn/RangePreservation;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function1;)I
+	public static final fun replaceAllMatches (Lorg/objectweb/asm/tree/MethodNode;Ldev/gateguardian/opkode/tree/insn/InsnPattern;Ldev/gateguardian/opkode/tree/insn/RangePreservation;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function1;)I
+	public static synthetic fun replaceAllMatches$default (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnPattern;Ldev/gateguardian/opkode/tree/insn/RangePreservation;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)I
+	public static synthetic fun replaceAllMatches$default (Lorg/objectweb/asm/tree/MethodNode;Ldev/gateguardian/opkode/tree/insn/InsnPattern;Ldev/gateguardian/opkode/tree/insn/RangePreservation;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)I
+	public static final fun rewriteAllMatches (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnPattern;Ldev/gateguardian/opkode/tree/insn/RangePreservation;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function2;)I
+	public static final fun rewriteAllMatches (Lorg/objectweb/asm/tree/MethodNode;Ldev/gateguardian/opkode/tree/insn/InsnPattern;Ldev/gateguardian/opkode/tree/insn/RangePreservation;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function2;)I
+	public static synthetic fun rewriteAllMatches$default (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnPattern;Ldev/gateguardian/opkode/tree/insn/RangePreservation;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)I
+	public static synthetic fun rewriteAllMatches$default (Lorg/objectweb/asm/tree/MethodNode;Ldev/gateguardian/opkode/tree/insn/InsnPattern;Ldev/gateguardian/opkode/tree/insn/RangePreservation;Ldev/gateguardian/opkode/tree/insn/MatchBoundary;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)I
+}
+
+public final class dev/gateguardian/opkode/tree/insn/InsnMutations {
+	public static final fun add (Lorg/objectweb/asm/tree/InsnList;Lkotlin/jvm/functions/Function1;)V
+	public static final fun buildInsnList (Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/InsnList;
+	public static final fun insertAfter (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lkotlin/jvm/functions/Function1;)V
+	public static final fun insertBefore (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lkotlin/jvm/functions/Function1;)V
+	public static final fun removeRange (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnMatch;Ldev/gateguardian/opkode/tree/insn/RangePreservation;)V
+	public static final fun removeRange (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Ldev/gateguardian/opkode/tree/insn/RangePreservation;)V
+	public static synthetic fun removeRange$default (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnMatch;Ldev/gateguardian/opkode/tree/insn/RangePreservation;ILjava/lang/Object;)V
+	public static synthetic fun removeRange$default (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Ldev/gateguardian/opkode/tree/insn/RangePreservation;ILjava/lang/Object;)V
+	public static final fun replace (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lkotlin/jvm/functions/Function1;)V
+	public static final fun replace (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/InsnList;)V
+	public static final fun replaceRange (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnMatch;Ldev/gateguardian/opkode/tree/insn/RangePreservation;Lkotlin/jvm/functions/Function1;)V
+	public static final fun replaceRange (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnMatch;Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/RangePreservation;)V
+	public static final fun replaceRange (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Ldev/gateguardian/opkode/tree/insn/RangePreservation;Lkotlin/jvm/functions/Function1;)V
+	public static final fun replaceRange (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/RangePreservation;)V
+	public static synthetic fun replaceRange$default (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnMatch;Ldev/gateguardian/opkode/tree/insn/RangePreservation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun replaceRange$default (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/InsnMatch;Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/RangePreservation;ILjava/lang/Object;)V
+	public static synthetic fun replaceRange$default (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Ldev/gateguardian/opkode/tree/insn/RangePreservation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun replaceRange$default (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/insn/RangePreservation;ILjava/lang/Object;)V
+}
+
+public final class dev/gateguardian/opkode/tree/insn/InsnPattern {
+}
+
+public final class dev/gateguardian/opkode/tree/insn/InsnPatternBuilder {
+	public final fun anyReal ()V
+	public final fun capture (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public final fun doubleConstant (Ljava/lang/Double;)V
+	public static synthetic fun doubleConstant$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Double;ILjava/lang/Object;)V
+	public final fun fieldInsn (Ldev/gateguardian/opkode/core/descriptor/FieldRef;Ljava/lang/Integer;)V
+	public final fun fieldInsn (Ljava/lang/Integer;Ljava/lang/String;)V
+	public static synthetic fun fieldInsn$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ldev/gateguardian/opkode/core/descriptor/FieldRef;Ljava/lang/Integer;ILjava/lang/Object;)V
+	public static synthetic fun fieldInsn$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun fieldInsn-49pzN10 (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun fieldInsn-49pzN10$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun floatConstant (Ljava/lang/Float;)V
+	public static synthetic fun floatConstant$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Float;ILjava/lang/Object;)V
+	public final fun iincInsn (Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public static synthetic fun iincInsn$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)V
+	public final fun insn (Lkotlin/jvm/functions/Function1;)V
+	public final fun intConstant (Ljava/lang/Integer;)V
+	public static synthetic fun intConstant$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Integer;ILjava/lang/Object;)V
+	public final fun invokeDynamicInsn-ttWZNbQ (Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun invokeDynamicInsn-ttWZNbQ$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun jumpInsn (Ljava/lang/Integer;)V
+	public static synthetic fun jumpInsn$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Integer;ILjava/lang/Object;)V
+	public final fun ldc ()V
+	public final fun ldc (Ljava/lang/Object;)V
+	public static synthetic fun ldc$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Object;ILjava/lang/Object;)V
+	public final fun longConstant (Ljava/lang/Long;)V
+	public static synthetic fun longConstant$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Long;ILjava/lang/Object;)V
+	public final fun methodInsn (Ldev/gateguardian/opkode/core/descriptor/MethodRef;Ljava/lang/Integer;)V
+	public static synthetic fun methodInsn$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ldev/gateguardian/opkode/core/descriptor/MethodRef;Ljava/lang/Integer;ILjava/lang/Object;)V
+	public final fun methodInsn-MqbJ0Ng (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun methodInsn-MqbJ0Ng$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun methodInsn-jsPs4gk (Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun methodInsn-jsPs4gk$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun opcode (I)V
+	public final fun opcodes ([I)V
+	public final fun stringConstant (Ljava/lang/String;)V
+	public static synthetic fun stringConstant$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun typeInsn (Ljava/lang/Integer;)V
+	public static synthetic fun typeInsn$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Integer;ILjava/lang/Object;)V
+	public final fun typeInsn-YXuDMkk (Ljava/lang/Integer;Ljava/lang/String;)V
+	public static synthetic fun typeInsn-YXuDMkk$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Integer;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun varInsn (Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public static synthetic fun varInsn$default (Ldev/gateguardian/opkode/tree/insn/InsnPatternBuilder;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)V
+}
+
+public final class dev/gateguardian/opkode/tree/insn/JsrInlining {
+	public static final fun hasJsrOrRet (Lorg/objectweb/asm/tree/MethodNode;)Z
+	public static final fun inlineJsrIfNeeded (Lorg/objectweb/asm/tree/ClassNode;Z)Z
+	public static final fun inlineJsrIfNeeded (Lorg/objectweb/asm/tree/MethodNode;)Z
+	public static synthetic fun inlineJsrIfNeeded$default (Lorg/objectweb/asm/tree/ClassNode;ZILjava/lang/Object;)Z
+}
+
+public final class dev/gateguardian/opkode/tree/insn/MatchBoundary : java/lang/Enum {
+	public static final field BasicBlock Ldev/gateguardian/opkode/tree/insn/MatchBoundary;
+	public static final field Label Ldev/gateguardian/opkode/tree/insn/MatchBoundary;
+	public static final field Unrestricted Ldev/gateguardian/opkode/tree/insn/MatchBoundary;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/gateguardian/opkode/tree/insn/MatchBoundary;
+	public static fun values ()[Ldev/gateguardian/opkode/tree/insn/MatchBoundary;
+}
+
+public final class dev/gateguardian/opkode/tree/insn/RangePreservation : java/lang/Enum {
+	public static final field LabelsAndFrames Ldev/gateguardian/opkode/tree/insn/RangePreservation;
+	public static final field LabelsOnly Ldev/gateguardian/opkode/tree/insn/RangePreservation;
+	public static final field None Ldev/gateguardian/opkode/tree/insn/RangePreservation;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/gateguardian/opkode/tree/insn/RangePreservation;
+	public static fun values ()[Ldev/gateguardian/opkode/tree/insn/RangePreservation;
+}
+
+public final class dev/gateguardian/opkode/tree/node/ClassNodeIo {
+	public static final fun addField-7Z2xIUk (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/FieldNode;
+	public static synthetic fun addField-7Z2xIUk$default (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/FieldNode;
+	public static final fun addMethod-jRjsuMk (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/MethodNode;
+	public static synthetic fun addMethod-jRjsuMk$default (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/MethodNode;
+	public static final fun buildAnnotationClassNode-n8ifpT4 (Ljava/lang/String;IILkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/ClassNode;
+	public static synthetic fun buildAnnotationClassNode-n8ifpT4$default (Ljava/lang/String;IILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/ClassNode;
+	public static final fun buildClassNode-Rng4GC0 (Ljava/lang/String;IILjava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/ClassNode;
+	public static synthetic fun buildClassNode-Rng4GC0$default (Ljava/lang/String;IILjava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/ClassNode;
+	public static final fun buildEnumNode-FMLFwVA (Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/ClassNode;
+	public static synthetic fun buildEnumNode-FMLFwVA$default (Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/ClassNode;
+	public static final fun buildInterfaceNode-FMLFwVA (Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/ClassNode;
+	public static synthetic fun buildInterfaceNode-FMLFwVA$default (Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/ClassNode;
+	public static final fun buildModuleNode-AgAhz7E (Ljava/lang/String;ILjava/lang/String;ILkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/ClassNode;
+	public static synthetic fun buildModuleNode-AgAhz7E$default (Ljava/lang/String;ILjava/lang/String;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/ClassNode;
+	public static final fun buildRecordNode-FMLFwVA (Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/ClassNode;
+	public static synthetic fun buildRecordNode-FMLFwVA$default (Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lorg/objectweb/asm/tree/ClassNode;
+	public static final fun toByteArray (Lorg/objectweb/asm/tree/ClassNode;Ldev/gateguardian/opkode/core/dsl/ClassWriteOptions;)[B
+	public static synthetic fun toByteArray$default (Lorg/objectweb/asm/tree/ClassNode;Ldev/gateguardian/opkode/core/dsl/ClassWriteOptions;ILjava/lang/Object;)[B
+	public static final fun toClassNode (Lorg/objectweb/asm/ClassReader;I)Lorg/objectweb/asm/tree/ClassNode;
+	public static final fun toClassNode ([BI)Lorg/objectweb/asm/tree/ClassNode;
+	public static synthetic fun toClassNode$default (Lorg/objectweb/asm/ClassReader;IILjava/lang/Object;)Lorg/objectweb/asm/tree/ClassNode;
+	public static synthetic fun toClassNode$default ([BIILjava/lang/Object;)Lorg/objectweb/asm/tree/ClassNode;
+	public static final fun toHierarchyResolver (Ljava/lang/Iterable;)Ldev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;
+	public static final fun toHierarchyResolver (Ljava/util/Map;)Ldev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;
+}
+
+public final class dev/gateguardian/opkode/tree/node/TreeNodes {
+	public static final fun findClinit (Lorg/objectweb/asm/tree/ClassNode;)Lorg/objectweb/asm/tree/MethodNode;
+	public static final fun findConstructors (Lorg/objectweb/asm/tree/ClassNode;)Ljava/util/List;
+	public static final fun findField (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/FieldNode;
+	public static final fun findField-dZtyIUI (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;Ljava/lang/String;)Lorg/objectweb/asm/tree/FieldNode;
+	public static synthetic fun findField-dZtyIUI$default (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lorg/objectweb/asm/tree/FieldNode;
+	public static final fun findMethod-MqbJ0Ng (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;Ljava/lang/String;)Lorg/objectweb/asm/tree/MethodNode;
+	public static synthetic fun findMethod-MqbJ0Ng$default (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lorg/objectweb/asm/tree/MethodNode;
+	public static final fun findMethods (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;)Ljava/util/List;
+	public static final fun getClassAccess (Lorg/objectweb/asm/tree/ClassNode;)I
+	public static final fun getClassVersion (Lorg/objectweb/asm/tree/ClassNode;)I
+	public static final fun getFieldAccess (Lorg/objectweb/asm/tree/FieldNode;)I
+	public static final fun getFieldRef (Lorg/objectweb/asm/tree/FieldInsnNode;)Ldev/gateguardian/opkode/core/descriptor/FieldRef;
+	public static final fun getInterfaceNames (Lorg/objectweb/asm/tree/ClassNode;)Ljava/util/List;
+	public static final fun getInternalName (Lorg/objectweb/asm/tree/ClassNode;)Ljava/lang/String;
+	public static final fun getInternalName (Lorg/objectweb/asm/tree/TypeInsnNode;)Ljava/lang/String;
+	public static final fun getMethodAccess (Lorg/objectweb/asm/tree/MethodNode;)I
+	public static final fun getMethodDescriptor (Lorg/objectweb/asm/tree/InvokeDynamicInsnNode;)Ljava/lang/String;
+	public static final fun getMethodDescriptor (Lorg/objectweb/asm/tree/MethodInsnNode;)Ljava/lang/String;
+	public static final fun getMethodDescriptor (Lorg/objectweb/asm/tree/MethodNode;)Ljava/lang/String;
+	public static final fun getMethodRef (Lorg/objectweb/asm/tree/MethodInsnNode;)Ldev/gateguardian/opkode/core/descriptor/MethodRef;
+	public static final fun getOwnerName (Lorg/objectweb/asm/tree/FieldInsnNode;)Ljava/lang/String;
+	public static final fun getOwnerName (Lorg/objectweb/asm/tree/MethodInsnNode;)Ljava/lang/String;
+	public static final fun getSuperInternalName (Lorg/objectweb/asm/tree/ClassNode;)Ljava/lang/String;
+	public static final fun getTypeDescriptor (Lorg/objectweb/asm/tree/FieldInsnNode;)Ljava/lang/String;
+	public static final fun getTypeDescriptor (Lorg/objectweb/asm/tree/FieldNode;)Ljava/lang/String;
+	public static final fun getTypeDescriptor (Lorg/objectweb/asm/tree/RecordComponentNode;)Ljava/lang/String;
+	public static final fun isClinit (Lorg/objectweb/asm/tree/MethodNode;)Z
+	public static final fun isCompileTimeConstant (Lorg/objectweb/asm/tree/FieldNode;)Z
+	public static final fun isConstructor (Lorg/objectweb/asm/tree/MethodNode;)Z
+	public static final fun setClassAccess-gukullU (Lorg/objectweb/asm/tree/ClassNode;I)V
+	public static final fun setClassVersion-5LUBruQ (Lorg/objectweb/asm/tree/ClassNode;I)V
+	public static final fun setFieldAccess-WtTv_GQ (Lorg/objectweb/asm/tree/FieldNode;I)V
+	public static final fun setMethodAccess-SQ_Hvwg (Lorg/objectweb/asm/tree/MethodNode;I)V
+	public static final fun toClassHeader (Lorg/objectweb/asm/tree/ClassNode;)Ldev/gateguardian/opkode/core/hierarchy/ClassHeader;
+}
+

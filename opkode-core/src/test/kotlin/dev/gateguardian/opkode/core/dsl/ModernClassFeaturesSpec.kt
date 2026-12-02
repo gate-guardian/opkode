@@ -1,0 +1,531 @@
+package dev.gateguardian.opkode.core.dsl
+
+import dev.gateguardian.opkode.core.ClassVersion
+import dev.gateguardian.opkode.core.access.ClassAccess
+import dev.gateguardian.opkode.core.access.FieldAccess
+import dev.gateguardian.opkode.core.access.MethodAccess
+import dev.gateguardian.opkode.core.access.ModuleAccess
+import dev.gateguardian.opkode.core.access.ModuleExportAccess
+import dev.gateguardian.opkode.core.access.ModuleOpenAccess
+import dev.gateguardian.opkode.core.access.ModuleRequireAccess
+import dev.gateguardian.opkode.core.descriptor.InternalName
+import dev.gateguardian.opkode.core.descriptor.MethodDescriptor
+import dev.gateguardian.opkode.core.descriptor.TypeDescriptor
+import dev.gateguardian.opkode.test.BytecodeVerifier
+import dev.gateguardian.opkode.test.InMemoryClassLoader
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.Opcodes
+import org.objectweb.asm.TypeReference
+import java.lang.annotation.RetentionPolicy
+import java.lang.module.ModuleDescriptor
+import java.nio.ByteBuffer
+
+class ModernClassFeaturesSpec :
+    FunSpec({
+        test("emitAnnotation, AnnotationValueBuilder defaultValue, outerClass, and typeAnnotation work end-to-end") {
+            val annName = InternalName("dev/gateguardian/opkode/core/dsl/test/Marker")
+            val retentionName = InternalName("java/lang/annotation/Retention")
+            val typeUseAnn = InternalName("dev/gateguardian/opkode/core/dsl/test/NonNullType")
+            val holderName = InternalName("dev/gateguardian/opkode/core/dsl/test/AnnotatedHolder")
+
+            val annBytes =
+                BytecodeVerifier.verifyBytecode(
+                    emitAnnotation(annName) {
+                        annotation(retentionName) {
+                            enumValue("value", RetentionPolicy.RUNTIME)
+                        }
+                        abstractMethod("tag", MethodDescriptor.of(TypeDescriptor.String)) {
+                            defaultValue { value("default-tag") }
+                        }
+                        abstractMethod("weights", MethodDescriptor.of(TypeDescriptor.Int.arrayOf())) {
+                            defaultValue {
+                                array {
+                                    add(1)
+                                    add(2)
+                                }
+                            }
+                        }
+                    },
+                )
+
+            // Empty or duplicate AnnotationValueBuilder emissions fail eagerly
+            shouldThrow<IllegalStateException> {
+                emitAnnotation(InternalName("dev/gateguardian/opkode/core/dsl/test/EmptyDefault")) {
+                    abstractMethod("x", MethodDescriptor.of(TypeDescriptor.Int)) {
+                        defaultValue {}
+                    }
+                }
+            }
+            shouldThrow<IllegalStateException> {
+                emitAnnotation(InternalName("dev/gateguardian/opkode/core/dsl/test/DoubleDefault")) {
+                    abstractMethod("x", MethodDescriptor.of(TypeDescriptor.Int)) {
+                        defaultValue {
+                            value(1)
+                            value(2)
+                        }
+                    }
+                }
+            }
+
+            var seenOuterOwner: String? = null
+            var seenMethodTypeAnn: String? = null
+            val holderBytes =
+                BytecodeVerifier.verifyBytecode(
+                    emitClass(holderName) {
+                        outerClass(
+                            InternalName("dev/gateguardian/opkode/core/dsl/test/OuterHost"),
+                            "make",
+                            MethodDescriptor.VoidNoArgs,
+                        )
+                        annotation(annName) {
+                            value("tag", "on-class")
+                            value("weights", intArrayOf(9, 10))
+                        }
+                        typeAnnotation(TypeReference.newSuperTypeReference(-1), type = typeUseAnn, visible = false)
+                        defaultConstructor()
+                        field("value", TypeDescriptor.Int, FieldAccess.Public) {
+                            annotation(annName) {
+                                value("tag", "on-field")
+                            }
+                            typeAnnotation(TypeReference.newTypeReference(TypeReference.FIELD), type = typeUseAnn)
+                        }
+                        method(
+                            name = "echo",
+                            descriptor = MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.String),
+                        ) {
+                            annotation(annName) {
+                                value("tag", "on-method")
+                            }
+                            typeAnnotation(
+                                TypeReference.newTypeReference(TypeReference.METHOD_RETURN),
+                                type = typeUseAnn,
+                                visible = false,
+                            )
+                            parameterInfo("input")
+                            parameterAnnotation(0, annName) {
+                                value("tag", "on-param")
+                            }
+                            loadParameter(0)
+                            returnValue(TypeDescriptor.String)
+                        }
+                    },
+                )
+
+            ClassReader(holderBytes).accept(
+                object : ClassVisitor(Opcodes.ASM9) {
+                    override fun visitOuterClass(
+                        owner: String?,
+                        name: String?,
+                        descriptor: String?,
+                    ) {
+                        seenOuterOwner = owner
+                    }
+
+                    override fun visitMethod(
+                        access: Int,
+                        name: String?,
+                        descriptor: String?,
+                        signature: String?,
+                        exceptions: Array<out String>?,
+                    ): org.objectweb.asm.MethodVisitor? {
+                        if (name != "echo") return null
+                        return object : org.objectweb.asm.MethodVisitor(Opcodes.ASM9) {
+                            override fun visitTypeAnnotation(
+                                typeRef: Int,
+                                typePath: org.objectweb.asm.TypePath?,
+                                desc: String?,
+                                visible: Boolean,
+                            ): org.objectweb.asm.AnnotationVisitor? {
+                                seenMethodTypeAnn = desc
+                                return null
+                            }
+                        }
+                    }
+                },
+                0,
+            )
+            seenOuterOwner shouldBe "dev/gateguardian/opkode/core/dsl/test/OuterHost"
+            seenMethodTypeAnn shouldBe typeUseAnn.toTypeDescriptor().value
+
+            val loaded = InMemoryClassLoader().loadAll(annBytes, holderBytes)
+
+            @Suppress("UNCHECKED_CAST")
+            val annClass = loaded.getValue(annName.binaryName) as Class<out Annotation>
+            val holderClass = loaded.getValue(holderName.binaryName)
+            val tagMethod = annClass.getMethod("tag")
+            val weightsMethod = annClass.getMethod("weights")
+
+            val classAnn = holderClass.getAnnotation(annClass).shouldNotBeNull()
+            tagMethod.invoke(classAnn) shouldBe "on-class"
+            (weightsMethod.invoke(classAnn) as IntArray).toList().shouldContainExactly(9, 10)
+
+            val fieldAnn = holderClass.getDeclaredField("value").getAnnotation(annClass).shouldNotBeNull()
+            tagMethod.invoke(fieldAnn) shouldBe "on-field"
+            (weightsMethod.invoke(fieldAnn) as IntArray).toList().shouldContainExactly(1, 2)
+
+            val echoMethod = holderClass.getMethod("echo", String::class.java)
+            val methodAnn = echoMethod.getAnnotation(annClass).shouldNotBeNull()
+            tagMethod.invoke(methodAnn) shouldBe "on-method"
+
+            val paramAnn = echoMethod.parameterAnnotations[0].single { annClass.isInstance(it) }
+            tagMethod.invoke(paramAnn) shouldBe "on-param"
+
+            shouldThrow<IllegalStateException> {
+                emitClass(InternalName("dev/gateguardian/opkode/core/dsl/test/InvalidAnnOrder")) {
+                    method("bad", MethodDescriptor.VoidNoArgs, MethodAccess.Public + MethodAccess.Static) {
+                        returnVoid()
+                        annotation(annName)
+                    }
+                }
+            }
+        }
+
+        test("emitEnum synthesizes simple and parameterized enums with values(), valueOf(), and user clinit") {
+            val simpleEnumName = InternalName("dev/gateguardian/opkode/core/dsl/test/Color")
+            val simpleBytes =
+                BytecodeVerifier.verifyBytecode(
+                    emitEnum(simpleEnumName) {
+                        constant("RED")
+                        constant("GREEN")
+                        constant("BLUE")
+                    },
+                )
+
+            val paramEnumName = InternalName("dev/gateguardian/opkode/core/dsl/test/HttpStatus")
+            val ctorDesc = MethodDescriptor.void(TypeDescriptor.String, TypeDescriptor.Int, TypeDescriptor.Int)
+            val paramBytes =
+                BytecodeVerifier.verifyBytecode(
+                    emitEnum(paramEnumName) {
+                        field("code", TypeDescriptor.Int, FieldAccess.Private + FieldAccess.Final)
+                        field("EXTRA", TypeDescriptor.Int, FieldAccess.Public + FieldAccess.Static + FieldAccess.Final)
+
+                        constant("OK", ctorDesc) { push(200) }
+                        constant("NOT_FOUND", ctorDesc) { push(404) }
+
+                        constructor(ctorDesc) {
+                            loadThis()
+                            loadParameter(0)
+                            loadParameter(1)
+                            invokeSpecial(InternalName.Enum, "<init>", DefaultEnumCtorDescriptor)
+                            loadThis()
+                            loadParameter(2)
+                            putField(paramEnumName, "code", TypeDescriptor.Int)
+                            returnVoid()
+                        }
+
+                        method("code", MethodDescriptor.of(TypeDescriptor.Int)) {
+                            loadThis()
+                            getField(paramEnumName, "code", TypeDescriptor.Int)
+                            returnValue(TypeDescriptor.Int)
+                        }
+
+                        clinit {
+                            push(999)
+                            putStatic(paramEnumName, "EXTRA", TypeDescriptor.Int)
+                        }
+                    },
+                )
+
+            val loader = InMemoryClassLoader()
+            val classes = loader.loadAll(simpleBytes, paramBytes)
+
+            val colorClass = classes.getValue(simpleEnumName.binaryName)
+            colorClass.isEnum.shouldBeTrue()
+            val colors = colorClass.enumConstants.map { (it as Enum<*>).name }
+            colors.shouldContainExactly("RED", "GREEN", "BLUE")
+            (colorClass.getMethod("valueOf", String::class.java).invoke(null, "GREEN") as Enum<*>).ordinal shouldBe 1
+
+            val statusClass = classes.getValue(paramEnumName.binaryName)
+            statusClass.isEnum.shouldBeTrue()
+            statusClass.getField("EXTRA").getInt(null) shouldBe 999
+            val ok = statusClass.getMethod("valueOf", String::class.java).invoke(null, "OK")
+            val notFound = statusClass.getMethod("valueOf", String::class.java).invoke(null, "NOT_FOUND")
+            statusClass.getMethod("code").invoke(ok) shouldBe 200
+            statusClass.getMethod("code").invoke(notFound) shouldBe 404
+        }
+
+        test("emitModule produces valid JPMS module-info.class readable by JDK ModuleDescriptor") {
+            val mainCls = InternalName("com/example/app/Main")
+            val serviceCls = InternalName("com/example/spi/Plugin")
+            val implCls = InternalName("com/example/impl/DefaultPlugin")
+
+            val moduleBytes =
+                BytecodeVerifier.verifyBytecode(
+                    emitModule(
+                        name = "com.example.app",
+                        version = "1.0.0",
+                    ) {
+                        mainClass(mainCls)
+                        packageName("com.example.app")
+                        packageName("com/example/internal")
+                        packageName("com.example.impl")
+                        requires("java.base", ModuleRequireAccess.Mandated)
+                        requires("java.logging", ModuleRequireAccess.Transitive)
+                        exports("com.example.app", ModuleExportAccess.None, "com.example.consumer")
+                        opens("com.example.internal", ModuleOpenAccess.None)
+                        uses(serviceCls)
+                        provides(serviceCls, implCls)
+                    },
+                )
+
+            val parsed = ModuleDescriptor.read(ByteBuffer.wrap(moduleBytes))
+            parsed.name() shouldBe "com.example.app"
+            parsed.isOpen.shouldBeFalse()
+            parsed.rawVersion().orElse(null) shouldBe "1.0.0"
+            parsed.mainClass().orElse(null) shouldBe "com.example.app.Main"
+            parsed.packages().shouldContainExactlyInAnyOrder(
+                "com.example.app",
+                "com.example.internal",
+                "com.example.impl",
+            )
+            parsed.requires().map { it.name() }.shouldContainExactlyInAnyOrder("java.base", "java.logging")
+            parsed
+                .exports()
+                .single()
+                .targets()
+                .shouldContainExactly("com.example.consumer")
+            parsed
+                .opens()
+                .single()
+                .source() shouldBe "com.example.internal"
+            parsed.uses().shouldContainExactly("com.example.spi.Plugin")
+            parsed
+                .provides()
+                .single()
+                .providers()
+                .shouldContainExactly("com.example.impl.DefaultPlugin")
+
+            val openModule =
+                ModuleDescriptor.read(
+                    ByteBuffer.wrap(
+                        BytecodeVerifier.verifyBytecode(
+                            emitModule(name = "com.example.open", access = ModuleAccess.Open) {
+                                requires("java.base", ModuleRequireAccess.Mandated)
+                            },
+                        ),
+                    ),
+                )
+            openModule.isOpen.shouldBeTrue()
+
+            shouldThrow<IllegalArgumentException> {
+                emitModule("bad.version", classVersion = ClassVersion.Java8) {}
+            }
+        }
+
+        test("Java 11 NestHost and NestMembers permit private cross-class invocation at runtime") {
+            val hostName = InternalName("dev/gateguardian/opkode/core/dsl/test/NestHost")
+            val memberName = InternalName("dev/gateguardian/opkode/core/dsl/test/NestHost\$Member")
+            val stringDesc = MethodDescriptor.of(TypeDescriptor.String)
+
+            val hostBytes =
+                emitClass(hostName, version = ClassVersion.Java11) {
+                    nestMember(memberName)
+                    defaultConstructor()
+                    method("secret", stringDesc, MethodAccess.Private) {
+                        push("nest-secret")
+                        returnValue(TypeDescriptor.String)
+                    }
+                }
+            val memberBytes =
+                emitClass(memberName, version = ClassVersion.Java11) {
+                    nestHost(hostName)
+                    defaultConstructor()
+                    method(
+                        name = "readSecret",
+                        descriptor = MethodDescriptor.of(TypeDescriptor.String, hostName.toTypeDescriptor()),
+                    ) {
+                        loadParameter(0)
+                        invokeVirtual(hostName, "secret", stringDesc)
+                        returnValue(TypeDescriptor.String)
+                    }
+                }
+
+            val loader = InMemoryClassLoader()
+            val classes = loader.loadAll(hostBytes, memberBytes)
+            BytecodeVerifier.verifyBytecode(hostBytes, loader = loader)
+            BytecodeVerifier.verifyBytecode(memberBytes, loader = loader)
+
+            val hostInstance = classes.getValue(hostName.binaryName).getDeclaredConstructor().newInstance()
+            val memberClass = classes.getValue(memberName.binaryName)
+            val memberInstance = memberClass.getDeclaredConstructor().newInstance()
+            val secret =
+                memberClass
+                    .getMethod("readSecret", classes.getValue(hostName.binaryName))
+                    .invoke(memberInstance, hostInstance)
+            secret shouldBe "nest-secret"
+        }
+
+        test("Java 17 sealed interface with permittedSubclass loads as sealed with permitted subclasses") {
+            val shapeName = InternalName("dev/gateguardian/opkode/core/dsl/test/Shape")
+            val circleName = InternalName("dev/gateguardian/opkode/core/dsl/test/Circle")
+            val rectName = InternalName("dev/gateguardian/opkode/core/dsl/test/Rect")
+
+            val shapeBytes =
+                emitInterface(shapeName, version = ClassVersion.Java17) {
+                    permittedSubclass(circleName)
+                    permittedSubclass(rectName)
+                    abstractMethod("area", MethodDescriptor.of(TypeDescriptor.Int))
+                }
+            val implAccess = ClassAccess.Public + ClassAccess.Final + ClassAccess.Super
+            val circleBytes =
+                emitClass(
+                    circleName,
+                    access = implAccess,
+                    version = ClassVersion.Java17,
+                    interfaces = listOf(shapeName),
+                ) {
+                    defaultConstructor()
+                    method("area", MethodDescriptor.of(TypeDescriptor.Int)) {
+                        push(10)
+                        returnValue(TypeDescriptor.Int)
+                    }
+                }
+            val rectBytes =
+                emitClass(
+                    rectName,
+                    access = implAccess,
+                    version = ClassVersion.Java17,
+                    interfaces = listOf(shapeName),
+                ) {
+                    defaultConstructor()
+                    method("area", MethodDescriptor.of(TypeDescriptor.Int)) {
+                        push(20)
+                        returnValue(TypeDescriptor.Int)
+                    }
+                }
+
+            val loader = InMemoryClassLoader()
+            val classes = loader.loadAll(shapeBytes, circleBytes, rectBytes)
+            BytecodeVerifier.verifyBytecode(shapeBytes, loader = loader)
+            BytecodeVerifier.verifyBytecode(circleBytes, loader = loader)
+            BytecodeVerifier.verifyBytecode(rectBytes, loader = loader)
+
+            val shapeClass = classes.getValue(shapeName.binaryName)
+            shapeClass.isSealed.shouldBeTrue()
+            shapeClass.permittedSubclasses.map { it.name }.shouldContainExactly(
+                circleName.binaryName,
+                rectName.binaryName,
+            )
+            classes.getValue(circleName.binaryName).isSealed.shouldBeFalse()
+        }
+
+        test("Java 17 emitRecord generates real JVM record with components, annotations, and ObjectMethods") {
+            val annName = InternalName("dev/gateguardian/opkode/core/dsl/test/Tag")
+            val retentionName = InternalName("java/lang/annotation/Retention")
+            val pointName = InternalName("dev/gateguardian/opkode/core/dsl/test/Point")
+
+            val annBytes =
+                BytecodeVerifier.verifyBytecode(
+                    emitAnnotation(annName) {
+                        annotation(retentionName) {
+                            enumValue("value", RetentionPolicy.RUNTIME)
+                        }
+                        abstractMethod("value", MethodDescriptor.of(TypeDescriptor.String))
+                    },
+                )
+            val pointBytes =
+                BytecodeVerifier.verifyBytecode(
+                    emitRecord(pointName) {
+                        annotation(annName) {
+                            value("value", "point-record")
+                        }
+                        component("x", TypeDescriptor.Int) {
+                            annotation(annName) {
+                                value("value", "coord-x")
+                            }
+                        }
+                        component("y", TypeDescriptor.Int)
+                        method("sumSq", MethodDescriptor.of(TypeDescriptor.Int)) {
+                            loadThis()
+                            getField(pointName, "x", TypeDescriptor.Int)
+                            dup()
+                            mul(TypeDescriptor.Int)
+                            loadThis()
+                            getField(pointName, "y", TypeDescriptor.Int)
+                            dup()
+                            mul(TypeDescriptor.Int)
+                            add(TypeDescriptor.Int)
+                            returnValue(TypeDescriptor.Int)
+                        }
+                    },
+                )
+
+            val classes = InMemoryClassLoader().loadAll(annBytes, pointBytes)
+
+            @Suppress("UNCHECKED_CAST")
+            val tagClass = classes.getValue(annName.binaryName) as Class<out Annotation>
+            val pointClass = classes.getValue(pointName.binaryName)
+
+            pointClass.isRecord.shouldBeTrue()
+            val components = pointClass.recordComponents
+            components.map { it.name }.shouldContainExactly("x", "y")
+            val compAnn = components[0].getAnnotation(tagClass).shouldNotBeNull()
+            tagClass.getMethod("value").invoke(compAnn) shouldBe "coord-x"
+
+            val ctor = pointClass.getConstructor(Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            val p1 = ctor.newInstance(3, 4)
+            val p2 = ctor.newInstance(3, 4)
+            val p3 = ctor.newInstance(5, 6)
+
+            (p1 == p2).shouldBeTrue()
+            (p1 == p3).shouldBeFalse()
+            p1.hashCode() shouldBe p2.hashCode()
+            p1.toString() shouldBe "Point[x=3, y=4]"
+            pointClass.getMethod("x").invoke(p1) shouldBe 3
+            pointClass.getMethod("y").invoke(p1) shouldBe 4
+            pointClass.getMethod("sumSq").invoke(p1) shouldBe 25
+        }
+
+        test("emitRecord handles V_PREVIEW ClassVersion, rejects Java 8, and validates component names") {
+            val previewVersion = ClassVersion.Java21.withPreview()
+            val previewBytes =
+                BytecodeVerifier.verifyBytecode(
+                    emitRecord(
+                        InternalName("dev/gateguardian/opkode/core/dsl/test/PreviewPoint"),
+                        version = previewVersion,
+                    ) {
+                        component("x", TypeDescriptor.Int)
+                    },
+                )
+            var seenVersion = 0
+            ClassReader(previewBytes).accept(
+                object : ClassVisitor(Opcodes.ASM9) {
+                    override fun visit(
+                        version: Int,
+                        access: Int,
+                        name: String?,
+                        signature: String?,
+                        superName: String?,
+                        interfaces: Array<out String>?,
+                    ) {
+                        seenVersion = version
+                    }
+                },
+                0,
+            )
+            seenVersion shouldBe previewVersion.raw
+
+            shouldThrow<IllegalArgumentException> {
+                emitRecord(
+                    InternalName("dev/gateguardian/opkode/core/dsl/test/OldRecord"),
+                    version = ClassVersion.Java8,
+                ) {}
+            }
+            shouldThrow<IllegalArgumentException> { RecordComponent("bad;name", TypeDescriptor.Int) }
+            shouldThrow<IllegalArgumentException> { RecordComponent("bad/name", TypeDescriptor.Int) }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("dev/gateguardian/opkode/core/dsl/test/InvalidRcClass")) {
+                    recordComponent("a;b", TypeDescriptor.Int)
+                }
+            }
+        }
+    })

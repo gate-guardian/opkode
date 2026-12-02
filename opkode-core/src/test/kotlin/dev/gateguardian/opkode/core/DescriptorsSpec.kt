@@ -1,0 +1,208 @@
+package dev.gateguardian.opkode.core
+
+import dev.gateguardian.opkode.core.annotation.EnumConstant
+import dev.gateguardian.opkode.core.descriptor.FieldRef
+import dev.gateguardian.opkode.core.descriptor.InternalName
+import dev.gateguardian.opkode.core.descriptor.MethodDescriptor
+import dev.gateguardian.opkode.core.descriptor.MethodRef
+import dev.gateguardian.opkode.core.descriptor.TypeDescriptor
+import dev.gateguardian.opkode.core.descriptor.TypeKind
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import org.objectweb.asm.Opcodes
+import org.objectweb.asm.Type
+import java.lang.annotation.RetentionPolicy
+
+class DescriptorsSpec :
+    FunSpec({
+        test("InternalName validates class and array internal names and maps KClass consistently") {
+            val str = InternalName("java/lang/String")
+            str.isArray.shouldBeFalse()
+            str.binaryName shouldBe "java.lang.String"
+            str.packageName shouldBe "java.lang"
+            str.simpleName shouldBe "String"
+            str.toTypeDescriptor() shouldBe TypeDescriptor.String
+            str.toAsmType() shouldBe Type.getObjectType("java/lang/String")
+
+            val defaultPkg = InternalName("Main")
+            defaultPkg.packageName shouldBe ""
+            defaultPkg.simpleName shouldBe "Main"
+
+            val arr = InternalName("[[Ljava/lang/String;")
+            arr.isArray.shouldBeTrue()
+            arr.packageName shouldBe ""
+            arr.simpleName shouldBe "[[Ljava/lang/String;"
+            arr.toTypeDescriptor() shouldBe TypeDescriptor("[[Ljava/lang/String;")
+
+            InternalName.fromBinaryName("dev.gateguardian.Foo") shouldBe InternalName("dev/gateguardian/Foo")
+            InternalName.of<Int>() shouldBe InternalName("java/lang/Integer")
+            InternalName.of(Int::class) shouldBe InternalName("java/lang/Integer")
+            InternalName.of(IntArray::class) shouldBe InternalName("[I")
+        }
+
+        test("InternalName rejects invalid formats and primitive Java Class instances") {
+            shouldThrow<IllegalArgumentException> { InternalName("") }
+            shouldThrow<IllegalArgumentException> { InternalName("java.lang.String") }
+            shouldThrow<IllegalArgumentException> { InternalName("Ljava/lang/String;") }
+            shouldThrow<IllegalArgumentException> { InternalName("/java/lang/String") }
+            shouldThrow<IllegalArgumentException> { InternalName("java/lang/String/") }
+            shouldThrow<IllegalArgumentException> { InternalName("java//String") }
+            shouldThrow<IllegalArgumentException> { InternalName("[V") }
+            shouldThrow<IllegalArgumentException> { InternalName.of(Int::class.javaPrimitiveType!!) }
+            shouldThrow<IllegalArgumentException> { InternalName.of(Type.INT_TYPE) }
+        }
+
+        test("TypeDescriptor and TypeKind model primitives, references, arrays, and Unit vs Void") {
+            TypeDescriptor.of<Int>() shouldBe TypeDescriptor.Int
+            TypeDescriptor.of<Int?>() shouldBe TypeDescriptor("Ljava/lang/Integer;")
+            TypeDescriptor.of(Integer::class.java) shouldBe TypeDescriptor("Ljava/lang/Integer;")
+            TypeDescriptor.of(Int::class.javaPrimitiveType!!) shouldBe TypeDescriptor.Int
+            TypeDescriptor.of<String>() shouldBe TypeDescriptor.String
+            TypeDescriptor.of<IntArray>() shouldBe TypeDescriptor("[I")
+            TypeDescriptor.of<Unit>() shouldBe TypeDescriptor("Lkotlin/Unit;")
+
+            TypeDescriptor.Void.kind shouldBe TypeKind.Void
+            TypeDescriptor.Void.slotSize shouldBe 0
+            TypeDescriptor.Void.isVoid.shouldBeTrue()
+            TypeDescriptor.Void.isPrimitive.shouldBeFalse()
+
+            TypeDescriptor.Boolean.kind shouldBe TypeKind.Boolean
+            TypeKind.Boolean.isSubword.shouldBeTrue()
+            TypeKind.Boolean.isNumeric.shouldBeFalse()
+            TypeKind.Byte.isSubword.shouldBeTrue()
+            TypeKind.Byte.isIntegral.shouldBeTrue()
+            TypeKind.Float.isFloatingPoint.shouldBeTrue()
+            TypeKind.Double.slotSize shouldBe 2
+            TypeKind.Int.toTypeDescriptorOrNull() shouldBe TypeDescriptor.Int
+            TypeKind.Reference.toTypeDescriptorOrNull().shouldBeNull()
+
+            TypeDescriptor.Long.slotSize shouldBe 2
+            TypeDescriptor.Double.slotSize shouldBe 2
+            TypeDescriptor.Int.slotSize shouldBe 1
+            TypeDescriptor.Int.isPrimitive.shouldBeTrue()
+
+            val matrix = TypeDescriptor.String.arrayOf(2)
+            matrix.kind shouldBe TypeKind.Reference
+            matrix.value shouldBe "[[Ljava/lang/String;"
+            matrix.isArray.shouldBeTrue()
+            matrix.isReference.shouldBeTrue()
+            matrix.arrayDimensions shouldBe 2
+            matrix.componentType() shouldBe TypeDescriptor("[Ljava/lang/String;")
+            matrix.elementType() shouldBe TypeDescriptor.String
+            matrix.toInternalName() shouldBe InternalName("[[Ljava/lang/String;")
+            TypeDescriptor.String.toInternalName() shouldBe InternalName.String
+
+            shouldThrow<IllegalArgumentException> { TypeDescriptor.Void.arrayOf() }
+            shouldThrow<IllegalArgumentException> { TypeDescriptor.Int.toInternalName() }
+            shouldThrow<IllegalArgumentException> { TypeDescriptor("[V") }
+            shouldThrow<IllegalArgumentException> { TypeDescriptor("Ljava.lang.String;") }
+        }
+
+        test("MethodDescriptor validates signatures, void factories, and computes parameter slots") {
+            MethodDescriptor.void() shouldBe MethodDescriptor.VoidNoArgs
+            MethodDescriptor.void(TypeDescriptor.Int) shouldBe MethodDescriptor("(I)V")
+            MethodDescriptor.void(listOf(TypeDescriptor.Int, TypeDescriptor.String)) shouldBe
+                MethodDescriptor("(ILjava/lang/String;)V")
+
+            val md =
+                MethodDescriptor.of(
+                    returnType = TypeDescriptor.Double,
+                    TypeDescriptor.Int,
+                    TypeDescriptor.Long,
+                    TypeDescriptor.String,
+                    TypeDescriptor.Double,
+                )
+            md.value shouldBe "(IJLjava/lang/String;D)D"
+            md.parameterPrefix shouldBe "(IJLjava/lang/String;D)"
+            md.returnType shouldBe TypeDescriptor.Double
+            md.parameterCount shouldBe 4
+            md.parameterSlots shouldBe 6
+            md.parameterTypes.shouldContainExactly(
+                TypeDescriptor.Int,
+                TypeDescriptor.Long,
+                TypeDescriptor.String,
+                TypeDescriptor.Double,
+            )
+
+            md.totalParameterSlots(isStatic = true) shouldBe 6
+            md.totalParameterSlots(isStatic = false) shouldBe 7
+
+            md.parameterSlotOffset(0, isStatic = true) shouldBe 0
+            md.parameterSlotOffset(1, isStatic = true) shouldBe 1
+            md.parameterSlotOffset(2, isStatic = true) shouldBe 3
+            md.parameterSlotOffset(3, isStatic = true) shouldBe 4
+
+            md.parameterSlotOffset(0, isStatic = false) shouldBe 1
+            md.parameterSlotOffset(1, isStatic = false) shouldBe 2
+            md.parameterSlotOffset(2, isStatic = false) shouldBe 4
+            md.parameterSlotOffset(3, isStatic = false) shouldBe 5
+
+            shouldThrow<IndexOutOfBoundsException> { md.parameterSlotOffset(-1, isStatic = true) }
+            shouldThrow<IndexOutOfBoundsException> { md.parameterSlotOffset(4, isStatic = true) }
+            shouldThrow<IllegalArgumentException> { MethodDescriptor("(V)V") }
+            shouldThrow<IllegalArgumentException> { MethodDescriptor("()X") }
+        }
+
+        test("ClassVersion compares major/minor safely including preview flags") {
+            ClassVersion.Java8.raw shouldBe Opcodes.V1_8
+            ClassVersion.Java8.major shouldBe Opcodes.V1_8
+            ClassVersion.Java8.minor shouldBe 0
+            ClassVersion.Java8.isPreview.shouldBeFalse()
+
+            val preview21 = ClassVersion.Java21.withPreview()
+            preview21.major shouldBe Opcodes.V21
+            preview21.minor shouldBe 0xFFFF
+            preview21.isPreview.shouldBeTrue()
+            preview21.withoutPreview() shouldBe ClassVersion.Java21
+            (preview21 > ClassVersion.Java17).shouldBeTrue()
+            (preview21 > ClassVersion.Java21).shouldBeTrue()
+            (ClassVersion.Java22 > preview21).shouldBeTrue()
+            (ClassVersion.of(65, 0) == ClassVersion.Java21).shouldBeTrue()
+
+            shouldThrow<IllegalArgumentException> { ClassVersion(44) }
+        }
+
+        test("FieldRef, MethodRef, and EnumConstant support reflection factories and structural equality") {
+            val outRef = FieldRef.of(System::class.java.getField("out"))
+            outRef.owner shouldBe InternalName("java/lang/System")
+            outRef.name shouldBe "out"
+            outRef.type shouldBe TypeDescriptor("Ljava/io/PrintStream;")
+            outRef shouldBe FieldRef(InternalName("java/lang/System"), "out", TypeDescriptor("Ljava/io/PrintStream;"))
+
+            val lenRef = MethodRef.of(String::class.java.getMethod("length"))
+            lenRef.owner shouldBe InternalName.String
+            lenRef.name shouldBe "length"
+            lenRef.descriptor shouldBe MethodDescriptor.of(TypeDescriptor.Int)
+            lenRef.isInterface.shouldBeFalse()
+
+            val ctorRef = MethodRef.of(StringBuilder::class.java.getConstructor(String::class.java))
+            ctorRef.name shouldBe "<init>"
+            ctorRef.descriptor shouldBe MethodDescriptor.void(TypeDescriptor.String)
+
+            val ec = EnumConstant.of(RetentionPolicy.RUNTIME)
+            ec shouldBe EnumConstant.of(InternalName("java/lang/annotation/RetentionPolicy"), "RUNTIME")
+
+            shouldThrow<IllegalArgumentException> {
+                FieldRef(InternalName("[I"), "bad", TypeDescriptor.Int)
+            }
+            shouldThrow<IllegalArgumentException> {
+                MethodRef(InternalName.String, "<init>", MethodDescriptor.of(TypeDescriptor.Int))
+            }
+        }
+
+        test("TypeDescriptor and MethodDescriptor enforce JVMS 255-dimension array limit") {
+            TypeDescriptor.Int.arrayOf(255).arrayDimensions shouldBe 255
+            shouldThrow<IllegalArgumentException> { TypeDescriptor.Int.arrayOf(0) }
+            shouldThrow<IllegalArgumentException> { TypeDescriptor.Int.arrayOf(256) }
+            shouldThrow<IllegalArgumentException> { TypeDescriptor.Int.arrayOf(200).arrayOf(56) }
+
+            TypeDescriptor("[".repeat(255) + "I").arrayDimensions shouldBe 255
+            shouldThrow<IllegalArgumentException> { TypeDescriptor("[".repeat(256) + "I") }
+            shouldThrow<IllegalArgumentException> { MethodDescriptor("(" + "[".repeat(256) + "I)V") }
+        }
+    })

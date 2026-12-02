@@ -1,0 +1,10 @@
+config:
+  validation: true
+  warningsAsErrors: false
+
+style:
+  MagicNumber:
+    active: true
+    excludes:
+      - "**/testfixtures/**"
+      - "**/test/**"

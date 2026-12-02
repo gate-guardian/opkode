@@ -1,0 +1,61 @@
+public final class dev/gateguardian/opkode/test/BytecodeVerificationException : java/lang/AssertionError {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/gateguardian/opkode/test/BytecodeVerifier {
+	public static final field INSTANCE Ldev/gateguardian/opkode/test/BytecodeVerifier;
+	public final fun verifyBytecode ([BLdev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;ZZ)[B
+	public final fun verifyBytecode ([BLjava/lang/ClassLoader;Z)[B
+	public static synthetic fun verifyBytecode$default (Ldev/gateguardian/opkode/test/BytecodeVerifier;[BLdev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;ZZILjava/lang/Object;)[B
+	public static synthetic fun verifyBytecode$default (Ldev/gateguardian/opkode/test/BytecodeVerifier;[BLjava/lang/ClassLoader;ZILjava/lang/Object;)[B
+	public final fun verifyClassNode (Lorg/objectweb/asm/tree/ClassNode;ZLdev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;ZZ)[B
+	public final fun verifyClassNode (Lorg/objectweb/asm/tree/ClassNode;ZLjava/lang/ClassLoader;Z)[B
+	public static synthetic fun verifyClassNode$default (Ldev/gateguardian/opkode/test/BytecodeVerifier;Lorg/objectweb/asm/tree/ClassNode;ZLdev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;ZZILjava/lang/Object;)[B
+	public static synthetic fun verifyClassNode$default (Ldev/gateguardian/opkode/test/BytecodeVerifier;Lorg/objectweb/asm/tree/ClassNode;ZLjava/lang/ClassLoader;ZILjava/lang/Object;)[B
+	public final fun verifyLegacyBytecode ([BLdev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;ZZ)[B
+	public final fun verifyLegacyBytecode ([BLjava/lang/ClassLoader;Z)[B
+	public static synthetic fun verifyLegacyBytecode$default (Ldev/gateguardian/opkode/test/BytecodeVerifier;[BLdev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;ZZILjava/lang/Object;)[B
+	public static synthetic fun verifyLegacyBytecode$default (Ldev/gateguardian/opkode/test/BytecodeVerifier;[BLjava/lang/ClassLoader;ZILjava/lang/Object;)[B
+}
+
+public final class dev/gateguardian/opkode/test/BytecodeVerifierKt {
+	public static final fun verifyBytecode (Lorg/objectweb/asm/tree/ClassNode;ZLdev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;ZZ)[B
+	public static final fun verifyBytecode (Lorg/objectweb/asm/tree/ClassNode;ZLjava/lang/ClassLoader;Z)[B
+	public static final fun verifyBytecode ([BLdev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;ZZ)[B
+	public static final fun verifyBytecode ([BLjava/lang/ClassLoader;Z)[B
+	public static synthetic fun verifyBytecode$default (Lorg/objectweb/asm/tree/ClassNode;ZLdev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;ZZILjava/lang/Object;)[B
+	public static synthetic fun verifyBytecode$default (Lorg/objectweb/asm/tree/ClassNode;ZLjava/lang/ClassLoader;ZILjava/lang/Object;)[B
+	public static synthetic fun verifyBytecode$default ([BLdev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;ZZILjava/lang/Object;)[B
+	public static synthetic fun verifyBytecode$default ([BLjava/lang/ClassLoader;ZILjava/lang/Object;)[B
+	public static final fun verifyLegacyBytecode ([BLdev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;ZZ)[B
+	public static final fun verifyLegacyBytecode ([BLjava/lang/ClassLoader;Z)[B
+	public static synthetic fun verifyLegacyBytecode$default ([BLdev/gateguardian/opkode/core/hierarchy/ClassHierarchyResolver;ZZILjava/lang/Object;)[B
+	public static synthetic fun verifyLegacyBytecode$default ([BLjava/lang/ClassLoader;ZILjava/lang/Object;)[B
+}
+
+public final class dev/gateguardian/opkode/test/Disassemblers {
+	public static final fun disassemble (Lorg/objectweb/asm/tree/ClassNode;)Ljava/lang/String;
+	public static final fun disassemble ([BI)Ljava/lang/String;
+	public static synthetic fun disassemble$default ([BIILjava/lang/Object;)Ljava/lang/String;
+	public static final fun toAsmifierSource (Lorg/objectweb/asm/tree/ClassNode;)Ljava/lang/String;
+	public static final fun toAsmifierSource ([BI)Ljava/lang/String;
+	public static synthetic fun toAsmifierSource$default ([BIILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/gateguardian/opkode/test/InMemoryClassLoader : java/lang/ClassLoader {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/ClassLoader;)V
+	public synthetic fun <init> (Ljava/lang/ClassLoader;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun define ([B)Ljava/lang/Class;
+	public final fun defineAll (Ljava/lang/Iterable;)Ljava/util/Map;
+	public final fun defineAll ([[B)Ljava/util/Map;
+	public final fun defineAndVerify ([B)Ljava/lang/Class;
+	public final fun get-ykFVS68 (Ljava/lang/String;)Ljava/lang/Class;
+	public final fun load-ykFVS68 (Ljava/lang/String;)Ljava/lang/Class;
+	public final fun loadAll ([[B)Ljava/util/Map;
+	public final fun register ([B)Ljava/lang/String;
+	public final fun register-A3dmiuI (Ljava/lang/String;[B)V
+	public final fun registerAll ([[B)Ljava/util/List;
+}
+
