@@ -8,4 +8,5 @@ dependencies {
     implementation(libs.vanniktech.publish.plugin)
     implementation(libs.spotless.gradle.plugin)
     implementation(libs.detekt.gradle.plugin)
+    implementation(libs.kover.gradle.plugin)
 }

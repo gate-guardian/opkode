@@ -1,0 +1,22 @@
+#!/usr/bin/env sh
+set -eu
+
+if command -v java >/dev/null 2>&1; then
+    java_ok=1
+elif [ -n "${JAVA_HOME:-}" ] && [ -x "${JAVA_HOME}/bin/java" ]; then
+    java_ok=1
+else
+    java_ok=0
+fi
+
+if [ "$java_ok" -ne 1 ]; then
+    cat >&2 <<'EOF'
+ERROR: Java runtime not found in PATH or JAVA_HOME.
+Run inside the Nix development shell (`nix develop`), or bypass once with:
+  git push --no-verify
+EOF
+    exit 1
+fi
+
+echo "Running Spotless format check before push..."
+exec ./gradlew spotlessCheck

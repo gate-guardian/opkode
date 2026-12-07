@@ -8,6 +8,7 @@ build/
 
 # IDE
 .idea/
+.direnv/
 *.iml
 *.ipr
 *.iws

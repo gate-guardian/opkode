@@ -1,4 +1,5 @@
 plugins {
+    id("maven-publish")
     id("com.vanniktech.maven.publish")
 }
 
@@ -7,7 +8,7 @@ version = providers.gradleProperty("VERSION_NAME").get()
 
 mavenPublishing {
     coordinates(group.toString(), project.name, version.toString())
-    publishToMavenCentral()
+    publishToMavenCentral(automaticRelease = true)
 
     val hasSigningKey =
         providers.gradleProperty("signingInMemoryKey").isPresent ||
@@ -48,6 +49,52 @@ mavenPublishing {
             url.set("https://github.com/gate-guardian/opkode")
             connection.set("scm:git:https://github.com/gate-guardian/opkode.git")
             developerConnection.set("scm:git:ssh://git@github.com/gate-guardian/opkode.git")
+        }
+    }
+}
+
+val privateRepoUrl =
+    providers
+        .gradleProperty("privateRepoUrl")
+        .orElse(providers.environmentVariable("PRIVATE_MAVEN_URL"))
+        .orNull
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+
+if (privateRepoUrl != null) {
+    val privateRepoUsername =
+        providers
+            .gradleProperty("privateRepoUsername")
+            .orElse(providers.environmentVariable("PRIVATE_MAVEN_USERNAME"))
+            .orNull
+            ?.takeIf { it.isNotBlank() }
+    val privateRepoPassword =
+        providers
+            .gradleProperty("privateRepoPassword")
+            .orElse(providers.environmentVariable("PRIVATE_MAVEN_PASSWORD"))
+            .orNull
+            ?.takeIf { it.isNotBlank() }
+    val allowInsecure =
+        providers
+            .gradleProperty("privateRepoAllowInsecureProtocol")
+            .orElse(providers.environmentVariable("PRIVATE_MAVEN_ALLOW_INSECURE_PROTOCOL"))
+            .map { it.equals("true", ignoreCase = true) }
+            .orElse(false)
+            .get()
+
+    publishing {
+        repositories {
+            maven {
+                name = "private"
+                url = uri(privateRepoUrl)
+                isAllowInsecureProtocol = allowInsecure
+                if (privateRepoUsername != null || privateRepoPassword != null) {
+                    credentials {
+                        username = privateRepoUsername
+                        password = privateRepoPassword
+                    }
+                }
+            }
         }
     }
 }

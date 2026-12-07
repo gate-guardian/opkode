@@ -5,13 +5,14 @@
 **Type-safe, zero-overhead Kotlin toolkit and structured DSL over [OW2 ASM](https://asm.ow2.io/)**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/gate-guardian/opkode/ci.yml?branch=main&label=CI)](https://github.com/gate-guardian/opkode/actions/workflows/ci.yml)
+[![API Docs](https://img.shields.io/badge/API%20Docs-Dokka-0284c7)](https://gate-guardian.github.io/opkode/)
 [![Maven Central](https://img.shields.io/maven-central/v/dev.gateguardian/opkode-core?label=Maven%20Central&color=2563eb)](https://central.sonatype.com/namespace/dev.gateguardian)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2+-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![JVM](https://img.shields.io/badge/JVM-8+-0f766e)](https://openjdk.org/)
 [![ASM](https://img.shields.io/badge/ASM-9.11.1-475569)](https://asm.ow2.io/)
 [![License](https://img.shields.io/badge/License-MIT-64748b)](LICENSE)
 
-[Why opkode](#why-opkode) &nbsp;|&nbsp; [Installation](#installation) &nbsp;|&nbsp; [Quick Start](#quick-start) &nbsp;|&nbsp; [Workflows](#workflows) &nbsp;|&nbsp; [Modules](#modules) &nbsp;|&nbsp; [Compatibility](#compatibility)
+[Why opkode](#why-opkode) &nbsp;|&nbsp; [Installation](#installation) &nbsp;|&nbsp; [Quick Start](#quick-start) &nbsp;|&nbsp; [Workflows](#workflows) &nbsp;|&nbsp; [Modules](#modules) &nbsp;|&nbsp; [Compatibility](#compatibility) &nbsp;|&nbsp; [API Docs](https://gate-guardian.github.io/opkode/)
 
 </div>
 
@@ -37,7 +38,12 @@
 
 ## Installation
 
+> [!NOTE]
+> During the `0.x` evolution phase, `opkode` releases are published to a private Maven repository before public Maven Central availability. Configure your internal `maven { ... }` repository block in `settings.gradle.kts` or `build.gradle.kts` before resolving `dev.gateguardian:opkode-*`.
+
 Align module versions with `opkode-bom` in `build.gradle.kts`:
+
+<!-- x-release-please-start-version -->
 
 ```kotlin
 dependencies {
@@ -50,8 +56,12 @@ dependencies {
 }
 ```
 
+<!-- x-release-please-end -->
+
 <details>
 <summary>Gradle Version Catalog (<code>gradle/libs.versions.toml</code>)</summary>
+
+<!-- x-release-please-start-version -->
 
 ```toml
 [versions]
@@ -63,6 +73,8 @@ opkode-core = { module = "dev.gateguardian:opkode-core" }
 opkode-tree = { module = "dev.gateguardian:opkode-tree" }
 opkode-test = { module = "dev.gateguardian:opkode-test" }
 ```
+
+<!-- x-release-please-end -->
 
 </details>
 
@@ -304,8 +316,18 @@ flowchart TD
 ## Development
 
 ```bash
+# Enable local Git hooks (Conventional Commits + pre-push Spotless check)
+./gradlew installGitHooks
+
 # Run unit tests, Kotlin ABI validation, Spotless (ktlint), and Detekt
 ./gradlew check
+
+# Run check + aggregated Dokka HTML docs + aggregated Kover XML coverage
+./gradlew verifyAll
+
+# Generate aggregated Dokka API docs (build/dokka/html) or Kover reports (build/reports/kover)
+./gradlew buildDocs
+./gradlew coverageReport
 
 # Regenerate .api binary compatibility snapshots after intentional API changes
 ./gradlew updateKotlinAbi
@@ -316,6 +338,8 @@ flowchart TD
 # Publish opkode-core, opkode-tree, opkode-test, and opkode-bom to ~/.m2/repository
 ./gradlew publishToMavenLocal
 ```
+
+See [RELEASING.md](RELEASING.md) for automated release, private Maven repository, Maven Central, and GitHub Pages documentation workflows.
 
 ## License
 

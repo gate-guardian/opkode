@@ -1,0 +1,45 @@
+#!/usr/bin/env sh
+set -eu
+
+if [ "$#" -lt 1 ] || [ ! -f "$1" ]; then
+    echo "Usage: $0 <commit-msg-file>" >&2
+    exit 1
+fi
+
+first_line=$(grep -v '^#' "$1" | sed '/^[[:space:]]*$/d' | head -n 1 || true)
+
+if [ -z "$first_line" ]; then
+    echo "ERROR: Empty commit message." >&2
+    exit 1
+fi
+
+case "$first_line" in
+    Merge\ * | Revert\ * | "fixup! "* | "squash! "* | "amend! "*)
+        exit 0
+        ;;
+esac
+
+pattern='^(feat|fix|perf|revert|docs|style|chore|refactor|test|build|ci)(\([a-zA-Z0-9._/-]+\))?!?: .+$'
+if printf '%s\n' "$first_line" | grep -Eq "$pattern"; then
+    exit 0
+fi
+
+cat >&2 <<'EOF'
+ERROR: Commit message does not follow Conventional Commits.
+
+Expected format:
+  <type>[optional (<scope>)][optional !]: <description>
+
+Allowed types:
+  feat, fix, perf, revert, docs, style, chore, refactor, test, build, ci
+
+Examples:
+  feat(core): add InvokeDynamic builder helper
+  fix: preserve stack frames in rewriteAllMatches
+  feat(tree)!: remove deprecated matcher step
+  build(deps): bump asm to 9.11.1
+
+To bypass this check once, run:
+  git commit --no-verify
+EOF
+exit 1

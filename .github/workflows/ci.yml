@@ -5,50 +5,214 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  pr-title:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Validate PR title (Conventional Commits)
+        uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            revert
+            docs
+            style
+            chore
+            refactor
+            test
+            build
+            ci
+
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Validate Gradle Wrapper
+        uses: gradle/actions/wrapper-validation@v6
 
       - name: Set up JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 25
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Run checks (tests, ABI validation, Spotless, Detekt)
         run: ./gradlew check --no-daemon
 
+      - name: Verify aggregated Dokka documentation
+        run: ./gradlew :dokkaGeneratePublicationHtml --no-daemon
+
+      - name: Generate Kover coverage reports
+        run: ./gradlew :koverXmlReport :koverHtmlReport --no-daemon
+
       - name: Verify local Maven publication
         run: ./gradlew publishToMavenLocal --no-daemon
 
+      - name: Publish test and coverage summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob
+          import os
+          import xml.etree.ElementTree as ET
+          from collections import defaultdict
+
+          # --- JUnit test summary ---
+          modules = defaultdict(lambda: [0, 0, 0, 0])  # tests, failures, errors, skipped
+          for path in sorted(glob.glob("*/build/test-results/test/TEST-*.xml")):
+              module = path.split(os.sep, 1)[0]
+              try:
+                  root = ET.parse(path).getroot()
+              except ET.ParseError:
+                  continue
+              modules[module][0] += int(root.attrib.get("tests", 0))
+              modules[module][1] += int(root.attrib.get("failures", 0))
+              modules[module][2] += int(root.attrib.get("errors", 0))
+              modules[module][3] += int(root.attrib.get("skipped", 0))
+
+          if modules:
+              print("### Test Summary (JDK 25)\n")
+              print("| Module | Tests | Passed | Failed | Skipped |")
+              print("| :--- | ---: | ---: | ---: | ---: |")
+              tot_t = tot_f = tot_s = 0
+              for mod in sorted(modules):
+                  t, f, e, s = modules[mod]
+                  failed = f + e
+                  passed = t - failed - s
+                  tot_t += t
+                  tot_f += failed
+                  tot_s += s
+                  print(f"| `{mod}` | {t} | {passed} | {failed} | {s} |")
+              print(f"| **Total** | **{tot_t}** | **{tot_t - tot_f - tot_s}** | **{tot_f}** | **{tot_s}** |")
+              print()
+
+          # --- Kover coverage summary ---
+          kover_xml = "build/reports/kover/report.xml"
+          if os.path.isfile(kover_xml):
+              root = ET.parse(kover_xml).getroot()
+              counters = {}
+              for counter in root.findall("counter"):
+                  c_type = counter.attrib.get("type")
+                  missed = int(counter.attrib.get("missed", 0))
+                  covered = int(counter.attrib.get("covered", 0))
+                  total = missed + covered
+                  pct = (covered / total * 100.0) if total > 0 else 0.0
+                  counters[c_type] = (covered, total, pct)
+
+              print("### Kover Coverage Summary\n")
+              print("| Metric | Covered / Total | Coverage |")
+              print("| :--- | ---: | ---: |")
+              for key, label in [
+                  ("INSTRUCTION", "Instructions"),
+                  ("LINE", "Lines"),
+                  ("BRANCH", "Branches"),
+              ]:
+                  if key in counters:
+                      cov, tot, pct = counters[key]
+                      print(f"| **{label}** | {cov} / {tot} | `{pct:.2f}%` |")
+              print()
+          PY
+
+      - name: Upload failure diagnostic reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-failure-reports-jdk25
+          path: |
+            **/build/reports/tests/test/**
+            **/build/reports/detekt/**
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload Kover coverage report
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: kover-coverage-report
+          path: build/reports/kover/**
+          retention-days: 14
+          if-no-files-found: ignore
+
   test-runtime:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         java-version: [17, 21]
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up JDK ${{ matrix.java-version }}
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: ${{ matrix.java-version }}
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Run tests on JDK ${{ matrix.java-version }}
         run: ./gradlew test --no-daemon
+
+      - name: Upload failure test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-jdk${{ matrix.java-version }}
+          path: "**/build/reports/tests/test/**"
+          retention-days: 7
+          if-no-files-found: ignore
+
+  dependency-submission:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Submit Gradle dependency graph
+        uses: gradle/actions/dependency-submission@v6
+        with:
+          cache-provider: basic
