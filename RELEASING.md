@@ -92,6 +92,7 @@ When ready to publish publicly to Maven Central:
 3. To re-publish an existing tag (for example `v0.x.y`) to Maven Central without cutting a new version, trigger **Actions -> Release -> Run workflow** with:
    - `tag`: `v0.x.y`
    - `target`: `maven-central` (or `both`, or `docs-only` to only redeploy Dokka Pages).
+   - `ref` (optional): git ref or SHA to build and publish instead of the tag contents — e.g. `main` to republish the same `VERSION_NAME` after build-level changes, without moving the release tag.
 
 ---
 

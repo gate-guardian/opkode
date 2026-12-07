@@ -20,6 +20,10 @@ on:
           - maven-central
           - both
           - docs-only
+      ref:
+        description: Optional git ref or SHA to build and publish instead of the tag (e.g. main or a commit SHA)
+        required: false
+        type: string
 
 concurrency:
   group: release-${{ inputs.tag || github.ref }}
@@ -61,6 +65,7 @@ jobs:
       contents: read
     outputs:
       tag_name: ${{ steps.resolve.outputs.tag_name }}
+      checkout_ref: ${{ steps.resolve.outputs.checkout_ref }}
       publish_private: ${{ steps.resolve.outputs.publish_private }}
       publish_maven_central: ${{ steps.resolve.outputs.publish_maven_central }}
       publish_docs: ${{ steps.resolve.outputs.publish_docs }}
@@ -71,6 +76,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_TAG: ${{ inputs.tag }}
           INPUT_TARGET: ${{ inputs.target }}
+          INPUT_REF: ${{ inputs.ref }}
           RP_TAG: ${{ needs.release-please.outputs.tag_name }}
           VAR_TARGET: ${{ vars.PUBLISH_TARGET }}
         run: |
@@ -118,8 +124,11 @@ jobs:
               ;;
           esac
 
+          checkout_ref="${INPUT_REF:-refs/tags/${tag_name}}"
+
           {
             echo "tag_name=${tag_name}"
+            echo "checkout_ref=${checkout_ref}"
             echo "publish_private=${publish_private}"
             echo "publish_maven_central=${publish_maven_central}"
             echo "publish_docs=${publish_docs}"
@@ -128,7 +137,7 @@ jobs:
       - name: Checkout release tag
         uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ steps.resolve.outputs.tag_name }}
+          ref: ${{ steps.resolve.outputs.checkout_ref }}
 
       - name: Verify release version matches tag
         env:
@@ -168,7 +177,10 @@ jobs:
 
   publish-private:
     needs: verify
-    if: needs.verify.outputs.publish_private == 'true'
+    if: >-
+      !cancelled() &&
+      needs.verify.result == 'success' &&
+      needs.verify.outputs.publish_private == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -179,7 +191,7 @@ jobs:
       - name: Checkout release tag
         uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ needs.verify.outputs.tag_name }}
+          ref: ${{ needs.verify.outputs.checkout_ref }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -224,19 +236,22 @@ jobs:
 
   publish-maven-central:
     needs: verify
-    if: needs.verify.outputs.publish_maven_central == 'true'
+    if: >-
+      !cancelled() &&
+      needs.verify.result == 'success' &&
+      needs.verify.outputs.publish_maven_central == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
       contents: read
     environment:
       name: maven-central
-      url: https://central.sonatype.com/namespace/dev.gateguardian
+      url: https://central.sonatype.com/namespace/dev.gateguardian.opkode
     steps:
       - name: Checkout release tag
         uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ needs.verify.outputs.tag_name }}
+          ref: ${{ needs.verify.outputs.checkout_ref }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -279,7 +294,10 @@ jobs:
 
   deploy-docs:
     needs: verify
-    if: needs.verify.outputs.publish_docs == 'true'
+    if: >-
+      !cancelled() &&
+      needs.verify.result == 'success' &&
+      needs.verify.outputs.publish_docs == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -293,7 +311,7 @@ jobs:
       - name: Checkout release tag
         uses: actions/checkout@v7
         with:
-          ref: refs/tags/${{ needs.verify.outputs.tag_name }}
+          ref: ${{ needs.verify.outputs.checkout_ref }}
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6

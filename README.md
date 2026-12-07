@@ -6,7 +6,7 @@
 
 [![CI](https://img.shields.io/github/actions/workflow/status/gate-guardian/opkode/ci.yml?branch=main&label=CI)](https://github.com/gate-guardian/opkode/actions/workflows/ci.yml)
 [![API Docs](https://img.shields.io/badge/API%20Docs-Dokka-0284c7)](https://gate-guardian.github.io/opkode/)
-[![Maven Central](https://img.shields.io/maven-central/v/dev.gateguardian/opkode-core?label=Maven%20Central&color=2563eb)](https://central.sonatype.com/namespace/dev.gateguardian)
+[![Maven Central](https://img.shields.io/maven-central/v/dev.gateguardian.opkode/opkode-core?label=Maven%20Central&color=2563eb)](https://central.sonatype.com/namespace/dev.gateguardian.opkode)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2+-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![JVM](https://img.shields.io/badge/JVM-8+-0f766e)](https://openjdk.org/)
 [![ASM](https://img.shields.io/badge/ASM-9.11.1-475569)](https://asm.ow2.io/)
@@ -39,7 +39,7 @@
 ## Installation
 
 > [!NOTE]
-> During the `0.x` evolution phase, `opkode` releases are published to a private Maven repository before public Maven Central availability. Configure your internal `maven { ... }` repository block in `settings.gradle.kts` or `build.gradle.kts` before resolving `dev.gateguardian:opkode-*`.
+> During the `0.x` evolution phase, `opkode` releases are published to a private Maven repository before public Maven Central availability. Configure your internal `maven { ... }` repository block in `settings.gradle.kts` or `build.gradle.kts` before resolving `dev.gateguardian.opkode:opkode-*`.
 
 Align module versions with `opkode-bom` in `build.gradle.kts`:
 
@@ -47,12 +47,12 @@ Align module versions with `opkode-bom` in `build.gradle.kts`:
 
 ```kotlin
 dependencies {
-    implementation(platform("dev.gateguardian:opkode-bom:0.1.0"))
+    implementation(platform("dev.gateguardian.opkode:opkode-bom:0.1.0"))
 
-    implementation("dev.gateguardian:opkode-core")
-    implementation("dev.gateguardian:opkode-tree") // optional: ClassNode & InsnMatcher utilities
+    implementation("dev.gateguardian.opkode:opkode-core")
+    implementation("dev.gateguardian.opkode:opkode-tree") // optional: ClassNode & InsnMatcher utilities
 
-    testImplementation("dev.gateguardian:opkode-test") // optional: offline verifier & in-memory loader
+    testImplementation("dev.gateguardian.opkode:opkode-test") // optional: offline verifier & in-memory loader
 }
 ```
 
@@ -68,10 +68,10 @@ dependencies {
 opkode = "0.1.0"
 
 [libraries]
-opkode-bom = { module = "dev.gateguardian:opkode-bom", version.ref = "opkode" }
-opkode-core = { module = "dev.gateguardian:opkode-core" }
-opkode-tree = { module = "dev.gateguardian:opkode-tree" }
-opkode-test = { module = "dev.gateguardian:opkode-test" }
+opkode-bom = { module = "dev.gateguardian.opkode:opkode-bom", version.ref = "opkode" }
+opkode-core = { module = "dev.gateguardian.opkode:opkode-core" }
+opkode-tree = { module = "dev.gateguardian.opkode:opkode-tree" }
+opkode-test = { module = "dev.gateguardian.opkode:opkode-test" }
 ```
 
 <!-- x-release-please-end -->
@@ -281,10 +281,10 @@ val textDump = verified.disassemble()
 
 | Module | Coordinates | Transitive API | Purpose |
 | :--- | :--- | :--- | :--- |
-| `opkode-core` | `dev.gateguardian:opkode-core` | `org.ow2.asm:asm` | Value-typed descriptors & access flags, `ClassHierarchyResolver`, streaming `CodeEmitter`, structured control flow, and class/record/enum/module builders. |
-| `opkode-tree` | `dev.gateguardian:opkode-tree` | `opkode-core`, `org.ow2.asm:asm-tree` | `ClassNode` I/O, mutation-safe traversal, range-preserving edits, `InsnMatcher` 2.0, `JSR`/`RET` inlining, and `AnnotationNode` extensions (`asm-commons` internal). |
-| `opkode-test` | `dev.gateguardian:opkode-test` | `opkode-core`, `asm-tree`, `asm-util` | Non-reflective `BytecodeVerifier`, isolated `InMemoryClassLoader`, and `Textifier` / `ASMifier` disassembly helpers. |
-| `opkode-bom` | `dev.gateguardian:opkode-bom` | *(platform constraints)* | Maven BOM / Gradle Java Platform aligning all published `opkode-*` versions. |
+| `opkode-core` | `dev.gateguardian.opkode:opkode-core` | `org.ow2.asm:asm` | Value-typed descriptors & access flags, `ClassHierarchyResolver`, streaming `CodeEmitter`, structured control flow, and class/record/enum/module builders. |
+| `opkode-tree` | `dev.gateguardian.opkode:opkode-tree` | `opkode-core`, `org.ow2.asm:asm-tree` | `ClassNode` I/O, mutation-safe traversal, range-preserving edits, `InsnMatcher` 2.0, `JSR`/`RET` inlining, and `AnnotationNode` extensions (`asm-commons` internal). |
+| `opkode-test` | `dev.gateguardian.opkode:opkode-test` | `opkode-core`, `asm-tree`, `asm-util` | Non-reflective `BytecodeVerifier`, isolated `InMemoryClassLoader`, and `Textifier` / `ASMifier` disassembly helpers. |
+| `opkode-bom` | `dev.gateguardian.opkode:opkode-bom` | *(platform constraints)* | Maven BOM / Gradle Java Platform aligning all published `opkode-*` versions. |
 | `opkode-test-fixtures` | *(internal)* | — | Unpublished `JSR`/`RET`, hierarchy, and access-flag bytecode fixtures for internal test suites. |
 
 ```mermaid
