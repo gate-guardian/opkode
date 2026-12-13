@@ -1068,6 +1068,7 @@ public final class dev/gateguardian/opkode/model/ClassVersion : java/lang/Compar
 	public fun equals (Ljava/lang/Object;)Z
 	public static fun equals-impl (ILjava/lang/Object;)Z
 	public static final fun equals-impl0 (II)Z
+	public static final fun getJavaRelease-impl (I)I
 	public static final fun getMajor-impl (I)I
 	public static final fun getMinor-impl (I)I
 	public final fun getRaw ()I
@@ -1098,6 +1099,9 @@ public final class dev/gateguardian/opkode/model/ClassVersion$Companion {
 	public final fun getJava23-Hs-y9tw ()I
 	public final fun getJava24-Hs-y9tw ()I
 	public final fun getJava25-Hs-y9tw ()I
+	public final fun getJava26-Hs-y9tw ()I
+	public final fun getJava27-Hs-y9tw ()I
+	public final fun getJava28-Hs-y9tw ()I
 	public final fun getJava5-Hs-y9tw ()I
 	public final fun getJava6-Hs-y9tw ()I
 	public final fun getJava7-Hs-y9tw ()I
@@ -1105,6 +1109,7 @@ public final class dev/gateguardian/opkode/model/ClassVersion$Companion {
 	public final fun getJava9-Hs-y9tw ()I
 	public final fun of-cTZwzg4 (II)I
 	public static synthetic fun of-cTZwzg4$default (Ldev/gateguardian/opkode/model/ClassVersion$Companion;IIILjava/lang/Object;)I
+	public final fun ofJava-DnY1mhI (I)I
 }
 
 public final class dev/gateguardian/opkode/model/DynamicConstants {

@@ -165,7 +165,16 @@ class DescriptorsSpec :
             (ClassVersion.Java22 > preview21).shouldBeTrue()
             (ClassVersion.of(65, 0) == ClassVersion.Java21).shouldBeTrue()
 
+            ClassVersion.Java21.javaRelease shouldBe 21
+            ClassVersion.ofJava(21) shouldBe ClassVersion.Java21
+            ClassVersion.ofJava(4).major shouldBe Opcodes.V1_4
+            ClassVersion.Java26.major shouldBe Opcodes.V26
+            ClassVersion.Java21.toString() shouldBe "Java 21 (v65.0)"
+            ClassVersion.of(Opcodes.V1_2).toString() shouldBe "Java 1.2 (v46.0)"
+            preview21.toString().startsWith("Java 21 (preview").shouldBeTrue()
+
             shouldThrow<IllegalArgumentException> { ClassVersion(44) }
+            shouldThrow<IllegalArgumentException> { ClassVersion.ofJava(0) }
         }
 
         test("FieldRef, MethodRef, and EnumConstant support reflection factories and structural equality") {

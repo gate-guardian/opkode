@@ -41,6 +41,12 @@ public value class ClassVersion(
         get() = minor == PREVIEW_MINOR
 
     /**
+     * Java release number (`major - 44`, e.g. `17` for Java 17, `1` for Java 1.1).
+     */
+    public val javaRelease: Int
+        get() = major - JAVA_MAJOR_OFFSET
+
+    /**
      * Returns this classfile version with the preview minor marker (`0xFFFF`) enabled.
      */
     public fun withPreview(): ClassVersion = ClassVersion(major or (PREVIEW_MINOR shl MINOR_SHIFT))
@@ -56,8 +62,7 @@ public value class ClassVersion(
     }
 
     override fun toString(): String {
-        val javaRelease = major - JAVA_MAJOR_OFFSET
-        val label = if (major >= Opcodes.V1_5) "Java $javaRelease" else "major=$major"
+        val label = if (major >= Opcodes.V1_5) "Java $javaRelease" else "Java 1.$javaRelease"
         return if (isPreview) {
             "$label (preview, raw=0x${raw.toUInt().toString(
                 HEX_RADIX,
@@ -69,10 +74,6 @@ public value class ClassVersion(
 
     public companion object {
         private const val HEX_RADIX: Int = 16
-        private const val MAJOR_V22: Int = 66
-        private const val MAJOR_V23: Int = 67
-        private const val MAJOR_V24: Int = 68
-        private const val MAJOR_V25: Int = 69
 
         public val Java5: ClassVersion = ClassVersion(Opcodes.V1_5)
         public val Java6: ClassVersion = ClassVersion(Opcodes.V1_6)
@@ -91,10 +92,13 @@ public value class ClassVersion(
         public val Java19: ClassVersion = ClassVersion(Opcodes.V19)
         public val Java20: ClassVersion = ClassVersion(Opcodes.V20)
         public val Java21: ClassVersion = ClassVersion(Opcodes.V21)
-        public val Java22: ClassVersion = ClassVersion(MAJOR_V22)
-        public val Java23: ClassVersion = ClassVersion(MAJOR_V23)
-        public val Java24: ClassVersion = ClassVersion(MAJOR_V24)
-        public val Java25: ClassVersion = ClassVersion(MAJOR_V25)
+        public val Java22: ClassVersion = ClassVersion(Opcodes.V22)
+        public val Java23: ClassVersion = ClassVersion(Opcodes.V23)
+        public val Java24: ClassVersion = ClassVersion(Opcodes.V24)
+        public val Java25: ClassVersion = ClassVersion(Opcodes.V25)
+        public val Java26: ClassVersion = ClassVersion(Opcodes.V26)
+        public val Java27: ClassVersion = ClassVersion(Opcodes.V27)
+        public val Java28: ClassVersion = ClassVersion(Opcodes.V28)
 
         /**
          * Creates a [ClassVersion] from [major] and optional [minor] version components.
@@ -110,6 +114,14 @@ public value class ClassVersion(
                 "Classfile minor version must be in 0..$MAJOR_MASK, got $minor."
             }
             return ClassVersion(major or (minor shl MINOR_SHIFT))
+        }
+
+        /**
+         * Creates a [ClassVersion] for the given Java release (`ofJava(21)` → major `65`).
+         */
+        public fun ofJava(release: Int): ClassVersion {
+            require(release >= 1) { "Java release must be >= 1, got $release." }
+            return ClassVersion(release + JAVA_MAJOR_OFFSET)
         }
     }
 }
