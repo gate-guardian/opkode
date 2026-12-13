@@ -1,10 +1,10 @@
 package dev.gateguardian.opkode.test
 
-import dev.gateguardian.opkode.core.access.MethodAccess
-import dev.gateguardian.opkode.core.descriptor.InternalName
-import dev.gateguardian.opkode.core.descriptor.MethodDescriptor
-import dev.gateguardian.opkode.core.descriptor.TypeDescriptor
-import dev.gateguardian.opkode.core.dsl.emitClass
+import dev.gateguardian.opkode.emitClass
+import dev.gateguardian.opkode.model.InternalName
+import dev.gateguardian.opkode.model.MethodAccess
+import dev.gateguardian.opkode.model.MethodDescriptor
+import dev.gateguardian.opkode.model.TypeDescriptor
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.string.shouldContain
 import org.objectweb.asm.ClassReader

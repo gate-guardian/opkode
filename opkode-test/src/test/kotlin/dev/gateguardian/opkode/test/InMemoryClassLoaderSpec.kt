@@ -1,6 +1,6 @@
 package dev.gateguardian.opkode.test
 
-import dev.gateguardian.opkode.core.descriptor.InternalName
+import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.testfixtures.HierarchyFixtures
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec

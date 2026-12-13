@@ -1,89 +1,25 @@
 package dev.gateguardian.opkode.tree
 
-import dev.gateguardian.opkode.core.ClassVersion
-import dev.gateguardian.opkode.core.access.ClassAccess
-import dev.gateguardian.opkode.core.access.FieldAccess
-import dev.gateguardian.opkode.core.access.MethodAccess
-import dev.gateguardian.opkode.core.annotation.EnumConstant
-import dev.gateguardian.opkode.core.descriptor.FieldRef
-import dev.gateguardian.opkode.core.descriptor.InternalName
-import dev.gateguardian.opkode.core.descriptor.MethodDescriptor
-import dev.gateguardian.opkode.core.descriptor.MethodRef
-import dev.gateguardian.opkode.core.descriptor.TypeDescriptor
-import dev.gateguardian.opkode.core.dsl.ClassWriteOptions
-import dev.gateguardian.opkode.core.dsl.emitClass
-import dev.gateguardian.opkode.core.emit.Condition
-import dev.gateguardian.opkode.core.emit.construct
-import dev.gateguardian.opkode.core.emit.ifThenElse
-import dev.gateguardian.opkode.core.hierarchy.ClassHierarchyResolver
-import dev.gateguardian.opkode.core.hierarchy.plus
+import dev.gateguardian.opkode.ClassWriteOptions
+import dev.gateguardian.opkode.Condition
+import dev.gateguardian.opkode.construct
+import dev.gateguardian.opkode.emitClass
+import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
+import dev.gateguardian.opkode.hierarchy.plus
+import dev.gateguardian.opkode.ifThenElse
+import dev.gateguardian.opkode.model.AnnotationTarget
+import dev.gateguardian.opkode.model.ClassAccess
+import dev.gateguardian.opkode.model.ClassVersion
+import dev.gateguardian.opkode.model.EnumConstant
+import dev.gateguardian.opkode.model.FieldAccess
+import dev.gateguardian.opkode.model.FieldRef
+import dev.gateguardian.opkode.model.InternalName
+import dev.gateguardian.opkode.model.MethodAccess
+import dev.gateguardian.opkode.model.MethodDescriptor
+import dev.gateguardian.opkode.model.MethodRef
+import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.test.BytecodeVerifier
 import dev.gateguardian.opkode.test.InMemoryClassLoader
-import dev.gateguardian.opkode.tree.annotation.addAnnotation
-import dev.gateguardian.opkode.tree.annotation.addParameterAnnotation
-import dev.gateguardian.opkode.tree.annotation.allTypeAnnotations
-import dev.gateguardian.opkode.tree.annotation.buildAnnotationNode
-import dev.gateguardian.opkode.tree.annotation.findAnnotation
-import dev.gateguardian.opkode.tree.annotation.findParameterAnnotation
-import dev.gateguardian.opkode.tree.annotation.findTypeAnnotation
-import dev.gateguardian.opkode.tree.annotation.getAnnotation
-import dev.gateguardian.opkode.tree.annotation.getAnnotationList
-import dev.gateguardian.opkode.tree.annotation.getBoolean
-import dev.gateguardian.opkode.tree.annotation.getBooleanArray
-import dev.gateguardian.opkode.tree.annotation.getBooleanList
-import dev.gateguardian.opkode.tree.annotation.getByteArray
-import dev.gateguardian.opkode.tree.annotation.getByteList
-import dev.gateguardian.opkode.tree.annotation.getCharArray
-import dev.gateguardian.opkode.tree.annotation.getCharList
-import dev.gateguardian.opkode.tree.annotation.getDouble
-import dev.gateguardian.opkode.tree.annotation.getDoubleArray
-import dev.gateguardian.opkode.tree.annotation.getDoubleList
-import dev.gateguardian.opkode.tree.annotation.getEnum
-import dev.gateguardian.opkode.tree.annotation.getEnumList
-import dev.gateguardian.opkode.tree.annotation.getFloatArray
-import dev.gateguardian.opkode.tree.annotation.getFloatList
-import dev.gateguardian.opkode.tree.annotation.getInt
-import dev.gateguardian.opkode.tree.annotation.getIntArray
-import dev.gateguardian.opkode.tree.annotation.getIntList
-import dev.gateguardian.opkode.tree.annotation.getLong
-import dev.gateguardian.opkode.tree.annotation.getLongArray
-import dev.gateguardian.opkode.tree.annotation.getLongList
-import dev.gateguardian.opkode.tree.annotation.getShortArray
-import dev.gateguardian.opkode.tree.annotation.getShortList
-import dev.gateguardian.opkode.tree.annotation.getString
-import dev.gateguardian.opkode.tree.annotation.getStringList
-import dev.gateguardian.opkode.tree.annotation.getType
-import dev.gateguardian.opkode.tree.annotation.getTypeList
-import dev.gateguardian.opkode.tree.annotation.hasAnnotation
-import dev.gateguardian.opkode.tree.annotation.hasParameterAnnotation
-import dev.gateguardian.opkode.tree.annotation.removeAnnotation
-import dev.gateguardian.opkode.tree.annotation.removeParameterAnnotation
-import dev.gateguardian.opkode.tree.annotation.removeValue
-import dev.gateguardian.opkode.tree.annotation.setArrayValue
-import dev.gateguardian.opkode.tree.annotation.setValue
-import dev.gateguardian.opkode.tree.annotation.valuesMap
-import dev.gateguardian.opkode.tree.insn.realInsns
-import dev.gateguardian.opkode.tree.node.addMethod
-import dev.gateguardian.opkode.tree.node.buildClassNode
-import dev.gateguardian.opkode.tree.node.buildRecordNode
-import dev.gateguardian.opkode.tree.node.classAccess
-import dev.gateguardian.opkode.tree.node.classVersion
-import dev.gateguardian.opkode.tree.node.fieldAccess
-import dev.gateguardian.opkode.tree.node.fieldRef
-import dev.gateguardian.opkode.tree.node.findClinit
-import dev.gateguardian.opkode.tree.node.findConstructors
-import dev.gateguardian.opkode.tree.node.findField
-import dev.gateguardian.opkode.tree.node.findMethod
-import dev.gateguardian.opkode.tree.node.findMethods
-import dev.gateguardian.opkode.tree.node.internalName
-import dev.gateguardian.opkode.tree.node.isClinit
-import dev.gateguardian.opkode.tree.node.isConstructor
-import dev.gateguardian.opkode.tree.node.methodAccess
-import dev.gateguardian.opkode.tree.node.methodRef
-import dev.gateguardian.opkode.tree.node.toByteArray
-import dev.gateguardian.opkode.tree.node.toClassNode
-import dev.gateguardian.opkode.tree.node.toHierarchyResolver
-import dev.gateguardian.opkode.tree.node.typeDescriptor
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -94,7 +30,6 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
-import org.objectweb.asm.TypeReference
 import org.objectweb.asm.tree.FieldInsnNode
 import org.objectweb.asm.tree.FieldNode
 import org.objectweb.asm.tree.MethodInsnNode
@@ -235,7 +170,7 @@ class GraphAndAnnotationsSpec :
                             }
                         }
                     }
-                    typeAnnotation(TypeReference.newSuperTypeReference(-1), type = typeAnn, visible = false)
+                    typeAnnotation(AnnotationTarget.superType(), type = typeAnn, visible = false)
                     method(
                         "run",
                         MethodDescriptor.void(TypeDescriptor.String),

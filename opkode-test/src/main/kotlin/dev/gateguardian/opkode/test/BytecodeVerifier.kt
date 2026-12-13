@@ -2,14 +2,15 @@
 
 package dev.gateguardian.opkode.test
 
-import dev.gateguardian.opkode.core.access.ClassAccess
-import dev.gateguardian.opkode.core.descriptor.InternalName
-import dev.gateguardian.opkode.core.hierarchy.ClassHeader
-import dev.gateguardian.opkode.core.hierarchy.ClassHierarchyResolver
-import dev.gateguardian.opkode.core.hierarchy.HierarchyClassWriter
-import dev.gateguardian.opkode.core.hierarchy.UnresolvedClassException
-import dev.gateguardian.opkode.core.hierarchy.cached
-import dev.gateguardian.opkode.core.hierarchy.isAssignableFrom
+import dev.gateguardian.opkode.BytecodeDsl
+import dev.gateguardian.opkode.hierarchy.ClassHeader
+import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
+import dev.gateguardian.opkode.hierarchy.HierarchyClassWriter
+import dev.gateguardian.opkode.hierarchy.UnresolvedClassException
+import dev.gateguardian.opkode.hierarchy.cached
+import dev.gateguardian.opkode.hierarchy.isAssignableFrom
+import dev.gateguardian.opkode.model.ClassAccess
+import dev.gateguardian.opkode.model.InternalName
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes

@@ -1,17 +1,10 @@
 package dev.gateguardian.opkode.tree
 
-import dev.gateguardian.opkode.core.ClassVersion
+import dev.gateguardian.opkode.model.ClassVersion
 import dev.gateguardian.opkode.test.BytecodeVerifier
 import dev.gateguardian.opkode.test.InMemoryClassLoader
 import dev.gateguardian.opkode.testfixtures.AccessFlagFixtures
 import dev.gateguardian.opkode.testfixtures.JsrFixtures
-import dev.gateguardian.opkode.tree.insn.hasJsrOrRet
-import dev.gateguardian.opkode.tree.insn.inlineJsrIfNeeded
-import dev.gateguardian.opkode.tree.node.classVersion
-import dev.gateguardian.opkode.tree.node.findField
-import dev.gateguardian.opkode.tree.node.findMethod
-import dev.gateguardian.opkode.tree.node.isCompileTimeConstant
-import dev.gateguardian.opkode.tree.node.toClassNode
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue

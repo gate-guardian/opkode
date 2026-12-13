@@ -86,15 +86,15 @@ opkode-test = { module = "dev.gateguardian.opkode:opkode-test" }
 Emit a class implementing `IntUnaryOperator`, verify its stack map frames offline, load it in memory, and invoke it:
 
 ```kotlin
-import dev.gateguardian.opkode.core.descriptor.InternalName
-import dev.gateguardian.opkode.core.descriptor.MethodDescriptor
-import dev.gateguardian.opkode.core.descriptor.TypeDescriptor
-import dev.gateguardian.opkode.core.descriptor.internalName
-import dev.gateguardian.opkode.core.dsl.emitClass
-import dev.gateguardian.opkode.core.emit.Condition
-import dev.gateguardian.opkode.core.emit.ifThenElse
-import dev.gateguardian.opkode.core.emit.mul
-import dev.gateguardian.opkode.core.emit.returnValue
+import dev.gateguardian.opkode.model.InternalName
+import dev.gateguardian.opkode.model.MethodDescriptor
+import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.model.internalName
+import dev.gateguardian.opkode.emitClass
+import dev.gateguardian.opkode.emit.Condition
+import dev.gateguardian.opkode.emit.ifThenElse
+import dev.gateguardian.opkode.emit.mul
+import dev.gateguardian.opkode.emit.returnValue
 import dev.gateguardian.opkode.test.InMemoryClassLoader
 import dev.gateguardian.opkode.test.verifyBytecode
 import java.util.function.IntUnaryOperator
@@ -134,16 +134,16 @@ check(fn.applyAsInt(7) == 49)
 `opkode-core` provides modern classfile builders (`emitClass`, `emitInterface`, `emitAnnotation`, `emitRecord`, `emitEnum`, `emitModule`) and a streaming `CodeEmitter` DSL that automatically tracks `long`/`double` 2-slot offsets, local variable debug names, and reachability.
 
 ```kotlin
-import dev.gateguardian.opkode.core.access.MethodAccess
-import dev.gateguardian.opkode.core.descriptor.InternalName
-import dev.gateguardian.opkode.core.descriptor.MethodDescriptor
-import dev.gateguardian.opkode.core.descriptor.TypeDescriptor
-import dev.gateguardian.opkode.core.dsl.emitRecord
-import dev.gateguardian.opkode.core.emit.add
-import dev.gateguardian.opkode.core.emit.dup
-import dev.gateguardian.opkode.core.emit.intSwitch
-import dev.gateguardian.opkode.core.emit.mul
-import dev.gateguardian.opkode.core.emit.returnValue
+import dev.gateguardian.opkode.model.MethodAccess
+import dev.gateguardian.opkode.model.InternalName
+import dev.gateguardian.opkode.model.MethodDescriptor
+import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.emitRecord
+import dev.gateguardian.opkode.emit.add
+import dev.gateguardian.opkode.emit.dup
+import dev.gateguardian.opkode.emit.intSwitch
+import dev.gateguardian.opkode.emit.mul
+import dev.gateguardian.opkode.emit.returnValue
 
 // Synthesizes canonical constructor, x()/y() accessors, and invokedynamic equals/hashCode/toString
 val pointBytes = emitRecord(InternalName("example/Point")) {
@@ -187,7 +187,7 @@ val pointBytes = emitRecord(InternalName("example/Point")) {
 `opkode-tree` bridges `ByteArray`, `ClassNode`, and `CodeEmitter` for safe inspection and bytecode patching. `MethodNode.rewriteAllMatches` enforces `MatchBoundary.BasicBlock` and `RangePreservation.LabelsAndFrames` by default so peephole rewrites never accidentally cross jump targets, stack frames, or `try`/`catch` boundaries.
 
 ```kotlin
-import dev.gateguardian.opkode.core.emit.add
+import dev.gateguardian.opkode.emit.add
 import dev.gateguardian.opkode.tree.insn.insnPattern
 import dev.gateguardian.opkode.tree.insn.intConstantOrNull
 import dev.gateguardian.opkode.tree.insn.rewriteAllMatches
@@ -229,17 +229,17 @@ val transformedBytes = classNode.toByteArray()
 `opkode-test` validates generated or transformed classes structurally and via data-flow analysis using `ClassHierarchyResolver`—even when none of the target classes exist in a `ClassLoader`—and provides isolated classloading and human-readable disassembly.
 
 ```kotlin
-import dev.gateguardian.opkode.core.descriptor.InternalName
-import dev.gateguardian.opkode.core.descriptor.MethodDescriptor
-import dev.gateguardian.opkode.core.descriptor.TypeDescriptor
-import dev.gateguardian.opkode.core.dsl.ClassWriteOptions
-import dev.gateguardian.opkode.core.dsl.emitClass
-import dev.gateguardian.opkode.core.emit.Condition
-import dev.gateguardian.opkode.core.emit.construct
-import dev.gateguardian.opkode.core.emit.ifThenElse
-import dev.gateguardian.opkode.core.hierarchy.ClassHierarchyResolver
-import dev.gateguardian.opkode.core.hierarchy.cached
-import dev.gateguardian.opkode.core.hierarchy.plus
+import dev.gateguardian.opkode.model.InternalName
+import dev.gateguardian.opkode.model.MethodDescriptor
+import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.ClassWriteOptions
+import dev.gateguardian.opkode.emitClass
+import dev.gateguardian.opkode.emit.Condition
+import dev.gateguardian.opkode.emit.construct
+import dev.gateguardian.opkode.emit.ifThenElse
+import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
+import dev.gateguardian.opkode.hierarchy.cached
+import dev.gateguardian.opkode.hierarchy.plus
 import dev.gateguardian.opkode.test.BytecodeVerifier
 import dev.gateguardian.opkode.test.InMemoryClassLoader
 import dev.gateguardian.opkode.test.disassemble

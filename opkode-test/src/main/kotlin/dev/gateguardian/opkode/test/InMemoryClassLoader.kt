@@ -1,6 +1,6 @@
 package dev.gateguardian.opkode.test
 
-import dev.gateguardian.opkode.core.descriptor.InternalName
+import dev.gateguardian.opkode.model.InternalName
 import org.objectweb.asm.ClassReader
 import java.util.concurrent.ConcurrentHashMap
 

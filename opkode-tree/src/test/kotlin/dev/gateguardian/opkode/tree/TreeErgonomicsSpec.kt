@@ -1,41 +1,15 @@
 package dev.gateguardian.opkode.tree
 
-import dev.gateguardian.opkode.core.access.FieldAccess
-import dev.gateguardian.opkode.core.access.MethodAccess
-import dev.gateguardian.opkode.core.annotation.EnumConstant
-import dev.gateguardian.opkode.core.descriptor.InternalName
-import dev.gateguardian.opkode.core.descriptor.MethodDescriptor
-import dev.gateguardian.opkode.core.descriptor.TypeDescriptor
-import dev.gateguardian.opkode.core.emit.add
-import dev.gateguardian.opkode.core.emit.returnValue
+import dev.gateguardian.opkode.add
+import dev.gateguardian.opkode.model.EnumConstant
+import dev.gateguardian.opkode.model.FieldAccess
+import dev.gateguardian.opkode.model.InternalName
+import dev.gateguardian.opkode.model.MethodAccess
+import dev.gateguardian.opkode.model.MethodDescriptor
+import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.returnValue
 import dev.gateguardian.opkode.test.InMemoryClassLoader
 import dev.gateguardian.opkode.test.verifyBytecode
-import dev.gateguardian.opkode.tree.annotation.addAnnotation
-import dev.gateguardian.opkode.tree.annotation.addParameterAnnotation
-import dev.gateguardian.opkode.tree.annotation.buildAnnotationNode
-import dev.gateguardian.opkode.tree.annotation.findAnnotation
-import dev.gateguardian.opkode.tree.annotation.findParameterAnnotation
-import dev.gateguardian.opkode.tree.annotation.get
-import dev.gateguardian.opkode.tree.annotation.getList
-import dev.gateguardian.opkode.tree.annotation.hasAnnotation
-import dev.gateguardian.opkode.tree.annotation.hasParameterAnnotation
-import dev.gateguardian.opkode.tree.annotation.removeAnnotation
-import dev.gateguardian.opkode.tree.annotation.removeParameterAnnotation
-import dev.gateguardian.opkode.tree.annotation.set
-import dev.gateguardian.opkode.tree.insn.buildInsnList
-import dev.gateguardian.opkode.tree.insn.findFirstMatch
-import dev.gateguardian.opkode.tree.insn.findMatches
-import dev.gateguardian.opkode.tree.insn.firstInsnOfTypeOrNull
-import dev.gateguardian.opkode.tree.insn.forEachInsnOfType
-import dev.gateguardian.opkode.tree.insn.intConstantOrNull
-import dev.gateguardian.opkode.tree.insn.realInsnsOfType
-import dev.gateguardian.opkode.tree.insn.removeRange
-import dev.gateguardian.opkode.tree.insn.replaceRange
-import dev.gateguardian.opkode.tree.node.addField
-import dev.gateguardian.opkode.tree.node.addMethod
-import dev.gateguardian.opkode.tree.node.buildClassNode
-import dev.gateguardian.opkode.tree.node.findField
-import dev.gateguardian.opkode.tree.node.findMethod
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -113,7 +87,7 @@ class TreeErgonomicsSpec :
 
             val standalone =
                 buildAnnotationNode<TreeTestMeta> {
-                    "count" assign 5
+                    this["count"] = 5
                 }
             standalone.get<Int>("count") shouldBe 5
 
