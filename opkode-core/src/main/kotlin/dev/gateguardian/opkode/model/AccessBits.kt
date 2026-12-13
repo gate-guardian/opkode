@@ -61,10 +61,10 @@ internal fun formatAccessFlags(
                 remaining = remaining and flag.bit.inv()
             }
         }
-        if (raw == 0) {
+        if (remaining != 0) {
+            append(if (remaining == raw) " = 0x" else " | 0x").append(remaining.toFlagHex())
+        } else if (raw == 0) {
             append(" = NONE")
-        } else if (remaining != raw && remaining != 0) {
-            append(" | 0x").append(remaining.toFlagHex())
         }
         append(')')
     }

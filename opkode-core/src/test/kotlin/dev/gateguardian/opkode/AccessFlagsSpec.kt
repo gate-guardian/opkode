@@ -37,6 +37,8 @@ class AccessFlagsSpec :
                 .shouldContain("SUPER")
                 .shouldContain("FINAL")
             ClassAccess.None.toString() shouldBe "ClassAccess(0x0000 = NONE)"
+            ClassAccess(0x0002).toString() shouldBe "ClassAccess(0x0002 = 0x0002)"
+            ClassAccess(Opcodes.ACC_PUBLIC or 0x0002).toString() shouldBe "ClassAccess(0x0003 = PUBLIC | 0x0002)"
 
             val packagePrivate = access - ClassAccess.Public
             packagePrivate.isPublic.shouldBeFalse()
