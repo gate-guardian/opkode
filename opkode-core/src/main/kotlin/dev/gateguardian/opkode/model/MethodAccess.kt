@@ -119,6 +119,11 @@ public value class MethodAccess(
         public val Strict: MethodAccess = MethodAccess(Opcodes.ACC_STRICT)
         public val Synthetic: MethodAccess = MethodAccess(Opcodes.ACC_SYNTHETIC)
         public val Mandated: MethodAccess = MethodAccess(Opcodes.ACC_MANDATED)
+
+        /**
+         * ASM pseudo-flag — deprecated is a §4.7.15 attribute, not a JVMS access_flag; ASM folds
+         * it into the access int on read and back into an attribute on write.
+         */
         public val Deprecated: MethodAccess = MethodAccess(Opcodes.ACC_DEPRECATED)
 
         /**

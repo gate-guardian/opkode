@@ -107,7 +107,17 @@ public value class ClassAccess(
         public val Annotation: ClassAccess = ClassAccess(Opcodes.ACC_ANNOTATION)
         public val Enum: ClassAccess = ClassAccess(Opcodes.ACC_ENUM)
         public val Module: ClassAccess = ClassAccess(Opcodes.ACC_MODULE)
+
+        /**
+         * ASM pseudo-flag — record classes are marked by the Record attribute (§4.7.30), not a
+         * JVMS access_flag; ASM synthesizes this bit on read. Write-side no-op.
+         */
         public val Record: ClassAccess = ClassAccess(Opcodes.ACC_RECORD)
+
+        /**
+         * ASM pseudo-flag — deprecated is a §4.7.15 attribute, not a JVMS access_flag; ASM folds
+         * it into the access int on read and back into an attribute on write.
+         */
         public val Deprecated: ClassAccess = ClassAccess(Opcodes.ACC_DEPRECATED)
 
         /**

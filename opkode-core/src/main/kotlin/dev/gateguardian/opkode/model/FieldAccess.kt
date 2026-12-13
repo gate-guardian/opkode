@@ -107,6 +107,11 @@ public value class FieldAccess(
         public val Synthetic: FieldAccess = FieldAccess(Opcodes.ACC_SYNTHETIC)
         public val Enum: FieldAccess = FieldAccess(Opcodes.ACC_ENUM)
         public val Mandated: FieldAccess = FieldAccess(Opcodes.ACC_MANDATED)
+
+        /**
+         * ASM pseudo-flag — deprecated is a §4.7.15 attribute, not a JVMS access_flag; ASM folds
+         * it into the access int on read and back into an attribute on write.
+         */
         public val Deprecated: FieldAccess = FieldAccess(Opcodes.ACC_DEPRECATED)
 
         /**
