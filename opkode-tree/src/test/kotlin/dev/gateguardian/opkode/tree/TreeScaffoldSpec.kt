@@ -1,8 +1,8 @@
 package dev.gateguardian.opkode.tree
 
-import dev.gateguardian.opkode.test.BytecodeVerifier
-import dev.gateguardian.opkode.test.InMemoryClassLoader
 import dev.gateguardian.opkode.testfixtures.JsrFixtures
+import dev.gateguardian.opkode.util.BytecodeVerifier
+import dev.gateguardian.opkode.util.InMemoryClassLoader
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.shouldBe
@@ -15,7 +15,7 @@ import org.objectweb.asm.tree.ClassNode
 
 class TreeScaffoldSpec :
     FunSpec({
-        test("opkode-tree integrates asm-tree, internal asm-commons, opkode-test, and JsrFixtures") {
+        test("opkode-tree integrates asm-tree, internal asm-commons, opkode-util, and JsrFixtures") {
             val jsrBytes = JsrFixtures.simpleJsrBytes()
             val upgraded = ClassNode()
             val adapter =
@@ -40,7 +40,7 @@ class TreeScaffoldSpec :
                 }
             hasJsrOrRet.shouldBeFalse()
 
-            val verified = BytecodeVerifier.verifyClassNode(upgraded, computeFrames = true)
+            val verified = BytecodeVerifier.verify(upgraded)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
             clazz.getMethod("computeWithJsr", Int::class.javaPrimitiveType).invoke(null, 5) shouldBe 25
             clazz.getMethod("tryFinallyJsr", Boolean::class.javaPrimitiveType).invoke(null, false) shouldBe 43

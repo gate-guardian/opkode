@@ -9,9 +9,9 @@ import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.MethodRef
 import dev.gateguardian.opkode.model.TypeDescriptor
-import dev.gateguardian.opkode.test.BytecodeVerifier
-import dev.gateguardian.opkode.test.InMemoryClassLoader
 import dev.gateguardian.opkode.testfixtures.AccessFlagFixtures
+import dev.gateguardian.opkode.util.BytecodeVerifier
+import dev.gateguardian.opkode.util.InMemoryClassLoader
 import dev.gateguardian.opkode.whileLoop
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -128,7 +128,7 @@ class InsnAndMatcherSpec :
                 }
             cn.methods.add(mn)
 
-            val verified = BytecodeVerifier.verifyClassNode(cn)
+            val verified = BytecodeVerifier.verify(cn)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
             val sumUpTo = clazz.getMethod("sumUpTo", Int::class.javaPrimitiveType)
             sumUpTo.invoke(null, 5) shouldBe 15
@@ -189,7 +189,7 @@ class InsnAndMatcherSpec :
                 push(77)
             }
 
-            val verified = BytecodeVerifier.verifyClassNode(cn)
+            val verified = BytecodeVerifier.verify(cn)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
             val compute = clazz.getMethod("compute", Boolean::class.javaPrimitiveType)
             compute.invoke(null, false) shouldBe 99
@@ -212,15 +212,16 @@ class InsnAndMatcherSpec :
         test("InsnMatcher 2.0 supports named captures, null-skipping replaceAllMatches, and rewriteAllMatches") {
             val bridgeNode = AccessFlagFixtures.genericBridgeSubClass().toClassNode()
             val throwsMethod = bridgeNode.findMethod("alwaysThrows").shouldNotBeNull()
+            val uoeName = InternalName.of<UnsupportedOperationException>()
             val uoeCtor =
                 MethodRef(
-                    InternalName.UnsupportedOperationException,
+                    uoeName,
                     "<init>",
-                    MethodDescriptor.void(TypeDescriptor.String),
+                    MethodDescriptor.void(listOf(TypeDescriptor.String)),
                 )
             val throwPattern =
                 insnPattern {
-                    typeInsn(Opcodes.NEW, InternalName.UnsupportedOperationException)
+                    typeInsn(Opcodes.NEW, uoeName)
                     opcode(Opcodes.DUP)
                     capture("msg") {
                         stringConstant()
@@ -298,7 +299,7 @@ class InsnAndMatcherSpec :
                 }
             rewritten shouldBe 2
 
-            val verified = BytecodeVerifier.verifyClassNode(cn)
+            val verified = BytecodeVerifier.verify(cn)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
             clazz.getMethod("calc", Int::class.javaPrimitiveType).invoke(null, 12) shouldBe 27
         }

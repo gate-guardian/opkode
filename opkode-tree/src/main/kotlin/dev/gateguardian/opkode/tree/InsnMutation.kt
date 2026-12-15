@@ -61,30 +61,6 @@ public fun InsnList.insertBefore(
 }
 
 /**
- * Inserts instructions emitted by [block] immediately after [anchor].
- */
-@OptIn(ExperimentalContracts::class)
-public fun InsnList.insertAfter(
-    anchor: AbstractInsnNode,
-    block: CodeEmitter.() -> Unit,
-) {
-    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    insert(anchor, buildInsnList(block))
-}
-
-/**
- * Replaces a single [target] instruction with [replacement].
- */
-public fun InsnList.replace(
-    target: AbstractInsnNode,
-    replacement: InsnList,
-) {
-    require(contains(target)) { "Target instruction does not belong to this InsnList." }
-    insertBefore(target, replacement)
-    remove(target)
-}
-
-/**
  * Replaces a single [target] instruction with instructions emitted by [block].
  */
 @OptIn(ExperimentalContracts::class)
@@ -93,7 +69,9 @@ public fun InsnList.replace(
     block: CodeEmitter.() -> Unit,
 ) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    replace(target, buildInsnList(block))
+    require(contains(target)) { "Target instruction does not belong to this InsnList." }
+    insertBefore(target, buildInsnList(block))
+    remove(target)
 }
 
 /**

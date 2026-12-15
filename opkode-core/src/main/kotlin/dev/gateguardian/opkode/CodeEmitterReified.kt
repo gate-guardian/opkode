@@ -112,9 +112,14 @@ public inline fun <reified From, reified To> CodeEmitter.convertPrimitive(): Uni
 public inline fun <reified T> CodeEmitter.box(): Unit = box(TypeDescriptor.of<T>())
 
 /**
- * Unboxes a boxed wrapper into primitive reified type [T].
+ * Unboxes a boxed wrapper into primitive reified type [T] via exact wrapper `CHECKCAST`.
  */
 public inline fun <reified T> CodeEmitter.unbox(): Unit = unbox(TypeDescriptor.of<T>())
+
+/**
+ * Unboxes a `java.lang.Number` into numeric primitive reified type [T].
+ */
+public inline fun <reified T> CodeEmitter.unboxNumber(): Unit = unboxNumber(TypeDescriptor.of<T>())
 
 /**
  * Emits `CHECKCAST` to reified reference type [T].
@@ -162,31 +167,31 @@ public inline fun <reified Owner : Any> CodeEmitter.invokeInterface(
 ): Unit = invokeInterface(InternalName.of<Owner>(), name, descriptor)
 
 /**
- * Emits an instruction-level type annotation of reified type [T] on the most recently emitted
+ * Emits an instruction-level type annotation of reified annotation [A] on the most recently emitted
  * instruction.
  */
-public inline fun <reified T> CodeEmitter.insnAnnotation(
+public inline fun <reified A : Annotation> CodeEmitter.insnAnnotation(
     target: AnnotationTarget,
     path: TypePath? = null,
     visible: Boolean = true,
     noinline block: AnnotationBuilder.() -> Unit = {},
-): Unit = insnAnnotation(target, path, TypeDescriptor.of<T>(), visible, block)
+): Unit = insnAnnotation(target, path, InternalName.of<A>(), visible, block)
 
 /**
- * Emits a type annotation of reified type [T] on a catch block's exception parameter.
+ * Emits a type annotation of reified annotation [A] on a catch block's exception parameter.
  */
-public inline fun <reified T> CodeEmitter.tryCatchAnnotation(
+public inline fun <reified A : Annotation> CodeEmitter.tryCatchAnnotation(
     target: AnnotationTarget,
     path: TypePath? = null,
     visible: Boolean = true,
     noinline block: AnnotationBuilder.() -> Unit = {},
-): Unit = tryCatchAnnotation(target, path, TypeDescriptor.of<T>(), visible, block)
+): Unit = tryCatchAnnotation(target, path, InternalName.of<A>(), visible, block)
 
 /**
- * Emits a type annotation of reified type [T] on local variables occupying [index] slots over the
- * parallel [start]/[end] label ranges.
+ * Emits a type annotation of reified annotation [A] on local variables occupying [index] slots over
+ * the parallel [start]/[end] label ranges.
  */
-public inline fun <reified T> CodeEmitter.localVariableAnnotation(
+public inline fun <reified A : Annotation> CodeEmitter.localVariableAnnotation(
     target: AnnotationTarget,
     path: TypePath? = null,
     start: Array<out Label>,
@@ -194,4 +199,4 @@ public inline fun <reified T> CodeEmitter.localVariableAnnotation(
     index: IntArray,
     visible: Boolean = true,
     noinline block: AnnotationBuilder.() -> Unit = {},
-): Unit = localVariableAnnotation(target, path, start, end, index, TypeDescriptor.of<T>(), visible, block)
+): Unit = localVariableAnnotation(target, path, start, end, index, InternalName.of<A>(), visible, block)

@@ -24,7 +24,7 @@
 
 - **Zero-Overhead Value Types** — Validated `InternalName`, `TypeDescriptor`, `MethodDescriptor`, and JVMS-isolated access flag sets (`ClassAccess`, `MethodAccess`, `FieldAccess`) compile down to inline values, preventing descriptor typos and flag collisions (`ACC_VOLATILE` vs `ACC_BRIDGE`) at compile time.
 - **Structured Bytecode & Class DSL** — Generate classes, interfaces, records, enums, annotations, and modules with `by param` / `by local` slot delegates, `reified` instruction overloads, and structured `ifThenElse`, `whileLoop`, `intSwitch`, and `tryCatch` blocks backed by Kotlin `callsInPlace` contracts.
-- **Non-Reflective Frame Resolution** — `ClassHierarchyResolver` and `HierarchyClassWriter` compute stack map frames directly from class headers and byte streams, avoiding `ClassWriter.getCommonSuperClass`'s `Class.forName` failures on unloaded or cross-loader hierarchies.
+- **Non-Reflective Frame Resolution** — `ClassHierarchy` and `HierarchyClassWriter` compute stack map frames directly from class headers, byte streams, directories, and ZIP/JAR archives, avoiding `ClassWriter.getCommonSuperClass`'s `Class.forName` failures on unloaded or cross-loader hierarchies.
 - **Declarative Tree Pattern Matching** — `opkode-tree` layers mutation-safe traversal, `RangePreservation`-aware range rewriting, `JSR`/`RET` inlining, and `InsnMatcher` 2.0 (named captures + basic-block boundaries) over `asm-tree`.
 
 | Capability | Raw OW2 ASM | JDK ClassFile API (JEP 484) | opkode |
@@ -32,7 +32,7 @@
 | **Minimum Runtime JDK** | Java 8+ | Java 24+ | **Java 8+** |
 | **Descriptors & Access Flags** | Raw `String` & `Int` bitmasks | Strongly typed JDK interfaces | **Inline Kotlin `value class`es & isolated flag sets** |
 | **Control Flow & Local Slots** | Manual `Label`s & `J`/`D` slot math | `CodeBuilder` block helpers | **Inline DSL (`ifThenElse`, `whileLoop`, `intSwitch`, `tryCatch`) + `by param` / `by local`** |
-| **Offline Frame Computation** | Reflective `Class.forName` by default | Built-in `ClassHierarchyResolver` | **Non-reflective `ClassHierarchyResolver` & `HierarchyClassWriter`** |
+| **Offline Frame Computation** | Reflective `Class.forName` by default | Built-in `ClassHierarchyResolver` | **Non-reflective `ClassHierarchy` & `HierarchyClassWriter`** |
 | **Multi-Insn Pattern Rewriting** | Manual `AbstractInsnNode` cursor loops | Stream transforms (single-element) | **Declarative `InsnMatcher` 2.0 with named captures & `MatchBoundary`** |
 | **ASM Ecosystem Interop** | Native | Separate object model | **1:1 zero-copy (`ClassVisitor`, `MethodVisitor`, `ClassNode`, `InsnList`)** |
 
@@ -50,9 +50,10 @@ dependencies {
     implementation(platform("dev.gateguardian.opkode:opkode-bom:0.1.0"))
 
     implementation("dev.gateguardian.opkode:opkode-core")
+    implementation("dev.gateguardian.opkode:opkode-commons") // optional: ClassPath, ClassHierarchy, ConstantPoolScanner
     implementation("dev.gateguardian.opkode:opkode-tree") // optional: ClassNode & InsnMatcher utilities
 
-    testImplementation("dev.gateguardian.opkode:opkode-test") // optional: offline verifier & in-memory loader
+    testImplementation("dev.gateguardian.opkode:opkode-util") // optional: offline verifier, disassembler & in-memory loader
 }
 ```
 
@@ -70,8 +71,9 @@ opkode = "0.1.0"
 [libraries]
 opkode-bom = { module = "dev.gateguardian.opkode:opkode-bom", version.ref = "opkode" }
 opkode-core = { module = "dev.gateguardian.opkode:opkode-core" }
+opkode-commons = { module = "dev.gateguardian.opkode:opkode-commons" }
 opkode-tree = { module = "dev.gateguardian.opkode:opkode-tree" }
-opkode-test = { module = "dev.gateguardian.opkode:opkode-test" }
+opkode-util = { module = "dev.gateguardian.opkode:opkode-util" }
 ```
 
 <!-- x-release-please-end -->
@@ -79,27 +81,29 @@ opkode-test = { module = "dev.gateguardian.opkode:opkode-test" }
 </details>
 
 > [!TIP]
-> `opkode-core` exposes `org.ow2.asm:asm` as an `api` dependency, and `opkode-tree` exposes `opkode-core` plus `org.ow2.asm:asm-tree`. You do not need to declare matching ASM artifacts separately unless you require independent version overrides.
+> `opkode-core` exposes `org.ow2.asm:asm` as an `api` dependency; `opkode-commons`, `opkode-tree`, and `opkode-util` transitively expose `opkode-core` (plus `opkode-commons` for `tree` and `util`). You do not need to declare matching ASM artifacts separately unless you require independent version overrides.
 
 ## Quick Start
 
 Emit a class implementing `IntUnaryOperator`, verify its stack map frames offline, load it in memory, and invoke it:
 
 ```kotlin
+import dev.gateguardian.opkode.Condition
+import dev.gateguardian.opkode.buildClass
+import dev.gateguardian.opkode.ifThenElse
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.model.internalName
-import dev.gateguardian.opkode.emitClass
-import dev.gateguardian.opkode.emit.Condition
-import dev.gateguardian.opkode.emit.ifThenElse
-import dev.gateguardian.opkode.emit.mul
-import dev.gateguardian.opkode.emit.returnValue
-import dev.gateguardian.opkode.test.InMemoryClassLoader
-import dev.gateguardian.opkode.test.verifyBytecode
+import dev.gateguardian.opkode.mul
+import dev.gateguardian.opkode.returnValue
+import dev.gateguardian.opkode.util.InMemoryClassLoader
+import dev.gateguardian.opkode.util.verify
+import org.objectweb.asm.ClassWriter
 import java.util.function.IntUnaryOperator
 
-val bytecode = emitClass(
+val writer = ClassWriter(ClassWriter.COMPUTE_FRAMES)
+writer.buildClass(
     name = InternalName("example/ClampAndSquare"),
     interfaces = listOf(IntUnaryOperator::class.internalName),
 ) {
@@ -120,7 +124,8 @@ val bytecode = emitClass(
         )
         returnValue<Int>()
     }
-}.verifyBytecode()
+}
+val bytecode = writer.toByteArray().verify()
 
 val fn = InMemoryClassLoader().defineAndInstantiate<IntUnaryOperator>(bytecode)
 check(fn.applyAsInt(-3) == 0)
@@ -129,24 +134,26 @@ check(fn.applyAsInt(7) == 49)
 
 ## Workflows
 
-### 1. Emit — Streaming Classes and Control Flow (`opkode-core`)
+### 1. Build & Emit — Streaming Classes, Hierarchy, and Control Flow (`opkode-core`)
 
-`opkode-core` provides modern classfile builders (`emitClass`, `emitInterface`, `emitAnnotation`, `emitRecord`, `emitEnum`, `emitModule`) and a streaming `CodeEmitter` DSL that automatically tracks `long`/`double` 2-slot offsets, local variable debug names, and reachability.
+`opkode-core` keeps zero-copy `ClassVisitor.build*` / `MethodVisitor.buildMethod` / `FieldVisitor.buildField` streaming builders and `CodeEmitter` in the root package (`dev.gateguardian.opkode`), with typed JVMS models, `methodDescriptor`, `typePath`, and generic `Signatures` builders in `dev.gateguardian.opkode.model`; `opkode-commons` layers `ClassFileSource`, `ClassPath` (directories, JAR / Multi-Release JAR, `.jmod`, `jrt:/`, JDK homes, `ct.sym`), and `ConstantPoolScanner` in `dev.gateguardian.opkode.classpath`, plus `ClassHierarchyResolver`, `HierarchyCache`, `ClassHierarchy`, `ClassInfo`, `ClassResolutionException` / `UnresolvedClassException` / `BadClassFileException`, and `HierarchyClassWriter` in `dev.gateguardian.opkode.hierarchy`.
 
 ```kotlin
-import dev.gateguardian.opkode.model.MethodAccess
+import dev.gateguardian.opkode.add
+import dev.gateguardian.opkode.buildRecord
+import dev.gateguardian.opkode.dup
+import dev.gateguardian.opkode.intSwitch
 import dev.gateguardian.opkode.model.InternalName
+import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
-import dev.gateguardian.opkode.emitRecord
-import dev.gateguardian.opkode.emit.add
-import dev.gateguardian.opkode.emit.dup
-import dev.gateguardian.opkode.emit.intSwitch
-import dev.gateguardian.opkode.emit.mul
-import dev.gateguardian.opkode.emit.returnValue
+import dev.gateguardian.opkode.mul
+import dev.gateguardian.opkode.returnValue
+import org.objectweb.asm.ClassWriter
 
 // Synthesizes canonical constructor, x()/y() accessors, and invokedynamic equals/hashCode/toString
-val pointBytes = emitRecord(InternalName("example/Point")) {
+val writer = ClassWriter(ClassWriter.COMPUTE_FRAMES)
+writer.buildRecord(InternalName("example/Point")) {
     component<Int>("x")
     component<Int>("y")
 
@@ -171,29 +178,31 @@ val pointBytes = emitRecord(InternalName("example/Point")) {
         }
     }
 }
+val pointBytes = writer.toByteArray()
 ```
 
 | Area | Key Capabilities |
 | :--- | :--- |
-| **Descriptors & Versions** | `InternalName`, `TypeDescriptor`, `MethodDescriptor` (`methodDescriptor { param<Int>(); returns<String>() }`, `MethodDescriptor.of<R>()`, `void<...>()`), `TypeKind`, `ClassVersion` (with preview bit support), destructurable `FieldRef` & `MethodRef`. |
-| **Isolated Access Flags** | Location-specific `ClassAccess`, `InnerClassAccess`, `FieldAccess`, `MethodAccess`, `ParameterAccess`, and `Module*Access` sets with scope DSL (`MethodAccess { Public + Static }`). |
-| **Class & Member DSL** | `emitClass`, `emitInterface`, `emitAnnotation`, `emitRecord`, `emitEnum`, `emitModule`, plus zero-copy `ClassVisitor.build*` streaming adapters and `ClassWriteOptions` (`computeFrames()`, `computeMaxs()`, `manualFrames()`). |
-| **Structured `CodeEmitter`** | `by param(i)` / `by local<T>()` LVT-aware delegates, scoped `withLocal`, `reified` ops (`add<T>()`, `convertPrimitive<From, To>()`, `box<T>()`, `construct<T>()`, `invokeVirtual<Owner>()`), `ifThen` / `ifThenElse`, `whileLoop` / `doWhileLoop` / `loop`, `intSwitch` (`TABLESWITCH` / `LOOKUPSWITCH`), and `tryCatch` / `tryCatchLocal`. |
-| **Dynamic & Annotations** | Typed `Handles`, `BootstrapMethods`, `invokeDynamic`, `invokeLambda`, `stringConcat`, `constantDynamic`, and unified `AnnotationBuilder` (`this["k"] = v`, `"k" assign v`, `annotation<A>`, type & parameter annotations). |
-| **Hierarchy Resolution** | Lazy, non-reflective `ClassHierarchyResolver` (`fromBytes`, `ofBytes`, `ofStream`, `ofClassLoader`, `cached()`, `+` composition) and `HierarchyClassWriter`. |
+| **Descriptors & Versions** | `InternalName`, `TypeDescriptor`, `MethodDescriptor` (`methodDescriptor { param<Int>(); returns<String>() }`, `MethodDescriptor.of<R>()`, `void(...)`), `ClassValue`-cached `of(...)`, bidirectional primitive/wrapper mapping (`boxedInternalNameOrNull`, `boxedTypeOrNull`, `unboxedTypeOrNull`), `TypeKind` (`isSubword`, `wrapperInternalName`), `ClassVersion` (with preview bit support), destructurable `FieldRef` & `MethodRef`, and pure `remap` / `remapConstant` helpers. |
+| **Isolated Access Flags** | Location-specific `ClassAccess`, `InnerClassAccess`, `FieldAccess`, `MethodAccess`, `ParameterAccess`, `ModuleAccess`, `ModuleRequireAccess`, and `ModulePackageAccess` sets with scope DSL (`MethodAccess { Public + Static }`). |
+| **Class & Member DSL** | Streaming `ClassVisitor.build*` / `buildMethod` / `buildField` adapters and `MethodVisitor.buildMethod` (`dev.gateguardian.opkode`). |
+| **Structured `CodeEmitter`** | `MethodVisitor.emit` fragment emitter, `by param(i)` / `by local<T>()` LVT-aware delegates, scoped `withLocal`, `reified` ops (`add<T>()`, `convertPrimitive<From, To>()`, `box<T>()`, exact `unbox<T>()` vs `unboxNumber<T>()`, `construct<T>()`, `invokeVirtual<Owner>()`), `returnConstant` / `returnNull`, `ifThen` / `ifThenElse`, `jumpIfLong` / `jumpIfFloat` / `jumpIfDouble` (`Comparison`), `whileLoop` / `doWhileLoop` / `loop`, `intSwitch`, low-level `tableSwitch` / `lookupSwitch`, single-block `tryCatch`, and explicit `frame(listOf(...))` / `appendFrame` / `chopFrame` / `sameFrame` helpers. |
+| **Dynamic & Annotations** | Typed `Handles`, `BootstrapMethods`, `invokeDynamic`, `invokeLambda`, `stringConcat`, `constantDynamic`, unified `AnnotationBuilder` (`this["k"] = v`, `annotation<A>`, `array(...)`, type & parameter annotations), and `typePath` (`dev.gateguardian.opkode.model`). |
+| **Classpath & Scanning (`opkode-commons`)** | `ClassFileSource`, `Closeable` `ClassPath` (`of`, `ofDirectory`, `ofJar` with Multi-Release JAR support, `ofJmod`, `ofJrt`, `ofJdkHome`, `ofJdkRelease` for `ct.sym`, `entries()`), and O(CP) `ConstantPoolScanner` (`ClassDependencies`) (`dev.gateguardian.opkode.classpath`). |
+| **Hierarchy Resolution (`opkode-commons`)** | Layered `ClassHierarchyResolver` (`Empty`, `Default`, `of`, `of(interfaces, superClasses)`, `ofSource`, `ofBytes`, `ofStream`, `ofClassLoader`, `ofClassLoading`, `+`, `withSelf`, `map`, `cached()`, `cached(maxEntries)`, `cached(HierarchyCache)`), `ClassHierarchy` (`lenient()`, `strict()`, `skipBadClassFiles()`, `isSubTypeOf`, `commonSuperClass`, `superClassChain`, `allInterfaces`, `superTypes`), `ClassInfo`, and `HierarchyClassWriter` (`write`, `asSelfRegisteringVisitor()`, `ClassReader`) (`dev.gateguardian.opkode.hierarchy`). |
 
 ### 2. Match and Rewrite — Declarative Tree Transformations (`opkode-tree`)
 
 `opkode-tree` bridges `ByteArray`, `ClassNode`, and `CodeEmitter` for safe inspection and bytecode patching. `MethodNode.rewriteAllMatches` enforces `MatchBoundary.BasicBlock` and `RangePreservation.LabelsAndFrames` by default so peephole rewrites never accidentally cross jump targets, stack frames, or `try`/`catch` boundaries.
 
 ```kotlin
-import dev.gateguardian.opkode.emit.add
-import dev.gateguardian.opkode.tree.insn.insnPattern
-import dev.gateguardian.opkode.tree.insn.intConstantOrNull
-import dev.gateguardian.opkode.tree.insn.rewriteAllMatches
-import dev.gateguardian.opkode.tree.node.findMethod
-import dev.gateguardian.opkode.tree.node.toByteArray
-import dev.gateguardian.opkode.tree.node.toClassNode
+import dev.gateguardian.opkode.add
+import dev.gateguardian.opkode.tree.findMethod
+import dev.gateguardian.opkode.tree.insnPattern
+import dev.gateguardian.opkode.tree.intConstantOrNull
+import dev.gateguardian.opkode.tree.rewriteAllMatches
+import dev.gateguardian.opkode.tree.toByteArray
+import dev.gateguardian.opkode.tree.toClassNode
 import org.objectweb.asm.Opcodes
 
 val addConstPattern = insnPattern {
@@ -218,89 +227,93 @@ val transformedBytes = classNode.toByteArray()
 
 | Area | Key Capabilities |
 | :--- | :--- |
-| **Node I/O & Interop** | `ByteArray.toClassNode()`, `ClassNode.toByteArray()`, `Iterable<ClassNode>.toHierarchyResolver()`, `buildClassNode`, `ClassNode.addField<T>()`, and `ClassNode.addMethod()`. |
+| **Node I/O & Interop** | `ByteArray.toClassNode()`, `ClassFileSource.readClassNode()`, `ClassPath.forEachClassNode()`, `ClassNode.toClassInfo()`, `Iterable/Map<ClassNode>.toClassHierarchyResolver()` / `toClassHierarchy()`, `ClassNode.toByteArray(hierarchy)` / `toByteArray(writer)`, `buildClassNode`, `ClassNode.addField<T>()`, and `ClassNode.addMethod()`. |
 | **Safe Traversal** | Mutation-safe `forEachRealInsn` and `forEachInsnOfType<T>`, `realInsnsOfType<T>()`, and constant extractors (`intConstantOrNull`, `longConstantOrNull`, `stringConstantOrNull`, `constantValueOrNull`). |
 | **Range-Aware Mutation** | `buildInsnList` with full `CodeEmitter` control flow, single-node `replace` / `insertBefore`, and `RangePreservation`-aware `replaceRange` / `removeRange` (accepting `InsnMatch` directly). |
 | **`InsnMatcher` 2.0** | `insnPattern` and inline `findFirstMatch` / `findMatches`, `reified` node steps (`insn<T>`, `typeInsn<T>`, `fieldInsn<Owner, Type>`, `methodInsn<Owner>`, `ldc<T>`), named `capture(...)` slices (`match["name"]`, `captureNodes<T>()`), `MatchBoundary` (`BasicBlock`, `Label`, `Unrestricted`), `replaceAllMatches`, and `rewriteAllMatches`. |
-| **Annotations & Legacy** | Reified `findAnnotation<A>()`, `addAnnotation<A>`, `ann.get<T>()`, `ann.getList<T>()`, `ann["k"] = v`, unboxed primitive array handling, and version-aware `JSR`/`RET` subroutine inlining. |
+| **Annotations & Legacy** | Reified `findAnnotation<A>()`, `addAnnotation<A>`, `ann.getTyped<T>()`, `ann.getTypedList<T>()`, `ann["k"] = v`, unboxed primitive array handling, and version-aware `JSR`/`RET` subroutine inlining (requires optional `asm-commons` at runtime). |
 
-### 3. Verify and Inspect — Offline Verification and Disassembly (`opkode-test`)
+### 3. Verify and Inspect — Offline Verification and Disassembly (`opkode-util`)
 
-`opkode-test` validates generated or transformed classes structurally and via data-flow analysis using `ClassHierarchyResolver`—even when none of the target classes exist in a `ClassLoader`—and provides isolated classloading and human-readable disassembly.
+`opkode-util` validates generated or transformed classes structurally and via data-flow analysis using `ClassHierarchy`—even when none of the target classes exist in a `ClassLoader`—and provides isolated classloading and human-readable disassembly.
 
 ```kotlin
+import dev.gateguardian.opkode.Condition
+import dev.gateguardian.opkode.buildClass
+import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
+import dev.gateguardian.opkode.hierarchy.HierarchyClassWriter
+import dev.gateguardian.opkode.construct
+import dev.gateguardian.opkode.ifThenElse
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
-import dev.gateguardian.opkode.ClassWriteOptions
-import dev.gateguardian.opkode.emitClass
-import dev.gateguardian.opkode.emit.Condition
-import dev.gateguardian.opkode.emit.construct
-import dev.gateguardian.opkode.emit.ifThenElse
-import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
-import dev.gateguardian.opkode.hierarchy.cached
-import dev.gateguardian.opkode.hierarchy.plus
-import dev.gateguardian.opkode.test.BytecodeVerifier
-import dev.gateguardian.opkode.test.InMemoryClassLoader
-import dev.gateguardian.opkode.test.disassemble
+import dev.gateguardian.opkode.util.BytecodeVerifier
+import dev.gateguardian.opkode.util.InMemoryClassLoader
+import dev.gateguardian.opkode.util.VerificationOptions
+import dev.gateguardian.opkode.util.disassemble
 
 // Compose an offline hierarchy from raw class bytes + standard JDK classes
-val resolver = (
-    ClassHierarchyResolver.fromBytes(listOf(baseBytes, subABytes, subBBytes)) +
-        ClassHierarchyResolver.ofClassLoader()
-).cached()
+val hierarchy =
+    (ClassHierarchyResolver.ofBytes(baseBytes, subABytes, subBBytes) + ClassHierarchyResolver.Default)
+        .cached()
+        .toHierarchy()
 
-val callerBytes = emitClass(
-    name = InternalName("example/Dispatcher"),
-    options = ClassWriteOptions { this.resolver = resolver },
-) {
-    method("pick", MethodDescriptor.of(baseName.toTypeDescriptor(), TypeDescriptor.Boolean)) {
-        loadParameter(0)
-        ifThenElse(
-            condition = Condition.IsTrue,
-            thenBlock = { construct(subAName) }, // merges to `Base` without loading classes
-            elseBlock = { construct(subBName) },
-        )
-        returnValue(baseName.toTypeDescriptor())
+val callerBytes =
+    HierarchyClassWriter(hierarchy).write {
+        buildClass(name = InternalName("example/Dispatcher")) {
+            method("pick", MethodDescriptor.of(baseName.toTypeDescriptor(), TypeDescriptor.Boolean)) {
+                loadParameter(0)
+                ifThenElse(
+                    condition = Condition.IsTrue,
+                    thenBlock = { construct(subAName) }, // merges to `Base` without loading classes
+                    elseBlock = { construct(subBName) },
+                )
+                returnValue(baseName.toTypeDescriptor())
+            }
+        }
     }
-}
 
-// Data-flow & stack-frame verification purely against `resolver`
-val verified = BytecodeVerifier.verifyBytecode(callerBytes, resolver = resolver)
-val classes = InMemoryClassLoader().defineAll(baseBytes, subABytes, subBBytes, verified)
+// Data-flow & stack-frame verification purely against `hierarchy`
+val verified = BytecodeVerifier.verify(callerBytes, VerificationOptions(hierarchy = hierarchy))
+val classes = InMemoryClassLoader().loadAll(baseBytes, subABytes, subBBytes, verified)
 val textDump = verified.disassemble()
 ```
 
 | Area | Key Capabilities |
 | :--- | :--- |
-| **Offline Verification** | `BytecodeVerifier` (`verifyBytecode` / `verifyClassNode` and extension shortcuts) combining `CheckClassAdapter`, `HierarchyClassWriter`, and `ClassHierarchyResolver`-backed data-flow verification. |
-| **Isolated ClassLoading** | `InMemoryClassLoader` with `defineAndVerify`, `defineAs<T>()`, `defineAndInstantiate<T>()`, `loadAs<T>()`, `loader[name]`, and mutual-reference `defineAll` / `loadAll`. |
+| **Offline Verification** | `BytecodeVerifier` (`verify`, multi-error `diagnose`, and `ByteArray` / `ClassNode` extension shortcuts) with `VerificationOptions` (`minVersion` / `maxVersion`, `allowedLegacyAttributes` for `NestMate` / `Record` / `PermittedSubclasses`) combining `CheckClassAdapter`, `HierarchyClassWriter`, and `ClassHierarchy`-backed data-flow verification. |
+| **Isolated ClassLoading** | `InMemoryClassLoader` with `defineAndVerify`, `defineAs<T>()`, `defineAndInstantiate<T>()`, `loadAs<T>()`, `loader[name]`, and mutual-reference `loadAll`. |
 | **Disassembly & Codegen** | `disassemble()` (`Textifier`) and `toAsmifierSource()` (`ASMifier`) extensions on both `ByteArray` and `ClassNode`. |
 
 ## Modules
 
 | Module | Coordinates | Transitive API | Purpose |
 | :--- | :--- | :--- | :--- |
-| `opkode-core` | `dev.gateguardian.opkode:opkode-core` | `org.ow2.asm:asm` | Value-typed descriptors & access flags, `ClassHierarchyResolver`, streaming `CodeEmitter`, structured control flow, and class/record/enum/module builders. |
-| `opkode-tree` | `dev.gateguardian.opkode:opkode-tree` | `opkode-core`, `org.ow2.asm:asm-tree` | `ClassNode` I/O, mutation-safe traversal, range-preserving edits, `InsnMatcher` 2.0, `JSR`/`RET` inlining, and `AnnotationNode` extensions (`asm-commons` internal). |
-| `opkode-test` | `dev.gateguardian.opkode:opkode-test` | `opkode-core`, `asm-tree`, `asm-util` | Non-reflective `BytecodeVerifier`, isolated `InMemoryClassLoader`, and `Textifier` / `ASMifier` disassembly helpers. |
+| `opkode-core` | `dev.gateguardian.opkode:opkode-core` | `org.ow2.asm:asm` | Value-typed descriptors, generic signatures, type paths & access flags (`dev.gateguardian.opkode.model`), streaming `ClassVisitor.build*` / `MethodVisitor.buildMethod` / `FieldVisitor.buildField` adapters, `CodeEmitter`, and structured control flow (`dev.gateguardian.opkode`). |
+| `opkode-commons` | `dev.gateguardian.opkode:opkode-commons` | `opkode-core` | `ClassFileSource`, `ClassPath` (directories, JAR/MRJAR, `.jmod`, `jrt:/`, JDK homes, `ct.sym`), and `ConstantPoolScanner` (`dev.gateguardian.opkode.classpath`); `ClassHierarchyResolver`, `HierarchyCache`, `ClassHierarchy`, `ClassInfo`, and `HierarchyClassWriter` (`dev.gateguardian.opkode.hierarchy`). |
+| `opkode-tree` | `dev.gateguardian.opkode:opkode-tree` | `opkode-core`, `opkode-commons`, `org.ow2.asm:asm-tree` | `ClassNode` I/O, `ClassFileSource`/`ClassPath` interop, mutation-safe traversal, range-preserving edits, `InsnMatcher` 2.0, optional `JSR`/`RET` inlining (`asm-commons` `compileOnly`), and `AnnotationNode` extensions (`dev.gateguardian.opkode.tree`). |
+| `opkode-util` | `dev.gateguardian.opkode:opkode-util` | `opkode-core`, `opkode-commons`, `asm-tree`, `asm-util` | Non-reflective `BytecodeVerifier` (`verify` & multi-error `diagnose`), isolated `InMemoryClassLoader`, and `Textifier` / `ASMifier` disassembly helpers (`dev.gateguardian.opkode.util`). |
 | `opkode-bom` | `dev.gateguardian.opkode:opkode-bom` | *(platform constraints)* | Maven BOM / Gradle Java Platform aligning all published `opkode-*` versions. |
 | `opkode-test-fixtures` | *(internal)* | — | Unpublished `JSR`/`RET`, hierarchy, and access-flag bytecode fixtures for internal test suites. |
 
 ```mermaid
 flowchart TD
     bom["opkode-bom (BOM)"] -. "constraints" .-> core["opkode-core"]
+    bom -. "constraints" .-> commons["opkode-commons"]
     bom -. "constraints" .-> tree["opkode-tree"]
-    bom -. "constraints" .-> test["opkode-test"]
+    bom -. "constraints" .-> util["opkode-util"]
 
+    commons -->|"api"| core
     tree -->|"api"| core
-    test -->|"api"| core
+    tree -->|"api"| commons
+    util -->|"api"| core
+    util -->|"api"| commons
 
     core -->|"api"| asm["org.ow2.asm:asm"]
     tree -->|"api"| asmTree["org.ow2.asm:asm-tree"]
-    tree -. "implementation" .-> asmCommons["org.ow2.asm:asm-commons"]
-    test -->|"api"| asmUtil["org.ow2.asm:asm-util"]
-    test -->|"api"| asmTree
+    tree -. "compileOnly (optional)" .-> asmCommons["org.ow2.asm:asm-commons"]
+    util -->|"api"| asmUtil["org.ow2.asm:asm-util"]
+    util -->|"api"| asmTree
 ```
 
 ## Compatibility
@@ -335,7 +348,7 @@ flowchart TD
 # Format Kotlin sources and Gradle build scripts
 ./gradlew spotlessApply
 
-# Publish opkode-core, opkode-tree, opkode-test, and opkode-bom to ~/.m2/repository
+# Publish opkode-core, opkode-commons, opkode-tree, opkode-util, and opkode-bom to ~/.m2/repository
 ./gradlew publishToMavenLocal
 ```
 

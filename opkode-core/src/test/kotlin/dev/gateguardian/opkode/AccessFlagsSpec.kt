@@ -6,8 +6,7 @@ import dev.gateguardian.opkode.model.FieldAccess
 import dev.gateguardian.opkode.model.InnerClassAccess
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.ModuleAccess
-import dev.gateguardian.opkode.model.ModuleExportAccess
-import dev.gateguardian.opkode.model.ModuleOpenAccess
+import dev.gateguardian.opkode.model.ModulePackageAccess
 import dev.gateguardian.opkode.model.ModuleRequireAccess
 import dev.gateguardian.opkode.model.ParameterAccess
 import io.kotest.core.spec.style.FunSpec
@@ -82,11 +81,12 @@ class AccessFlagsSpec :
             req.isTransitive.shouldBeTrue()
             req.isStaticPhase.shouldBeTrue()
 
-            val exp = ModuleExportAccess.Synthetic + ModuleExportAccess.Mandated
-            exp.isSynthetic.shouldBeTrue()
-            exp.isMandated.shouldBeTrue()
+            val pkg = ModulePackageAccess.Synthetic + ModulePackageAccess.Mandated
+            pkg.isSynthetic.shouldBeTrue()
+            pkg.isMandated.shouldBeTrue()
+            pkg.toString().shouldContain("SYNTHETIC").shouldContain("MANDATED")
 
-            val open = ModuleOpenAccess.Mandated
+            val open = ModulePackageAccess { Mandated }
             open.isMandated.shouldBeTrue()
             open.isSynthetic.shouldBeFalse()
         }

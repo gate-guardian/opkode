@@ -1,7 +1,7 @@
 package dev.gateguardian.opkode
 
-import dev.gateguardian.opkode.test.BytecodeVerifier
-import dev.gateguardian.opkode.test.InMemoryClassLoader
+import dev.gateguardian.opkode.util.BytecodeVerifier
+import dev.gateguardian.opkode.util.InMemoryClassLoader
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -34,7 +34,7 @@ class CoreScaffoldSpec :
             annotations shouldContain ("Lkotlin/DslMarker;" to false)
         }
 
-        test("opkode-core has ASM on compile classpath and verifies with opkode-test") {
+        test("opkode-core has ASM on compile classpath and verifies with opkode-util") {
             val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES)
             cw.visit(
                 Opcodes.V1_8,
@@ -52,7 +52,7 @@ class CoreScaffoldSpec :
             mv.visitEnd()
             cw.visitEnd()
 
-            val verified = BytecodeVerifier.verifyBytecode(cw.toByteArray())
+            val verified = BytecodeVerifier.verify(cw.toByteArray())
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
             clazz.getMethod("id", Int::class.javaPrimitiveType).invoke(null, 99) shouldBe 99
         }

@@ -67,6 +67,43 @@ public value class InternalName(
     public fun toTypeDescriptor(): TypeDescriptor = if (isArray) TypeDescriptor(value) else TypeDescriptor("L$value;")
 
     /**
+     * Wraps this internal name in [dimensions] array dimensions (returning an array [InternalName]
+     * such as `"[Ljava/lang/String;"` or `"[[I"`).
+     */
+    public fun arrayOf(dimensions: Int = 1): InternalName {
+        require(dimensions in 1..MAX_ARRAY_DIMENSIONS) {
+            "Array dimensions must be in 1..$MAX_ARRAY_DIMENSIONS, got $dimensions."
+        }
+        var existing = 0
+        while (existing < value.length && value[existing] == '[') {
+            existing++
+        }
+        require(dimensions <= MAX_ARRAY_DIMENSIONS - existing) {
+            "Total array dimensions must not exceed $MAX_ARRAY_DIMENSIONS, got ${existing + dimensions}."
+        }
+        val prefix = "[".repeat(dimensions)
+        return if (isArray) InternalName("$prefix$value") else InternalName("${prefix}L$value;")
+    }
+
+    /**
+     * If this internal name is one of the eight JVM primitive wrapper classes
+     * (`java/lang/Boolean` .. `java/lang/Double`), returns the corresponding primitive
+     * [TypeDescriptor]; otherwise returns `null` (including for `java/lang/Void`).
+     */
+    public fun unboxedTypeOrNull(): TypeDescriptor? =
+        when (value) {
+            "java/lang/Boolean" -> TypeDescriptor.Boolean
+            "java/lang/Byte" -> TypeDescriptor.Byte
+            "java/lang/Character" -> TypeDescriptor.Char
+            "java/lang/Short" -> TypeDescriptor.Short
+            "java/lang/Integer" -> TypeDescriptor.Int
+            "java/lang/Long" -> TypeDescriptor.Long
+            "java/lang/Float" -> TypeDescriptor.Float
+            "java/lang/Double" -> TypeDescriptor.Double
+            else -> null
+        }
+
+    /**
      * Converts this internal name into an ASM [Type].
      */
     public fun toAsmType(): Type = Type.getObjectType(value)
@@ -78,15 +115,11 @@ public value class InternalName(
         public val String: InternalName = InternalName("java/lang/String")
         public val Class: InternalName = InternalName("java/lang/Class")
         public val Throwable: InternalName = InternalName("java/lang/Throwable")
-        public val Exception: InternalName = InternalName("java/lang/Exception")
-        public val RuntimeException: InternalName = InternalName("java/lang/RuntimeException")
-        public val UnsupportedOperationException: InternalName =
-            InternalName("java/lang/UnsupportedOperationException")
-        public val Cloneable: InternalName = InternalName("java/lang/Cloneable")
-        public val Serializable: InternalName = InternalName("java/io/Serializable")
         public val Record: InternalName = InternalName("java/lang/Record")
         public val Enum: InternalName = InternalName("java/lang/Enum")
         public val Annotation: InternalName = InternalName("java/lang/annotation/Annotation")
+        public val Cloneable: InternalName = InternalName("java/lang/Cloneable")
+        public val Serializable: InternalName = InternalName("java/io/Serializable")
 
         /**
          * Creates an [InternalName] from a dot-separated binary class name (e.g. `"java.lang.String"`).
@@ -99,13 +132,13 @@ public value class InternalName(
         }
 
         /**
-         * Returns the [InternalName] for a non-primitive [Class].
+         * Returns the cached [InternalName] for a non-primitive [Class].
          */
         public fun of(clazz: Class<*>): InternalName {
             require(!clazz.isPrimitive) {
                 "Primitive class '${clazz.name}' has no InternalName; use TypeDescriptor.of(...) instead."
             }
-            return InternalName(Type.getInternalName(clazz))
+            return classInternalNameCache.get(clazz)
         }
 
         /**
@@ -142,6 +175,11 @@ public val KClass<*>.internalName: InternalName
  */
 public fun Type.toInternalName(): InternalName = InternalName.of(this)
 
+internal fun InternalName.requireClassName(context: String): InternalName {
+    require(!isArray) { "$context cannot be an array type ('$value')." }
+    return this
+}
+
 internal fun isValidClassInternalName(
     value: String,
     start: Int = 0,
@@ -163,3 +201,8 @@ internal fun isValidClassInternalName(
 }
 
 private fun isForbiddenInternalChar(ch: Char): Boolean = ch == '.' || ch == ';' || ch == '['
+
+private val classInternalNameCache: ClassValue<InternalName> =
+    object : ClassValue<InternalName>() {
+        override fun computeValue(type: Class<*>): InternalName = InternalName(Type.getInternalName(type))
+    }

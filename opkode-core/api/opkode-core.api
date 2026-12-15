@@ -1,8 +1,6 @@
 public abstract interface class dev/gateguardian/opkode/AnnotatableBuilder {
-	public fun annotation-3wuS2Xg (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public abstract fun annotation-3wuS2Xg (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
 	public static synthetic fun annotation-3wuS2Xg$default (Ldev/gateguardian/opkode/AnnotatableBuilder;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public abstract fun annotation-YzZFxMk (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun annotation-YzZFxMk$default (Ldev/gateguardian/opkode/AnnotatableBuilder;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
 public final class dev/gateguardian/opkode/AnnotationArrayBuilder {
@@ -19,46 +17,15 @@ public final class dev/gateguardian/opkode/AnnotationArrayBuilder {
 	public final fun add (Z)V
 	public final fun add-YT_7qAk (Ljava/lang/String;)V
 	public final fun add-nzZAetg (Ljava/lang/String;)V
-	public final fun addAll (Ljava/lang/Iterable;)V
-	public final fun addAll ([D)V
-	public final fun addAll ([F)V
-	public final fun addAll ([I)V
-	public final fun addAll ([J)V
-	public final fun addAll ([Ldev/gateguardian/opkode/model/EnumConstant;)V
-	public final fun addAll ([Ldev/gateguardian/opkode/model/TypeDescriptor;)V
-	public final fun addAll ([Ljava/lang/Enum;)V
-	public final fun addAll ([Ljava/lang/String;)V
-	public final fun addAll ([Z)V
 	public final fun addAnnotation-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun addAnnotation-jQjHgfU$default (Ldev/gateguardian/opkode/AnnotationArrayBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun addAnnotation-vDSd4bc (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun addAnnotation-vDSd4bc$default (Ldev/gateguardian/opkode/AnnotationArrayBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun addEnum (Ldev/gateguardian/opkode/model/EnumConstant;)V
-	public final fun addEnum-jQjHgfU (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun addEnum-vDSd4bc (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun addType-YT_7qAk (Ljava/lang/String;)V
-	public final fun addType-nzZAetg (Ljava/lang/String;)V
 	public final fun getAv ()Lorg/objectweb/asm/AnnotationVisitor;
 }
 
 public final class dev/gateguardian/opkode/AnnotationBuilder {
 	public final fun annotation-5grIdG8 (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun annotation-5grIdG8$default (Ldev/gateguardian/opkode/AnnotationBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun annotation-D1t8gGs (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun annotation-D1t8gGs$default (Ldev/gateguardian/opkode/AnnotationBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public final fun array (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public final fun array (Ljava/lang/String;[D)V
-	public final fun array (Ljava/lang/String;[F)V
-	public final fun array (Ljava/lang/String;[I)V
-	public final fun array (Ljava/lang/String;[J)V
-	public final fun array (Ljava/lang/String;[Ldev/gateguardian/opkode/model/EnumConstant;)V
-	public final fun array (Ljava/lang/String;[Ldev/gateguardian/opkode/model/TypeDescriptor;)V
-	public final fun array (Ljava/lang/String;[Ljava/lang/Enum;)V
-	public final fun array (Ljava/lang/String;[Ljava/lang/String;)V
-	public final fun array (Ljava/lang/String;[Z)V
-	public final fun enumValue (Ljava/lang/String;Ldev/gateguardian/opkode/model/EnumConstant;)V
-	public final fun enumValue-5grIdG8 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public final fun enumValue-D1t8gGs (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 	public final fun getAv ()Lorg/objectweb/asm/AnnotationVisitor;
 	public final fun set (Ljava/lang/String;B)V
 	public final fun set (Ljava/lang/String;C)V
@@ -78,6 +45,7 @@ public final class dev/gateguardian/opkode/AnnotationBuilder {
 	public final fun set (Ljava/lang/String;[I)V
 	public final fun set (Ljava/lang/String;[J)V
 	public final fun set (Ljava/lang/String;[Ldev/gateguardian/opkode/model/EnumConstant;)V
+	public final fun set (Ljava/lang/String;[Ldev/gateguardian/opkode/model/InternalName;)V
 	public final fun set (Ljava/lang/String;[Ldev/gateguardian/opkode/model/TypeDescriptor;)V
 	public final fun set (Ljava/lang/String;[Ljava/lang/Enum;)V
 	public final fun set (Ljava/lang/String;[Ljava/lang/String;)V
@@ -85,47 +53,13 @@ public final class dev/gateguardian/opkode/AnnotationBuilder {
 	public final fun set (Ljava/lang/String;[Z)V
 	public final fun set-FeSHgw4 (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun set-ltkk2eU (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun typeValue-FeSHgw4 (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun typeValue-ltkk2eU (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun value (Ljava/lang/String;B)V
-	public final fun value (Ljava/lang/String;C)V
-	public final fun value (Ljava/lang/String;D)V
-	public final fun value (Ljava/lang/String;F)V
-	public final fun value (Ljava/lang/String;I)V
-	public final fun value (Ljava/lang/String;J)V
-	public final fun value (Ljava/lang/String;Ldev/gateguardian/opkode/model/EnumConstant;)V
-	public final fun value (Ljava/lang/String;Ljava/lang/Enum;)V
-	public final fun value (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun value (Ljava/lang/String;S)V
-	public final fun value (Ljava/lang/String;Z)V
-	public final fun value (Ljava/lang/String;[B)V
-	public final fun value (Ljava/lang/String;[C)V
-	public final fun value (Ljava/lang/String;[D)V
-	public final fun value (Ljava/lang/String;[F)V
-	public final fun value (Ljava/lang/String;[I)V
-	public final fun value (Ljava/lang/String;[J)V
-	public final fun value (Ljava/lang/String;[Ldev/gateguardian/opkode/model/EnumConstant;)V
-	public final fun value (Ljava/lang/String;[Ldev/gateguardian/opkode/model/TypeDescriptor;)V
-	public final fun value (Ljava/lang/String;[Ljava/lang/Enum;)V
-	public final fun value (Ljava/lang/String;[Ljava/lang/String;)V
-	public final fun value (Ljava/lang/String;[S)V
-	public final fun value (Ljava/lang/String;[Z)V
-	public final fun value-FeSHgw4 (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun value-ltkk2eU (Ljava/lang/String;Ljava/lang/String;)V
 }
 
 public final class dev/gateguardian/opkode/AnnotationDefaultBuilder {
 	public final fun annotation-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun annotation-jQjHgfU$default (Ldev/gateguardian/opkode/AnnotationDefaultBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun annotation-vDSd4bc (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun annotation-vDSd4bc$default (Ldev/gateguardian/opkode/AnnotationDefaultBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public final fun array (Lkotlin/jvm/functions/Function1;)V
-	public final fun enumValue (Ldev/gateguardian/opkode/model/EnumConstant;)V
-	public final fun enumValue-jQjHgfU (Ljava/lang/String;Ljava/lang/String;)V
-	public final fun enumValue-vDSd4bc (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun getAv ()Lorg/objectweb/asm/AnnotationVisitor;
-	public final fun typeValue-YT_7qAk (Ljava/lang/String;)V
-	public final fun typeValue-nzZAetg (Ljava/lang/String;)V
 	public final fun value (B)V
 	public final fun value (C)V
 	public final fun value (D)V
@@ -144,6 +78,7 @@ public final class dev/gateguardian/opkode/AnnotationDefaultBuilder {
 	public final fun value ([I)V
 	public final fun value ([J)V
 	public final fun value ([Ldev/gateguardian/opkode/model/EnumConstant;)V
+	public final fun value ([Ldev/gateguardian/opkode/model/InternalName;)V
 	public final fun value ([Ldev/gateguardian/opkode/model/TypeDescriptor;)V
 	public final fun value ([Ljava/lang/Enum;)V
 	public final fun value ([Ljava/lang/String;)V
@@ -156,60 +91,6 @@ public final class dev/gateguardian/opkode/AnnotationDefaultBuilder {
 public final class dev/gateguardian/opkode/AnnotationEmitters {
 	public static final fun buildAnnotation (Lorg/objectweb/asm/AnnotationVisitor;Lkotlin/jvm/functions/Function1;)V
 	public static final fun buildAnnotationArray (Lorg/objectweb/asm/AnnotationVisitor;Lkotlin/jvm/functions/Function1;)V
-	public static final fun emitAnnotation-MXIm58A (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static final fun emitAnnotation-MXIm58A (Lorg/objectweb/asm/FieldVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static final fun emitAnnotation-MXIm58A (Lorg/objectweb/asm/MethodVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static final fun emitAnnotation-MXIm58A (Lorg/objectweb/asm/RecordComponentVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun emitAnnotation-MXIm58A$default (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static synthetic fun emitAnnotation-MXIm58A$default (Lorg/objectweb/asm/FieldVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static synthetic fun emitAnnotation-MXIm58A$default (Lorg/objectweb/asm/MethodVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static synthetic fun emitAnnotation-MXIm58A$default (Lorg/objectweb/asm/RecordComponentVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun emitAnnotation-nyS5H7w (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static final fun emitAnnotation-nyS5H7w (Lorg/objectweb/asm/FieldVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static final fun emitAnnotation-nyS5H7w (Lorg/objectweb/asm/MethodVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static final fun emitAnnotation-nyS5H7w (Lorg/objectweb/asm/RecordComponentVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun emitAnnotation-nyS5H7w$default (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static synthetic fun emitAnnotation-nyS5H7w$default (Lorg/objectweb/asm/FieldVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static synthetic fun emitAnnotation-nyS5H7w$default (Lorg/objectweb/asm/MethodVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static synthetic fun emitAnnotation-nyS5H7w$default (Lorg/objectweb/asm/RecordComponentVisitor;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun emitInsnAnnotation-DcHRUJ8 (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun emitInsnAnnotation-DcHRUJ8$default (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun emitInsnAnnotation-wBTETOA (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun emitInsnAnnotation-wBTETOA$default (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun emitLocalVariableAnnotation-Glh9HFA (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;[Lorg/objectweb/asm/Label;[Lorg/objectweb/asm/Label;[ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun emitLocalVariableAnnotation-Glh9HFA$default (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;[Lorg/objectweb/asm/Label;[Lorg/objectweb/asm/Label;[ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun emitLocalVariableAnnotation-ZgDecgw (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;[Lorg/objectweb/asm/Label;[Lorg/objectweb/asm/Label;[ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun emitLocalVariableAnnotation-ZgDecgw$default (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;[Lorg/objectweb/asm/Label;[Lorg/objectweb/asm/Label;[ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun emitParameterAnnotation--sbvIBg (Lorg/objectweb/asm/MethodVisitor;ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun emitParameterAnnotation--sbvIBg$default (Lorg/objectweb/asm/MethodVisitor;ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun emitParameterAnnotation-eSlEKQc (Lorg/objectweb/asm/MethodVisitor;ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun emitParameterAnnotation-eSlEKQc$default (Lorg/objectweb/asm/MethodVisitor;ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun emitTryCatchAnnotation-DcHRUJ8 (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun emitTryCatchAnnotation-DcHRUJ8$default (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun emitTryCatchAnnotation-wBTETOA (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun emitTryCatchAnnotation-wBTETOA$default (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun emitTypeAnnotation-DcHRUJ8 (Lorg/objectweb/asm/ClassVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static final fun emitTypeAnnotation-DcHRUJ8 (Lorg/objectweb/asm/FieldVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static final fun emitTypeAnnotation-DcHRUJ8 (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static final fun emitTypeAnnotation-DcHRUJ8 (Lorg/objectweb/asm/RecordComponentVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun emitTypeAnnotation-DcHRUJ8$default (Lorg/objectweb/asm/ClassVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static synthetic fun emitTypeAnnotation-DcHRUJ8$default (Lorg/objectweb/asm/FieldVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static synthetic fun emitTypeAnnotation-DcHRUJ8$default (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static synthetic fun emitTypeAnnotation-DcHRUJ8$default (Lorg/objectweb/asm/RecordComponentVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun emitTypeAnnotation-wBTETOA (Lorg/objectweb/asm/ClassVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static final fun emitTypeAnnotation-wBTETOA (Lorg/objectweb/asm/FieldVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static final fun emitTypeAnnotation-wBTETOA (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static final fun emitTypeAnnotation-wBTETOA (Lorg/objectweb/asm/RecordComponentVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun emitTypeAnnotation-wBTETOA$default (Lorg/objectweb/asm/ClassVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static synthetic fun emitTypeAnnotation-wBTETOA$default (Lorg/objectweb/asm/FieldVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static synthetic fun emitTypeAnnotation-wBTETOA$default (Lorg/objectweb/asm/MethodVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static synthetic fun emitTypeAnnotation-wBTETOA$default (Lorg/objectweb/asm/RecordComponentVisitor;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-}
-
-public final class dev/gateguardian/opkode/Attributes {
-	public static final fun attribute (Ldev/gateguardian/opkode/ClassBuilder;Ljava/lang/String;[B)V
-	public static final fun attribute (Ldev/gateguardian/opkode/FieldBuilder;Ljava/lang/String;[B)V
-	public static final fun attribute (Ldev/gateguardian/opkode/MethodBuilder;Ljava/lang/String;[B)V
 }
 
 public final class dev/gateguardian/opkode/Builders {
@@ -220,9 +101,14 @@ public final class dev/gateguardian/opkode/Builders {
 	public static final fun buildEnum--J9u8tg (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun buildEnum--J9u8tg$default (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static final fun buildField (Lorg/objectweb/asm/FieldVisitor;Lkotlin/jvm/functions/Function1;)V
+	public static final fun buildField-lwjuRio (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun buildField-lwjuRio$default (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static final fun buildInterface--J9u8tg (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun buildInterface--J9u8tg$default (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public static final fun buildMethod-JMM9tGs (Lorg/objectweb/asm/MethodVisitor;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static final fun buildMethod-Cg0wy7A (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun buildMethod-Cg0wy7A$default (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static final fun buildMethod-xhcrlf8 (Lorg/objectweb/asm/MethodVisitor;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/functions/Function1;)V
+	public static synthetic fun buildMethod-xhcrlf8$default (Lorg/objectweb/asm/MethodVisitor;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static final fun buildModule-xr18Tis (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;ILjava/lang/String;ILkotlin/jvm/functions/Function1;)V
 	public static synthetic fun buildModule-xr18Tis$default (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;ILjava/lang/String;ILkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static final fun buildRecord--J9u8tg (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
@@ -232,97 +118,44 @@ public final class dev/gateguardian/opkode/Builders {
 public abstract interface annotation class dev/gateguardian/opkode/BytecodeDsl : java/lang/annotation/Annotation {
 }
 
-public final class dev/gateguardian/opkode/ClassBuilder : dev/gateguardian/opkode/TypeAnnotatableBuilder {
-	public final fun abstractMethod-YrBu16M (Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;)V
-	public static synthetic fun abstractMethod-YrBu16M$default (Ldev/gateguardian/opkode/ClassBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;ILjava/lang/Object;)V
+public final class dev/gateguardian/opkode/ClassBuilder : dev/gateguardian/opkode/ClassDeclarationBuilder {
 	public final fun abstractMethod-eHRrREs (Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun abstractMethod-eHRrREs$default (Ldev/gateguardian/opkode/ClassBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public fun annotation-YzZFxMk (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
 	public final fun clinit (Lkotlin/jvm/functions/Function1;)V
 	public final fun constructor-o7ZM3is (Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun constructor-o7ZM3is$default (Ldev/gateguardian/opkode/ClassBuilder;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public final fun defaultConstructor-uw1k-qI (I)V
 	public static synthetic fun defaultConstructor-uw1k-qI$default (Ldev/gateguardian/opkode/ClassBuilder;IILjava/lang/Object;)V
-	public final fun field-JURWpt8 (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;)V
-	public static synthetic fun field-JURWpt8$default (Ldev/gateguardian/opkode/ClassBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun field-KLfK4K0 (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun field-KLfK4K0$default (Ldev/gateguardian/opkode/ClassBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public final fun getClassAccess-0Z0cays ()I
-	public final fun getClassName-X-sglzM ()Ljava/lang/String;
-	public final fun getCv ()Lorg/objectweb/asm/ClassVisitor;
 	public final fun getSuperName-iE1hAWI ()Ljava/lang/String;
-	public final fun innerClass-ZUphRuQ (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V
-	public static synthetic fun innerClass-ZUphRuQ$default (Ldev/gateguardian/opkode/ClassBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)V
 	public final fun method-eHRrREs (Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun method-eHRrREs$default (Ldev/gateguardian/opkode/ClassBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun nativeMethod-YrBu16M (Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;)V
-	public static synthetic fun nativeMethod-YrBu16M$default (Ldev/gateguardian/opkode/ClassBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun nativeMethod-eHRrREs (Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun nativeMethod-eHRrREs$default (Ldev/gateguardian/opkode/ClassBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun nestHost-nzZAetg (Ljava/lang/String;)V
-	public final fun nestMember-nzZAetg (Ljava/lang/String;)V
-	public final fun outerClass-U50-3uE (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public static synthetic fun outerClass-U50-3uE$default (Ldev/gateguardian/opkode/ClassBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun permittedSubclass-nzZAetg (Ljava/lang/String;)V
 	public final fun recordComponent-QK4sKes (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun recordComponent-QK4sKes$default (Ldev/gateguardian/opkode/ClassBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
+public abstract class dev/gateguardian/opkode/ClassDeclarationBuilder : dev/gateguardian/opkode/AnnotatableBuilder {
+	public synthetic fun <init> (Lorg/objectweb/asm/ClassVisitor;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun annotation-3wuS2Xg (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public final fun attribute (Ljava/lang/String;[B)V
+	public final fun getClassName-X-sglzM ()Ljava/lang/String;
+	public final fun getClassType-1iaGxXo ()Ljava/lang/String;
+	public final fun getCv ()Lorg/objectweb/asm/ClassVisitor;
+	public final fun innerClass-ZUphRuQ (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V
+	public static synthetic fun innerClass-ZUphRuQ$default (Ldev/gateguardian/opkode/ClassDeclarationBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)V
+	public final fun nestHost-nzZAetg (Ljava/lang/String;)V
+	public final fun nestMember-nzZAetg (Ljava/lang/String;)V
+	public final fun outerClass-U50-3uE (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public static synthetic fun outerClass-U50-3uE$default (Ldev/gateguardian/opkode/ClassDeclarationBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun sourceInfo (Ljava/lang/String;Ljava/lang/String;)V
-	public static synthetic fun sourceInfo$default (Ldev/gateguardian/opkode/ClassBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
-	public fun typeAnnotation-rwACuOM (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-}
-
-public final class dev/gateguardian/opkode/ClassSignatureBuilder {
-	public fun <init> ()V
-	public final fun superclass (Ldev/gateguardian/opkode/model/TypeSignature;)V
-	public final fun superclass-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun superclass-jQjHgfU$default (Ldev/gateguardian/opkode/ClassSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun superinterface (Ldev/gateguardian/opkode/model/TypeSignature;)V
-	public final fun superinterface-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun superinterface-jQjHgfU$default (Ldev/gateguardian/opkode/ClassSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun typeParameter (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun typeParameter$default (Ldev/gateguardian/opkode/ClassSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-}
-
-public final class dev/gateguardian/opkode/ClassTypeSignatureBuilder {
-	public fun <init> ()V
-	public final fun argument (Ldev/gateguardian/opkode/model/TypeSignature;)V
-	public final fun argument (Ljava/lang/String;)V
-	public final fun inner (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun inner$default (Ldev/gateguardian/opkode/ClassTypeSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun wildcard ()V
-	public final fun wildcardExtends (Ldev/gateguardian/opkode/model/TypeSignature;)V
-	public final fun wildcardSuper (Ldev/gateguardian/opkode/model/TypeSignature;)V
-}
-
-public final class dev/gateguardian/opkode/ClassWriteOptions {
-	public static final field Companion Ldev/gateguardian/opkode/ClassWriteOptions$Companion;
-	public final fun copy (Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/ClassWriteOptions;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFlags ()I
-	public final fun getLenientHierarchy ()Z
-	public final fun getResolver ()Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/gateguardian/opkode/ClassWriteOptions$Builder {
-	public final fun computeFrames ()V
-	public final fun computeMaxs ()V
-	public final fun getFlags ()I
-	public final fun getLenientHierarchy ()Z
-	public final fun getResolver ()Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
-	public final fun manualFrames ()V
-	public final fun setFlags (I)V
-	public final fun setLenientHierarchy (Z)V
-	public final fun setResolver (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;)V
-}
-
-public final class dev/gateguardian/opkode/ClassWriteOptions$Companion {
-	public final fun getDefault ()Ldev/gateguardian/opkode/ClassWriteOptions;
-}
-
-public final class dev/gateguardian/opkode/ClassWriteOptionsKt {
-	public static final fun ClassWriteOptions (Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/ClassWriteOptions;
+	public static synthetic fun sourceInfo$default (Ldev/gateguardian/opkode/ClassDeclarationBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun typeAnnotation-Q1HUCrc (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public static synthetic fun typeAnnotation-Q1HUCrc$default (Ldev/gateguardian/opkode/ClassDeclarationBuilder;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
 public abstract interface class dev/gateguardian/opkode/CodeEmitter {
@@ -361,8 +194,6 @@ public abstract interface class dev/gateguardian/opkode/CodeEmitter {
 	public fun insn (I)V
 	public fun insnAnnotation-Q1HUCrc (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
 	public static synthetic fun insnAnnotation-Q1HUCrc$default (Ldev/gateguardian/opkode/CodeEmitter;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public fun insnAnnotation-rwACuOM (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun insnAnnotation-rwACuOM$default (Ldev/gateguardian/opkode/CodeEmitter;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public fun instanceOf-YT_7qAk (Ljava/lang/String;)V
 	public fun instanceOf-nzZAetg (Ljava/lang/String;)V
 	public fun invokeDynamic-7kGPhHI (Ljava/lang/String;Ljava/lang/String;Lorg/objectweb/asm/Handle;Ljava/util/List;)V
@@ -382,14 +213,19 @@ public abstract interface class dev/gateguardian/opkode/CodeEmitter {
 	public static synthetic fun invokeVirtual-XXp4nWI$default (Ldev/gateguardian/opkode/CodeEmitter;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)V
 	public fun isReachable ()Z
 	public fun jumpIf (Ldev/gateguardian/opkode/Condition;Lorg/objectweb/asm/Label;)V
-	public fun label (Ljava/lang/String;)Lorg/objectweb/asm/Label;
+	public fun jumpIfDouble (Ldev/gateguardian/opkode/Comparison;Lorg/objectweb/asm/Label;Z)V
+	public static synthetic fun jumpIfDouble$default (Ldev/gateguardian/opkode/CodeEmitter;Ldev/gateguardian/opkode/Comparison;Lorg/objectweb/asm/Label;ZILjava/lang/Object;)V
+	public fun jumpIfFloat (Ldev/gateguardian/opkode/Comparison;Lorg/objectweb/asm/Label;Z)V
+	public static synthetic fun jumpIfFloat$default (Ldev/gateguardian/opkode/CodeEmitter;Ldev/gateguardian/opkode/Comparison;Lorg/objectweb/asm/Label;ZILjava/lang/Object;)V
+	public fun jumpIfLong (Ldev/gateguardian/opkode/Comparison;Lorg/objectweb/asm/Label;)V
+	public abstract fun label (Ljava/lang/String;)Lorg/objectweb/asm/Label;
 	public fun lineNumber (I)V
 	public fun lineNumber (ILorg/objectweb/asm/Label;)V
 	public fun load-ltkk2eU (ILjava/lang/String;)V
 	public fun localVariableAnnotation-Wg8S8ig (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;[Lorg/objectweb/asm/Label;[Lorg/objectweb/asm/Label;[ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
 	public static synthetic fun localVariableAnnotation-Wg8S8ig$default (Ldev/gateguardian/opkode/CodeEmitter;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;[Lorg/objectweb/asm/Label;[Lorg/objectweb/asm/Label;[ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public fun localVariableAnnotation-zxzqSR4 (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;[Lorg/objectweb/asm/Label;[Lorg/objectweb/asm/Label;[ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun localVariableAnnotation-zxzqSR4$default (Ldev/gateguardian/opkode/CodeEmitter;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;[Lorg/objectweb/asm/Label;[Lorg/objectweb/asm/Label;[ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public fun lookupSwitch (Lorg/objectweb/asm/Label;Ljava/util/Map;)V
+	public fun lookupSwitch (Lorg/objectweb/asm/Label;[I[Lorg/objectweb/asm/Label;)V
 	public fun markLabel (Lorg/objectweb/asm/Label;)V
 	public fun monitorEnter ()V
 	public fun monitorExit ()V
@@ -417,7 +253,6 @@ public abstract interface class dev/gateguardian/opkode/CodeEmitter {
 	public fun push-6slmZ7U (Ljava/lang/String;)V
 	public fun push-YT_7qAk (Ljava/lang/String;)V
 	public fun push-nzZAetg (Ljava/lang/String;)V
-	public fun pushConstant (Ljava/lang/Object;)V
 	public fun pushDefault-YT_7qAk (Ljava/lang/String;)V
 	public fun pushNull ()V
 	public fun putField (Ldev/gateguardian/opkode/model/FieldRef;)V
@@ -425,7 +260,18 @@ public abstract interface class dev/gateguardian/opkode/CodeEmitter {
 	public fun putStatic (Ldev/gateguardian/opkode/model/FieldRef;)V
 	public fun putStatic-Nwg1tLU (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 	public fun rem-YT_7qAk (Ljava/lang/String;)V
+	public fun returnConstant (B)V
+	public fun returnConstant (C)V
+	public fun returnConstant (D)V
+	public fun returnConstant (F)V
+	public fun returnConstant (I)V
+	public fun returnConstant (J)V
+	public fun returnConstant (Ljava/lang/String;)V
+	public fun returnConstant (S)V
+	public fun returnConstant (Z)V
 	public fun returnDefault-YT_7qAk (Ljava/lang/String;)V
+	public fun returnNull ()V
+	public fun returnRef ()V
 	public fun returnValue-YT_7qAk (Ljava/lang/String;)V
 	public fun returnVoid ()V
 	public fun shl-YT_7qAk (Ljava/lang/String;)V
@@ -436,12 +282,13 @@ public abstract interface class dev/gateguardian/opkode/CodeEmitter {
 	public fun stringConcat-SmDSfqc (Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
 	public fun sub-YT_7qAk (Ljava/lang/String;)V
 	public fun swap ()V
+	public fun tableSwitch (IILorg/objectweb/asm/Label;Ljava/util/List;)V
+	public fun tableSwitch (IILorg/objectweb/asm/Label;[Lorg/objectweb/asm/Label;)V
 	public fun throwException ()V
 	public fun tryCatchAnnotation-Q1HUCrc (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
 	public static synthetic fun tryCatchAnnotation-Q1HUCrc$default (Ldev/gateguardian/opkode/CodeEmitter;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public fun tryCatchAnnotation-rwACuOM (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun tryCatchAnnotation-rwACuOM$default (Ldev/gateguardian/opkode/CodeEmitter;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public fun unbox-YT_7qAk (Ljava/lang/String;)V
+	public fun unboxNumber-YT_7qAk (Ljava/lang/String;)V
 	public fun ushr-YT_7qAk (Ljava/lang/String;)V
 }
 
@@ -454,6 +301,21 @@ public final class dev/gateguardian/opkode/CodeEmitters {
 	public static final fun emit (Lorg/objectweb/asm/MethodVisitor;Lkotlin/jvm/functions/Function1;)V
 	public static final fun label (Ldev/gateguardian/opkode/CodeEmitter;)Lkotlin/properties/PropertyDelegateProvider;
 	public static final synthetic fun markMergeLabelInternal (Ldev/gateguardian/opkode/CodeEmitter;Lorg/objectweb/asm/Label;)V
+}
+
+public final class dev/gateguardian/opkode/Comparison : java/lang/Enum {
+	public static final field Eq Ldev/gateguardian/opkode/Comparison;
+	public static final field Ge Ldev/gateguardian/opkode/Comparison;
+	public static final field Gt Ldev/gateguardian/opkode/Comparison;
+	public static final field Le Ldev/gateguardian/opkode/Comparison;
+	public static final field Lt Ldev/gateguardian/opkode/Comparison;
+	public static final field Ne Ldev/gateguardian/opkode/Comparison;
+	public final fun getBranchOpcode ()I
+	public final fun getDefaultNanGreater ()Z
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun not ()Ldev/gateguardian/opkode/Comparison;
+	public static fun valueOf (Ljava/lang/String;)Ldev/gateguardian/opkode/Comparison;
+	public static fun values ()[Ldev/gateguardian/opkode/Comparison;
 }
 
 public final class dev/gateguardian/opkode/Condition : java/lang/Enum {
@@ -476,7 +338,6 @@ public final class dev/gateguardian/opkode/Condition : java/lang/Enum {
 	public static final field RefSame Ldev/gateguardian/opkode/Condition;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public final fun getOpcode ()I
-	public final fun negated ()Ldev/gateguardian/opkode/Condition;
 	public final fun not ()Ldev/gateguardian/opkode/Condition;
 	public static fun valueOf (Ljava/lang/String;)Ldev/gateguardian/opkode/Condition;
 	public static fun values ()[Ldev/gateguardian/opkode/Condition;
@@ -488,6 +349,10 @@ public final class dev/gateguardian/opkode/Condition$Companion {
 }
 
 public final class dev/gateguardian/opkode/ControlFlow {
+	public static final fun catchAllLocal (Ldev/gateguardian/opkode/TryCatchScope;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
+	public static synthetic fun catchAllLocal$default (Ldev/gateguardian/opkode/TryCatchScope;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
+	public static final fun catchLocal-MXIm58A (Ldev/gateguardian/opkode/TryCatchScope;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
+	public static synthetic fun catchLocal-MXIm58A$default (Ldev/gateguardian/opkode/TryCatchScope;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 	public static final fun doWhileLoop (Ldev/gateguardian/opkode/CodeEmitter;Ldev/gateguardian/opkode/Condition;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun doWhileLoop$default (Ldev/gateguardian/opkode/CodeEmitter;Ldev/gateguardian/opkode/Condition;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static final fun ifThen (Ldev/gateguardian/opkode/CodeEmitter;Ldev/gateguardian/opkode/Condition;Lkotlin/jvm/functions/Function1;)V
@@ -497,29 +362,12 @@ public final class dev/gateguardian/opkode/ControlFlow {
 	public static final fun intSwitch (Ldev/gateguardian/opkode/CodeEmitter;Lkotlin/jvm/functions/Function1;)V
 	public static final fun loop (Ldev/gateguardian/opkode/CodeEmitter;Lkotlin/jvm/functions/Function2;)V
 	public static final fun tryCatch (Ldev/gateguardian/opkode/CodeEmitter;Lkotlin/jvm/functions/Function1;)V
-	public static final fun tryCatch (Ldev/gateguardian/opkode/CodeEmitter;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
 	public static final fun tryCatch-GopNZno (Ldev/gateguardian/opkode/CodeEmitter;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
 	public static final fun whileLoop (Ldev/gateguardian/opkode/CodeEmitter;Ldev/gateguardian/opkode/Condition;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
 	public static synthetic fun whileLoop$default (Ldev/gateguardian/opkode/CodeEmitter;Ldev/gateguardian/opkode/Condition;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
 }
 
-public final class dev/gateguardian/opkode/Emitters {
-	public static final fun emitAnnotation-wfdmtyY (Ljava/lang/String;IILdev/gateguardian/opkode/ClassWriteOptions;Lkotlin/jvm/functions/Function1;)[B
-	public static synthetic fun emitAnnotation-wfdmtyY$default (Ljava/lang/String;IILdev/gateguardian/opkode/ClassWriteOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)[B
-	public static final fun emitClass-DDDlx0g (Ljava/lang/String;IILjava/lang/String;Ljava/util/List;Ljava/lang/String;Ldev/gateguardian/opkode/ClassWriteOptions;Lkotlin/jvm/functions/Function1;)[B
-	public static synthetic fun emitClass-DDDlx0g$default (Ljava/lang/String;IILjava/lang/String;Ljava/util/List;Ljava/lang/String;Ldev/gateguardian/opkode/ClassWriteOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)[B
-	public static final fun emitEnum-sRXtU4k (Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Ldev/gateguardian/opkode/ClassWriteOptions;Lkotlin/jvm/functions/Function1;)[B
-	public static synthetic fun emitEnum-sRXtU4k$default (Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Ldev/gateguardian/opkode/ClassWriteOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)[B
-	public static final fun emitInterface-sRXtU4k (Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Ldev/gateguardian/opkode/ClassWriteOptions;Lkotlin/jvm/functions/Function1;)[B
-	public static synthetic fun emitInterface-sRXtU4k$default (Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Ldev/gateguardian/opkode/ClassWriteOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)[B
-	public static final fun emitModule-fpgSvbA (Ljava/lang/String;ILjava/lang/String;ILdev/gateguardian/opkode/ClassWriteOptions;Lkotlin/jvm/functions/Function1;)[B
-	public static synthetic fun emitModule-fpgSvbA$default (Ljava/lang/String;ILjava/lang/String;ILdev/gateguardian/opkode/ClassWriteOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)[B
-	public static final fun emitRecord-sRXtU4k (Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Ldev/gateguardian/opkode/ClassWriteOptions;Lkotlin/jvm/functions/Function1;)[B
-	public static synthetic fun emitRecord-sRXtU4k$default (Ljava/lang/String;IILjava/util/List;Ljava/lang/String;Ldev/gateguardian/opkode/ClassWriteOptions;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)[B
-}
-
-public final class dev/gateguardian/opkode/EnumBuilder : dev/gateguardian/opkode/TypeAnnotatableBuilder {
-	public fun annotation-YzZFxMk (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+public final class dev/gateguardian/opkode/EnumBuilder : dev/gateguardian/opkode/ClassDeclarationBuilder {
 	public final fun clinit (Lkotlin/jvm/functions/Function1;)V
 	public final fun constant (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun constant$default (Ldev/gateguardian/opkode/EnumBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
@@ -527,29 +375,18 @@ public final class dev/gateguardian/opkode/EnumBuilder : dev/gateguardian/opkode
 	public static synthetic fun constant-7kGPhHI$default (Ldev/gateguardian/opkode/EnumBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public final fun constructor-o7ZM3is (Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun constructor-o7ZM3is$default (Ldev/gateguardian/opkode/EnumBuilder;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun field-JURWpt8 (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;)V
-	public static synthetic fun field-JURWpt8$default (Ldev/gateguardian/opkode/EnumBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun field-KLfK4K0 (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun field-KLfK4K0$default (Ldev/gateguardian/opkode/EnumBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun getClassBuilder ()Ldev/gateguardian/opkode/ClassBuilder;
-	public final fun getClassName-X-sglzM ()Ljava/lang/String;
-	public final fun innerClass-ZUphRuQ (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V
-	public static synthetic fun innerClass-ZUphRuQ$default (Ldev/gateguardian/opkode/EnumBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)V
 	public final fun method-eHRrREs (Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun method-eHRrREs$default (Ldev/gateguardian/opkode/EnumBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun nestHost-nzZAetg (Ljava/lang/String;)V
-	public final fun nestMember-nzZAetg (Ljava/lang/String;)V
-	public final fun outerClass-U50-3uE (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public static synthetic fun outerClass-U50-3uE$default (Ldev/gateguardian/opkode/EnumBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
-	public final fun sourceInfo (Ljava/lang/String;Ljava/lang/String;)V
-	public static synthetic fun sourceInfo$default (Ldev/gateguardian/opkode/EnumBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
-	public fun typeAnnotation-rwACuOM (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
 }
 
-public final class dev/gateguardian/opkode/FieldBuilder : dev/gateguardian/opkode/TypeAnnotatableBuilder {
-	public fun annotation-YzZFxMk (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+public final class dev/gateguardian/opkode/FieldBuilder : dev/gateguardian/opkode/AnnotatableBuilder {
+	public fun annotation-3wuS2Xg (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public final fun attribute (Ljava/lang/String;[B)V
 	public final fun getFv ()Lorg/objectweb/asm/FieldVisitor;
-	public fun typeAnnotation-rwACuOM (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public final fun typeAnnotation-Q1HUCrc (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public static synthetic fun typeAnnotation-Q1HUCrc$default (Ldev/gateguardian/opkode/FieldBuilder;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
 public abstract interface class dev/gateguardian/opkode/FrameValue {
@@ -617,8 +454,8 @@ public final class dev/gateguardian/opkode/FrameValue$UninitializedThis : dev/ga
 public final class dev/gateguardian/opkode/Frames {
 	public static final fun appendFrame (Ldev/gateguardian/opkode/CodeEmitter;Ljava/util/List;)V
 	public static final fun chopFrame (Ldev/gateguardian/opkode/CodeEmitter;I)V
-	public static final fun frame (Ldev/gateguardian/opkode/CodeEmitter;[Ldev/gateguardian/opkode/FrameValue;[Ldev/gateguardian/opkode/FrameValue;)V
-	public static final fun newFrame (Ldev/gateguardian/opkode/CodeEmitter;[Ldev/gateguardian/opkode/FrameValue;[Ldev/gateguardian/opkode/FrameValue;)V
+	public static final fun frame (Ldev/gateguardian/opkode/CodeEmitter;Ljava/util/List;Ljava/util/List;)V
+	public static synthetic fun frame$default (Ldev/gateguardian/opkode/CodeEmitter;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)V
 	public static final fun sameFrame (Ldev/gateguardian/opkode/CodeEmitter;)V
 	public static final fun sameFrame (Ldev/gateguardian/opkode/CodeEmitter;Ldev/gateguardian/opkode/FrameValue;)V
 }
@@ -659,15 +496,15 @@ public final class dev/gateguardian/opkode/LoopScope {
 	public final fun getContinueLabel ()Lorg/objectweb/asm/Label;
 }
 
-public final class dev/gateguardian/opkode/MethodBuilder : dev/gateguardian/opkode/ParameterAnnotatableBuilder, dev/gateguardian/opkode/ReachabilityAwareEmitter {
-	public fun annotation-YzZFxMk (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public final synthetic fun enterScopedLocal-vDSd4bc (Ljava/lang/String;Ljava/lang/String;)Ldev/gateguardian/opkode/ScopedLocalHandle;
-	public final synthetic fun exitScopedLocal (Ldev/gateguardian/opkode/ScopedLocalHandle;)V
+public final class dev/gateguardian/opkode/MethodBuilder : dev/gateguardian/opkode/AnnotatableBuilder, dev/gateguardian/opkode/CodeEmitter {
+	public fun annotation-3wuS2Xg (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public final fun attribute (Ljava/lang/String;[B)V
 	public final fun getAccess-NREmZmk ()I
 	public final fun getDescriptor-3jVY-lQ ()Ljava/lang/String;
 	public fun getMv ()Lorg/objectweb/asm/MethodVisitor;
 	public final fun getName ()Ljava/lang/String;
 	public final fun getOwner-X-sglzM ()Ljava/lang/String;
+	public final fun getOwnerType-1iaGxXo ()Ljava/lang/String;
 	public final fun getThisLocal ()Ldev/gateguardian/opkode/Local;
 	public final fun iinc (Ldev/gateguardian/opkode/Local;I)V
 	public static synthetic fun iinc$default (Ldev/gateguardian/opkode/MethodBuilder;Ldev/gateguardian/opkode/Local;IILjava/lang/Object;)V
@@ -679,83 +516,49 @@ public final class dev/gateguardian/opkode/MethodBuilder : dev/gateguardian/opko
 	public final fun loadParameter (I)V
 	public final fun loadThis ()V
 	public final fun local-YT_7qAk (Ljava/lang/String;)Lkotlin/properties/PropertyDelegateProvider;
-	public final fun localVariableTypeAnnotation-cUSXb-8 (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;[Lorg/objectweb/asm/Label;[Lorg/objectweb/asm/Label;[ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun localVariableTypeAnnotation-cUSXb-8$default (Ldev/gateguardian/opkode/MethodBuilder;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;[Lorg/objectweb/asm/Label;[Lorg/objectweb/asm/Label;[ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun localVariableTypeAnnotation-xbIikqI (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;[Lorg/objectweb/asm/Label;[Lorg/objectweb/asm/Label;[ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun localVariableTypeAnnotation-xbIikqI$default (Ldev/gateguardian/opkode/MethodBuilder;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;[Lorg/objectweb/asm/Label;[Lorg/objectweb/asm/Label;[ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public fun markMergeLabel (Lorg/objectweb/asm/Label;)V
 	public final fun maxs (II)V
 	public final fun newLocal-vDSd4bc (Ljava/lang/String;Ljava/lang/String;)Ldev/gateguardian/opkode/Local;
 	public static synthetic fun newLocal-vDSd4bc$default (Ldev/gateguardian/opkode/MethodBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/gateguardian/opkode/Local;
 	public final fun param (I)Lkotlin/properties/PropertyDelegateProvider;
 	public final fun parameter (ILjava/lang/String;)Ldev/gateguardian/opkode/Local;
 	public static synthetic fun parameter$default (Ldev/gateguardian/opkode/MethodBuilder;ILjava/lang/String;ILjava/lang/Object;)Ldev/gateguardian/opkode/Local;
-	public fun parameterAnnotation-nyS5H7w (ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public fun parameterInfo-7iydktg (Ljava/lang/String;I)V
+	public final fun parameterAnnotation-MXIm58A (ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public static synthetic fun parameterAnnotation-MXIm58A$default (Ldev/gateguardian/opkode/MethodBuilder;ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun parameterInfo-7iydktg (Ljava/lang/String;I)V
+	public static synthetic fun parameterInfo-7iydktg$default (Ldev/gateguardian/opkode/MethodBuilder;Ljava/lang/String;IILjava/lang/Object;)V
 	public final fun store (Ldev/gateguardian/opkode/Local;)V
-	public fun typeAnnotation-rwACuOM (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public final fun typeAnnotation-Q1HUCrc (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public static synthetic fun typeAnnotation-Q1HUCrc$default (Ldev/gateguardian/opkode/MethodBuilder;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public final fun withLocal-YzZFxMk (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)Ljava/lang/Object;
 	public static synthetic fun withLocal-YzZFxMk$default (Ldev/gateguardian/opkode/MethodBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
-public final class dev/gateguardian/opkode/MethodBuilders {
-	public static final fun catchAllLocal (Ldev/gateguardian/opkode/TryCatchScope;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
-	public static synthetic fun catchAllLocal$default (Ldev/gateguardian/opkode/TryCatchScope;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
-	public static final fun catchLocal-MXIm58A (Ldev/gateguardian/opkode/TryCatchScope;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;)V
-	public static synthetic fun catchLocal-MXIm58A$default (Ldev/gateguardian/opkode/TryCatchScope;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
-	public static final fun tryCatchLocal-L9a1BTI (Ldev/gateguardian/opkode/MethodBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;)V
-	public static synthetic fun tryCatchLocal-L9a1BTI$default (Ldev/gateguardian/opkode/MethodBuilder;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)V
-}
-
-public final class dev/gateguardian/opkode/MethodDescriptorBuilder {
-	public final fun param-YT_7qAk (Ljava/lang/String;)V
-	public final fun param-nzZAetg (Ljava/lang/String;)V
-	public final fun returns-YT_7qAk (Ljava/lang/String;)V
-	public final fun returns-nzZAetg (Ljava/lang/String;)V
-	public final fun returnsVoid ()V
-}
-
-public final class dev/gateguardian/opkode/MethodDescriptors {
-	public static final fun methodDescriptor (Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
-}
-
-public final class dev/gateguardian/opkode/MethodHeaderBuilder : dev/gateguardian/opkode/ParameterAnnotatableBuilder {
-	public fun annotation-YzZFxMk (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+public final class dev/gateguardian/opkode/MethodHeaderBuilder : dev/gateguardian/opkode/AnnotatableBuilder {
+	public fun annotation-3wuS2Xg (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public final fun attribute (Ljava/lang/String;[B)V
 	public final fun defaultValue (Lkotlin/jvm/functions/Function1;)V
 	public final fun getDescriptor-3jVY-lQ ()Ljava/lang/String;
 	public final fun getMv ()Lorg/objectweb/asm/MethodVisitor;
-	public fun parameterAnnotation-nyS5H7w (ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public fun parameterInfo-7iydktg (Ljava/lang/String;I)V
-	public fun typeAnnotation-rwACuOM (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-}
-
-public final class dev/gateguardian/opkode/MethodSignatureBuilder {
-	public fun <init> ()V
-	public final fun parameter (Ldev/gateguardian/opkode/model/TypeSignature;)V
-	public final fun parameter-YT_7qAk (Ljava/lang/String;)V
-	public final fun parameter-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun parameter-jQjHgfU$default (Ldev/gateguardian/opkode/MethodSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun returns (Ldev/gateguardian/opkode/model/TypeSignature;)V
-	public final fun returns-YT_7qAk (Ljava/lang/String;)V
-	public final fun returns-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun returns-jQjHgfU$default (Ldev/gateguardian/opkode/MethodSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun throws (Ldev/gateguardian/opkode/model/TypeSignature;)V
-	public final fun throws-nzZAetg (Ljava/lang/String;)V
-	public final fun typeParameter (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun typeParameter$default (Ldev/gateguardian/opkode/MethodSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun parameterAnnotation-MXIm58A (ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public static synthetic fun parameterAnnotation-MXIm58A$default (Ldev/gateguardian/opkode/MethodHeaderBuilder;ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun parameterInfo-7iydktg (Ljava/lang/String;I)V
+	public static synthetic fun parameterInfo-7iydktg$default (Ldev/gateguardian/opkode/MethodHeaderBuilder;Ljava/lang/String;IILjava/lang/Object;)V
+	public final fun typeAnnotation-Q1HUCrc (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public static synthetic fun typeAnnotation-Q1HUCrc$default (Ldev/gateguardian/opkode/MethodHeaderBuilder;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
 public final class dev/gateguardian/opkode/ModuleBuilder : dev/gateguardian/opkode/AnnotatableBuilder {
-	public fun annotation-YzZFxMk (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public final fun exports-JWXIkGU (Ljava/lang/String;I[Ljava/lang/String;)V
-	public static synthetic fun exports-JWXIkGU$default (Ldev/gateguardian/opkode/ModuleBuilder;Ljava/lang/String;I[Ljava/lang/String;ILjava/lang/Object;)V
+	public fun annotation-3wuS2Xg (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public final fun attribute (Ljava/lang/String;[B)V
+	public final fun exports-hyRmRQY (Ljava/lang/String;I[Ljava/lang/String;)V
+	public static synthetic fun exports-hyRmRQY$default (Ldev/gateguardian/opkode/ModuleBuilder;Ljava/lang/String;I[Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun getCv ()Lorg/objectweb/asm/ClassVisitor;
 	public final fun getModuleAccess-ZoTejvk ()I
 	public final fun getModuleName ()Ljava/lang/String;
 	public final fun getModuleVersion ()Ljava/lang/String;
 	public final fun mainClass-nzZAetg (Ljava/lang/String;)V
-	public final fun opens-oC7DTfM (Ljava/lang/String;I[Ljava/lang/String;)V
-	public static synthetic fun opens-oC7DTfM$default (Ldev/gateguardian/opkode/ModuleBuilder;Ljava/lang/String;I[Ljava/lang/String;ILjava/lang/Object;)V
+	public final fun opens-hyRmRQY (Ljava/lang/String;I[Ljava/lang/String;)V
+	public static synthetic fun opens-hyRmRQY$default (Ldev/gateguardian/opkode/ModuleBuilder;Ljava/lang/String;I[Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun packageName (Ljava/lang/String;)V
 	public final fun provides-KHDu9X4 (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun provides-jQjHgfU (Ljava/lang/String;Ljava/util/List;)V
@@ -766,39 +569,16 @@ public final class dev/gateguardian/opkode/ModuleBuilder : dev/gateguardian/opko
 	public final fun uses-nzZAetg (Ljava/lang/String;)V
 }
 
-public abstract interface class dev/gateguardian/opkode/ParameterAnnotatableBuilder : dev/gateguardian/opkode/TypeAnnotatableBuilder {
-	public fun parameterAnnotation-MXIm58A (ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun parameterAnnotation-MXIm58A$default (Ldev/gateguardian/opkode/ParameterAnnotatableBuilder;ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public abstract fun parameterAnnotation-nyS5H7w (ILjava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun parameterAnnotation-nyS5H7w$default (Ldev/gateguardian/opkode/ParameterAnnotatableBuilder;ILjava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public abstract fun parameterInfo-7iydktg (Ljava/lang/String;I)V
-	public static synthetic fun parameterInfo-7iydktg$default (Ldev/gateguardian/opkode/ParameterAnnotatableBuilder;Ljava/lang/String;IILjava/lang/Object;)V
-}
-
-public final class dev/gateguardian/opkode/RecordBuilder : dev/gateguardian/opkode/TypeAnnotatableBuilder {
-	public fun annotation-YzZFxMk (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+public final class dev/gateguardian/opkode/RecordBuilder : dev/gateguardian/opkode/ClassDeclarationBuilder {
 	public final fun clinit (Lkotlin/jvm/functions/Function1;)V
 	public final fun component-QK4sKes (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/RecordComponent;
 	public static synthetic fun component-QK4sKes$default (Ldev/gateguardian/opkode/RecordBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gateguardian/opkode/RecordComponent;
 	public final fun constructor-o7ZM3is (Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun constructor-o7ZM3is$default (Ldev/gateguardian/opkode/RecordBuilder;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun field-JURWpt8 (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;)V
-	public static synthetic fun field-JURWpt8$default (Ldev/gateguardian/opkode/RecordBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;ILjava/lang/Object;)V
 	public final fun field-KLfK4K0 (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun field-KLfK4K0$default (Ldev/gateguardian/opkode/RecordBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun getClassBuilder ()Ldev/gateguardian/opkode/ClassBuilder;
-	public final fun getClassName-X-sglzM ()Ljava/lang/String;
-	public final fun innerClass-ZUphRuQ (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)V
-	public static synthetic fun innerClass-ZUphRuQ$default (Ldev/gateguardian/opkode/RecordBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IILjava/lang/Object;)V
 	public final fun method-eHRrREs (Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun method-eHRrREs$default (Ldev/gateguardian/opkode/RecordBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/util/List;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun nestHost-nzZAetg (Ljava/lang/String;)V
-	public final fun nestMember-nzZAetg (Ljava/lang/String;)V
-	public final fun outerClass-U50-3uE (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-	public static synthetic fun outerClass-U50-3uE$default (Ldev/gateguardian/opkode/RecordBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
-	public final fun sourceInfo (Ljava/lang/String;Ljava/lang/String;)V
-	public static synthetic fun sourceInfo$default (Ldev/gateguardian/opkode/RecordBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)V
-	public fun typeAnnotation-rwACuOM (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
 }
 
 public final class dev/gateguardian/opkode/RecordComponent {
@@ -812,128 +592,18 @@ public final class dev/gateguardian/opkode/RecordComponent {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class dev/gateguardian/opkode/RecordComponentBuilder : dev/gateguardian/opkode/TypeAnnotatableBuilder {
-	public fun annotation-YzZFxMk (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+public final class dev/gateguardian/opkode/RecordComponentBuilder : dev/gateguardian/opkode/AnnotatableBuilder {
+	public fun annotation-3wuS2Xg (Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public final fun attribute (Ljava/lang/String;[B)V
 	public final fun getRcv ()Lorg/objectweb/asm/RecordComponentVisitor;
-	public fun typeAnnotation-rwACuOM (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public final fun typeAnnotation-Q1HUCrc (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
+	public static synthetic fun typeAnnotation-Q1HUCrc$default (Ldev/gateguardian/opkode/RecordComponentBuilder;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
-public final class dev/gateguardian/opkode/ScopedLocalHandle {
-	public fun <init> (Ldev/gateguardian/opkode/Local;Lorg/objectweb/asm/Label;Lorg/objectweb/asm/Label;)V
-	public final fun getEnd ()Lorg/objectweb/asm/Label;
-	public final fun getLocal ()Ldev/gateguardian/opkode/Local;
-	public final fun getStart ()Lorg/objectweb/asm/Label;
-}
-
-public final class dev/gateguardian/opkode/Signatures {
-	public static final fun arrayOf (Ldev/gateguardian/opkode/model/TypeSignature;)Ldev/gateguardian/opkode/model/TypeSignature;
-	public static final fun classSignature (Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
-	public static final fun classType-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/model/TypeSignature;
-	public static synthetic fun classType-jQjHgfU$default (Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gateguardian/opkode/model/TypeSignature;
-	public static final fun fieldSignature (Ldev/gateguardian/opkode/model/TypeSignature;)Ljava/lang/String;
-	public static final fun methodSignature (Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
-	public static final fun primitive-YT_7qAk (Ljava/lang/String;)Ldev/gateguardian/opkode/model/TypeSignature;
-	public static final fun typeVariable (Ljava/lang/String;)Ldev/gateguardian/opkode/model/TypeSignature;
-}
-
-public final class dev/gateguardian/opkode/TryCatchBuilder : dev/gateguardian/opkode/TryCatchScope {
-	public final fun tryBlock (Lkotlin/jvm/functions/Function1;)V
-}
-
-public class dev/gateguardian/opkode/TryCatchScope {
+public final class dev/gateguardian/opkode/TryCatchScope {
 	public final fun catch-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
 	public final fun catchAll (Lkotlin/jvm/functions/Function1;)V
-}
-
-public abstract interface class dev/gateguardian/opkode/TypeAnnotatableBuilder : dev/gateguardian/opkode/AnnotatableBuilder {
-	public fun typeAnnotation-Q1HUCrc (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun typeAnnotation-Q1HUCrc$default (Ldev/gateguardian/opkode/TypeAnnotatableBuilder;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public abstract fun typeAnnotation-rwACuOM (Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;)V
-	public static synthetic fun typeAnnotation-rwACuOM$default (Ldev/gateguardian/opkode/TypeAnnotatableBuilder;Lorg/objectweb/asm/TypeReference;Lorg/objectweb/asm/TypePath;Ljava/lang/String;ZLkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-}
-
-public final class dev/gateguardian/opkode/TypeParameterBuilder {
-	public fun <init> (Ljava/lang/String;)V
-	public final fun classBound (Ldev/gateguardian/opkode/model/TypeSignature;)V
-	public final fun classBound-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun classBound-jQjHgfU$default (Ldev/gateguardian/opkode/TypeParameterBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-	public final fun interfaceBound (Ldev/gateguardian/opkode/model/TypeSignature;)V
-	public final fun interfaceBound-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public static synthetic fun interfaceBound-jQjHgfU$default (Ldev/gateguardian/opkode/TypeParameterBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
-}
-
-public final class dev/gateguardian/opkode/TypePathBuilder {
-	public final fun argument (I)V
-	public final fun arrayElement ()V
-	public final fun innerType ()V
-	public final fun wildcardBound ()V
-}
-
-public final class dev/gateguardian/opkode/TypePaths {
-	public static final fun typePath (Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/TypePath;
-}
-
-public final class dev/gateguardian/opkode/hierarchy/ClassHeader {
-	public static final field Companion Ldev/gateguardian/opkode/hierarchy/ClassHeader$Companion;
-	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAccess-0Z0cays ()I
-	public final fun getInterfaces ()Ljava/util/List;
-	public final fun getName-X-sglzM ()Ljava/lang/String;
-	public final fun getSuperName-iE1hAWI ()Ljava/lang/String;
-	public fun hashCode ()I
-	public final fun isInterface ()Z
-	public fun toString ()Ljava/lang/String;
-}
-
-public final class dev/gateguardian/opkode/hierarchy/ClassHeader$Companion {
-	public final fun fromBytes ([B)Ldev/gateguardian/opkode/hierarchy/ClassHeader;
-}
-
-public abstract interface class dev/gateguardian/opkode/hierarchy/ClassHierarchyResolver {
-	public static final field Companion Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver$Companion;
-	public fun get-nzZAetg (Ljava/lang/String;)Ldev/gateguardian/opkode/hierarchy/ClassHeader;
-	public abstract fun resolve-nzZAetg (Ljava/lang/String;)Ldev/gateguardian/opkode/hierarchy/ClassHeader;
-}
-
-public final class dev/gateguardian/opkode/hierarchy/ClassHierarchyResolver$Companion {
-	public final fun fromBytes (Ljava/lang/Iterable;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
-	public final fun fromBytes (Ljava/util/Map;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
-	public final fun fromHeaders (Ljava/lang/Iterable;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
-	public final fun fromHeaders ([Ldev/gateguardian/opkode/hierarchy/ClassHeader;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
-	public final fun ofBytes (Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
-	public final fun ofClassLoader (Ljava/lang/ClassLoader;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
-	public static synthetic fun ofClassLoader$default (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver$Companion;Ljava/lang/ClassLoader;ILjava/lang/Object;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
-	public final fun ofStream (Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
-}
-
-public final class dev/gateguardian/opkode/hierarchy/ClassHierarchyResolvers {
-	public static final fun allInterfaces-5grIdG8 (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;Ljava/lang/String;Z)Ljava/util/Set;
-	public static synthetic fun allInterfaces-5grIdG8$default (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;Ljava/lang/String;ZILjava/lang/Object;)Ljava/util/Set;
-	public static final fun cached (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
-	public static final fun commonSuperClass-IdtxUJU (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;Ljava/lang/String;Ljava/lang/String;Z)Ljava/lang/String;
-	public static synthetic fun commonSuperClass-IdtxUJU$default (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Ljava/lang/String;
-	public static final fun isAssignableFrom-IdtxUJU (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;Ljava/lang/String;Ljava/lang/String;Z)Z
-	public static synthetic fun isAssignableFrom-IdtxUJU$default (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)Z
-	public static final fun plus (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
-	public static final fun superClassChain-5grIdG8 (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;Ljava/lang/String;Z)Ljava/util/List;
-	public static synthetic fun superClassChain-5grIdG8$default (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;Ljava/lang/String;ZILjava/lang/Object;)Ljava/util/List;
-	public static final fun superTypes-5grIdG8 (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;Ljava/lang/String;Z)Ljava/util/Set;
-	public static synthetic fun superTypes-5grIdG8$default (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;Ljava/lang/String;ZILjava/lang/Object;)Ljava/util/Set;
-}
-
-public class dev/gateguardian/opkode/hierarchy/HierarchyClassWriter : org/objectweb/asm/ClassWriter {
-	public fun <init> (ILdev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;Z)V
-	public synthetic fun <init> (ILdev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public fun <init> (Lorg/objectweb/asm/ClassReader;ILdev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;Z)V
-	public synthetic fun <init> (Lorg/objectweb/asm/ClassReader;ILdev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	protected fun getCommonSuperClass (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-}
-
-public final class dev/gateguardian/opkode/hierarchy/UnresolvedClassException : java/lang/RuntimeException {
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun getClassName-X-sglzM ()Ljava/lang/String;
+	public final fun tryBlock (Lkotlin/jvm/functions/Function1;)V
 }
 
 public final class dev/gateguardian/opkode/model/AccessVisibility : java/lang/Enum {
@@ -1058,6 +728,29 @@ public final class dev/gateguardian/opkode/model/ClassAccess$Companion {
 	public final fun invoke-UiCEXk0 (Lkotlin/jvm/functions/Function1;)I
 }
 
+public final class dev/gateguardian/opkode/model/ClassSignatureBuilder {
+	public fun <init> ()V
+	public final fun superclass (Ldev/gateguardian/opkode/model/TypeSignature;)V
+	public final fun superclass-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun superclass-jQjHgfU$default (Ldev/gateguardian/opkode/model/ClassSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun superinterface (Ldev/gateguardian/opkode/model/TypeSignature;)V
+	public final fun superinterface-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun superinterface-jQjHgfU$default (Ldev/gateguardian/opkode/model/ClassSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun typeParameter (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun typeParameter$default (Ldev/gateguardian/opkode/model/ClassSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
+public final class dev/gateguardian/opkode/model/ClassTypeSignatureBuilder {
+	public fun <init> ()V
+	public final fun argument (Ldev/gateguardian/opkode/model/TypeSignature;)V
+	public final fun argument (Ljava/lang/String;)V
+	public final fun inner (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun inner$default (Ldev/gateguardian/opkode/model/ClassTypeSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun wildcard ()V
+	public final fun wildcardExtends (Ldev/gateguardian/opkode/model/TypeSignature;)V
+	public final fun wildcardSuper (Ldev/gateguardian/opkode/model/TypeSignature;)V
+}
+
 public final class dev/gateguardian/opkode/model/ClassVersion : java/lang/Comparable {
 	public static final field Companion Ldev/gateguardian/opkode/model/ClassVersion$Companion;
 	public static final synthetic fun box-impl (I)Ldev/gateguardian/opkode/model/ClassVersion;
@@ -1083,6 +776,7 @@ public final class dev/gateguardian/opkode/model/ClassVersion : java/lang/Compar
 }
 
 public final class dev/gateguardian/opkode/model/ClassVersion$Companion {
+	public final fun currentRuntime-Hs-y9tw ()I
 	public final fun getJava10-Hs-y9tw ()I
 	public final fun getJava11-Hs-y9tw ()I
 	public final fun getJava12-Hs-y9tw ()I
@@ -1278,6 +972,8 @@ public final class dev/gateguardian/opkode/model/InnerClassAccess$Companion {
 
 public final class dev/gateguardian/opkode/model/InternalName {
 	public static final field Companion Ldev/gateguardian/opkode/model/InternalName$Companion;
+	public static final fun arrayOf-ynfakKk (Ljava/lang/String;I)Ljava/lang/String;
+	public static synthetic fun arrayOf-ynfakKk$default (Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;
 	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/gateguardian/opkode/model/InternalName;
 	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
@@ -1295,6 +991,7 @@ public final class dev/gateguardian/opkode/model/InternalName {
 	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
 	public static final fun toTypeDescriptor-1iaGxXo (Ljava/lang/String;)Ljava/lang/String;
 	public final synthetic fun unbox-impl ()Ljava/lang/String;
+	public static final fun unboxedTypeOrNull-HjQrMBY (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class dev/gateguardian/opkode/model/InternalName$Companion {
@@ -1303,14 +1000,11 @@ public final class dev/gateguardian/opkode/model/InternalName$Companion {
 	public final fun getClass-X-sglzM ()Ljava/lang/String;
 	public final fun getCloneable-X-sglzM ()Ljava/lang/String;
 	public final fun getEnum-X-sglzM ()Ljava/lang/String;
-	public final fun getException-X-sglzM ()Ljava/lang/String;
 	public final fun getObject-X-sglzM ()Ljava/lang/String;
 	public final fun getRecord-X-sglzM ()Ljava/lang/String;
-	public final fun getRuntimeException-X-sglzM ()Ljava/lang/String;
 	public final fun getSerializable-X-sglzM ()Ljava/lang/String;
 	public final fun getString-X-sglzM ()Ljava/lang/String;
 	public final fun getThrowable-X-sglzM ()Ljava/lang/String;
-	public final fun getUnsupportedOperationException-X-sglzM ()Ljava/lang/String;
 	public final fun of-ynfakKk (Ljava/lang/Class;)Ljava/lang/String;
 	public final fun of-ynfakKk (Lkotlin/reflect/KClass;)Ljava/lang/String;
 	public final fun of-ynfakKk (Lorg/objectweb/asm/Type;)Ljava/lang/String;
@@ -1425,15 +1119,19 @@ public final class dev/gateguardian/opkode/model/MethodDescriptor$Companion {
 	public final fun of-uK6rRy0 (Ljava/lang/reflect/Constructor;)Ljava/lang/String;
 	public final fun of-uK6rRy0 (Ljava/lang/reflect/Method;)Ljava/lang/String;
 	public final fun of-uK6rRy0 (Lorg/objectweb/asm/Type;)Ljava/lang/String;
-	public final fun void-3jVY-lQ ()Ljava/lang/String;
-	public final fun void-72_8wY8 (Ljava/lang/String;)Ljava/lang/String;
-	public final fun void-GEsUkoQ (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-	public final fun void-L7w1qr4 (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-	public final fun void-TI-GwzQ (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
 	public final fun void-uK6rRy0 (Ljava/lang/Iterable;)Ljava/lang/String;
 }
 
+public final class dev/gateguardian/opkode/model/MethodDescriptorBuilder {
+	public final fun param-YT_7qAk (Ljava/lang/String;)V
+	public final fun param-nzZAetg (Ljava/lang/String;)V
+	public final fun returns-YT_7qAk (Ljava/lang/String;)V
+	public final fun returns-nzZAetg (Ljava/lang/String;)V
+	public final fun returnsVoid ()V
+}
+
 public final class dev/gateguardian/opkode/model/MethodDescriptors {
+	public static final fun methodDescriptor (Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
 	public static final fun toMethodDescriptor (Lorg/objectweb/asm/Type;)Ljava/lang/String;
 }
 
@@ -1457,6 +1155,22 @@ public final class dev/gateguardian/opkode/model/MethodRef {
 public final class dev/gateguardian/opkode/model/MethodRef$Companion {
 	public final fun of (Ljava/lang/reflect/Constructor;)Ldev/gateguardian/opkode/model/MethodRef;
 	public final fun of (Ljava/lang/reflect/Method;)Ldev/gateguardian/opkode/model/MethodRef;
+}
+
+public final class dev/gateguardian/opkode/model/MethodSignatureBuilder {
+	public fun <init> ()V
+	public final fun parameter (Ldev/gateguardian/opkode/model/TypeSignature;)V
+	public final fun parameter-YT_7qAk (Ljava/lang/String;)V
+	public final fun parameter-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun parameter-jQjHgfU$default (Ldev/gateguardian/opkode/model/MethodSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun returns (Ldev/gateguardian/opkode/model/TypeSignature;)V
+	public final fun returns-YT_7qAk (Ljava/lang/String;)V
+	public final fun returns-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun returns-jQjHgfU$default (Ldev/gateguardian/opkode/model/MethodSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun throws (Ldev/gateguardian/opkode/model/TypeSignature;)V
+	public final fun throws-nzZAetg (Ljava/lang/String;)V
+	public final fun typeParameter (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun typeParameter$default (Ldev/gateguardian/opkode/model/MethodSignatureBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 }
 
 public final class dev/gateguardian/opkode/model/ModuleAccess {
@@ -1491,64 +1205,34 @@ public final class dev/gateguardian/opkode/model/ModuleAccess$Companion {
 	public final fun invoke-lpeiPOI (Lkotlin/jvm/functions/Function1;)I
 }
 
-public final class dev/gateguardian/opkode/model/ModuleExportAccess {
-	public static final field Companion Ldev/gateguardian/opkode/model/ModuleExportAccess$Companion;
-	public static final synthetic fun box-impl (I)Ldev/gateguardian/opkode/model/ModuleExportAccess;
+public final class dev/gateguardian/opkode/model/ModulePackageAccess {
+	public static final field Companion Ldev/gateguardian/opkode/model/ModulePackageAccess$Companion;
+	public static final synthetic fun box-impl (I)Ldev/gateguardian/opkode/model/ModulePackageAccess;
 	public static fun constructor-impl (I)I
-	public static final fun contains-46KfKJY (II)Z
+	public static final fun contains-S_D5Ekc (II)Z
 	public fun equals (Ljava/lang/Object;)Z
 	public static fun equals-impl (ILjava/lang/Object;)Z
 	public static final fun equals-impl0 (II)Z
 	public final fun getRaw ()I
-	public static final fun hasAll-46KfKJY (II)Z
-	public static final fun hasAny-46KfKJY (II)Z
-	public static final fun hasNone-46KfKJY (II)Z
+	public static final fun hasAll-S_D5Ekc (II)Z
+	public static final fun hasAny-S_D5Ekc (II)Z
+	public static final fun hasNone-S_D5Ekc (II)Z
 	public fun hashCode ()I
 	public static fun hashCode-impl (I)I
 	public static final fun isMandated-impl (I)Z
 	public static final fun isSynthetic-impl (I)Z
-	public static final fun minus-waPN1LY (II)I
-	public static final fun plus-waPN1LY (II)I
+	public static final fun minus-xOTFi6I (II)I
+	public static final fun plus-xOTFi6I (II)I
 	public fun toString ()Ljava/lang/String;
 	public static fun toString-impl (I)Ljava/lang/String;
 	public final synthetic fun unbox-impl ()I
 }
 
-public final class dev/gateguardian/opkode/model/ModuleExportAccess$Companion {
-	public final fun getMandated-VXNx3j8 ()I
-	public final fun getNone-VXNx3j8 ()I
-	public final fun getSynthetic-VXNx3j8 ()I
-	public final fun invoke-cdK1pRA (Lkotlin/jvm/functions/Function1;)I
-}
-
-public final class dev/gateguardian/opkode/model/ModuleOpenAccess {
-	public static final field Companion Ldev/gateguardian/opkode/model/ModuleOpenAccess$Companion;
-	public static final synthetic fun box-impl (I)Ldev/gateguardian/opkode/model/ModuleOpenAccess;
-	public static fun constructor-impl (I)I
-	public static final fun contains-Qvk-Rf8 (II)Z
-	public fun equals (Ljava/lang/Object;)Z
-	public static fun equals-impl (ILjava/lang/Object;)Z
-	public static final fun equals-impl0 (II)Z
-	public final fun getRaw ()I
-	public static final fun hasAll-Qvk-Rf8 (II)Z
-	public static final fun hasAny-Qvk-Rf8 (II)Z
-	public static final fun hasNone-Qvk-Rf8 (II)Z
-	public fun hashCode ()I
-	public static fun hashCode-impl (I)I
-	public static final fun isMandated-impl (I)Z
-	public static final fun isSynthetic-impl (I)Z
-	public static final fun minus-ihyJPZk (II)I
-	public static final fun plus-ihyJPZk (II)I
-	public fun toString ()Ljava/lang/String;
-	public static fun toString-impl (I)Ljava/lang/String;
-	public final synthetic fun unbox-impl ()I
-}
-
-public final class dev/gateguardian/opkode/model/ModuleOpenAccess$Companion {
-	public final fun getMandated-EEwYZys ()I
-	public final fun getNone-EEwYZys ()I
-	public final fun getSynthetic-EEwYZys ()I
-	public final fun invoke-N9h4RPE (Lkotlin/jvm/functions/Function1;)I
+public final class dev/gateguardian/opkode/model/ModulePackageAccess$Companion {
+	public final fun getMandated-dHBMzW0 ()I
+	public final fun getNone-dHBMzW0 ()I
+	public final fun getSynthetic-dHBMzW0 ()I
+	public final fun invoke--8cm3m0 (Lkotlin/jvm/functions/Function1;)I
 }
 
 public final class dev/gateguardian/opkode/model/ModuleRequireAccess {
@@ -1628,6 +1312,17 @@ public final class dev/gateguardian/opkode/model/SamMethod {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/gateguardian/opkode/model/Signatures {
+	public static final fun arrayOf (Ldev/gateguardian/opkode/model/TypeSignature;)Ldev/gateguardian/opkode/model/TypeSignature;
+	public static final fun classSignature (Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static final fun classType-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/model/TypeSignature;
+	public static synthetic fun classType-jQjHgfU$default (Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gateguardian/opkode/model/TypeSignature;
+	public static final fun fieldSignature (Ldev/gateguardian/opkode/model/TypeSignature;)Ljava/lang/String;
+	public static final fun methodSignature (Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static final fun primitive-YT_7qAk (Ljava/lang/String;)Ldev/gateguardian/opkode/model/TypeSignature;
+	public static final fun typeVariable (Ljava/lang/String;)Ldev/gateguardian/opkode/model/TypeSignature;
+}
+
 public abstract interface class dev/gateguardian/opkode/model/TypeArgument {
 }
 
@@ -1658,6 +1353,8 @@ public final class dev/gateguardian/opkode/model/TypeDescriptor {
 	public static final fun arrayOf-ht1rBks (Ljava/lang/String;I)Ljava/lang/String;
 	public static synthetic fun arrayOf-ht1rBks$default (Ljava/lang/String;IILjava/lang/Object;)Ljava/lang/String;
 	public static final synthetic fun box-impl (Ljava/lang/String;)Ldev/gateguardian/opkode/model/TypeDescriptor;
+	public static final fun boxedInternalNameOrNull-iE1hAWI (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun boxedTypeOrNull-HjQrMBY (Ljava/lang/String;)Ljava/lang/String;
 	public static final fun componentType-1iaGxXo (Ljava/lang/String;)Ljava/lang/String;
 	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
 	public static final fun elementType-1iaGxXo (Ljava/lang/String;)Ljava/lang/String;
@@ -1680,9 +1377,12 @@ public final class dev/gateguardian/opkode/model/TypeDescriptor {
 	public fun toString ()Ljava/lang/String;
 	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
 	public final synthetic fun unbox-impl ()Ljava/lang/String;
+	public static final fun unboxedTypeOrNull-HjQrMBY (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class dev/gateguardian/opkode/model/TypeDescriptor$Companion {
+	public final fun fromBinaryName-ht1rBks (Ljava/lang/String;)Ljava/lang/String;
+	public final fun fromInternalName-ht1rBks (Ljava/lang/String;)Ljava/lang/String;
 	public final fun getBoolean-1iaGxXo ()Ljava/lang/String;
 	public final fun getByte-1iaGxXo ()Ljava/lang/String;
 	public final fun getChar-1iaGxXo ()Ljava/lang/String;
@@ -1721,6 +1421,7 @@ public final class dev/gateguardian/opkode/model/TypeKind : java/lang/Enum {
 	public final fun getDescriptor ()Ljava/lang/String;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public final fun getSlotSize ()I
+	public final fun getWrapperInternalName-iE1hAWI ()Ljava/lang/String;
 	public final fun isFloatingPoint ()Z
 	public final fun isIntegral ()Z
 	public final fun isNumeric ()Z
@@ -1729,6 +1430,39 @@ public final class dev/gateguardian/opkode/model/TypeKind : java/lang/Enum {
 	public final fun toTypeDescriptorOrNull-HjQrMBY ()Ljava/lang/String;
 	public static fun valueOf (Ljava/lang/String;)Ldev/gateguardian/opkode/model/TypeKind;
 	public static fun values ()[Ldev/gateguardian/opkode/model/TypeKind;
+}
+
+public final class dev/gateguardian/opkode/model/TypeParameterBuilder {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun classBound (Ldev/gateguardian/opkode/model/TypeSignature;)V
+	public final fun classBound-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun classBound-jQjHgfU$default (Ldev/gateguardian/opkode/model/TypeParameterBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun interfaceBound (Ldev/gateguardian/opkode/model/TypeSignature;)V
+	public final fun interfaceBound-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun interfaceBound-jQjHgfU$default (Ldev/gateguardian/opkode/model/TypeParameterBuilder;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+}
+
+public final class dev/gateguardian/opkode/model/TypePathBuilder {
+	public final fun argument (I)V
+	public final fun arrayElement ()V
+	public final fun innerType ()V
+	public final fun wildcardBound ()V
+}
+
+public final class dev/gateguardian/opkode/model/TypePaths {
+	public static final fun typePath (Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/TypePath;
+}
+
+public final class dev/gateguardian/opkode/model/TypeRemapping {
+	public static final fun remap (Ldev/gateguardian/opkode/model/FieldRef;Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/model/FieldRef;
+	public static final fun remap (Ldev/gateguardian/opkode/model/MethodRef;Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/model/MethodRef;
+	public static final fun remap (Lorg/objectweb/asm/ConstantDynamic;Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/ConstantDynamic;
+	public static final fun remap (Lorg/objectweb/asm/Handle;Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/Handle;
+	public static final fun remap (Lorg/objectweb/asm/Type;Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/Type;
+	public static final fun remap-XagVJfg (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static final fun remap-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static final fun remap-vDSd4bc (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ljava/lang/String;
+	public static final fun remapConstant (Ljava/lang/Object;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 }
 
 public abstract interface class dev/gateguardian/opkode/model/TypeSignature {

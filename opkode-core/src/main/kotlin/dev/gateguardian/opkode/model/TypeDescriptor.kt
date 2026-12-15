@@ -111,6 +111,48 @@ public value class TypeDescriptor(
         }
 
     /**
+     * If this descriptor is one of the eight JVM primitive types (`Z`, `B`, `C`, `S`, `I`, `J`,
+     * `F`, `D`), returns its boxed wrapper [InternalName]; otherwise returns `null` (including
+     * for `V`).
+     */
+    public fun boxedInternalNameOrNull(): InternalName? = kind.wrapperInternalName
+
+    /**
+     * If this descriptor is one of the eight JVM primitive types, returns its boxed wrapper
+     * [TypeDescriptor]; otherwise returns `null` (including for `V`).
+     */
+    public fun boxedTypeOrNull(): TypeDescriptor? =
+        when (value[0]) {
+            'Z' -> BOXED_BOOLEAN
+            'B' -> BOXED_BYTE
+            'C' -> BOXED_CHAR
+            'S' -> BOXED_SHORT
+            'I' -> BOXED_INT
+            'J' -> BOXED_LONG
+            'F' -> BOXED_FLOAT
+            'D' -> BOXED_DOUBLE
+            else -> null
+        }
+
+    /**
+     * If this descriptor is one of the eight JVM primitive wrapper types (`Ljava/lang/Boolean;`
+     * .. `Ljava/lang/Double;`), returns the unboxed primitive [TypeDescriptor]; otherwise returns
+     * `null` (including for `Ljava/lang/Void;`).
+     */
+    public fun unboxedTypeOrNull(): TypeDescriptor? =
+        when (value) {
+            "Ljava/lang/Boolean;" -> Boolean
+            "Ljava/lang/Byte;" -> Byte
+            "Ljava/lang/Character;" -> Char
+            "Ljava/lang/Short;" -> Short
+            "Ljava/lang/Integer;" -> Int
+            "Ljava/lang/Long;" -> Long
+            "Ljava/lang/Float;" -> Float
+            "Ljava/lang/Double;" -> Double
+            else -> null
+        }
+
+    /**
      * Converts this descriptor into an ASM [Type].
      */
     public fun toAsmType(): Type = Type.getType(value)
@@ -133,9 +175,14 @@ public value class TypeDescriptor(
         public val Throwable: TypeDescriptor = TypeDescriptor("Ljava/lang/Throwable;")
 
         /**
-         * Returns the [TypeDescriptor] for [clazz].
+         * Returns the cached [TypeDescriptor] for [clazz].
          */
-        public fun of(clazz: Class<*>): TypeDescriptor = TypeDescriptor(Type.getDescriptor(clazz))
+        public fun of(clazz: Class<*>): TypeDescriptor =
+            if (clazz.isPrimitive) {
+                primitiveTypeDescriptorOrNull(clazz)!!
+            } else {
+                classTypeDescriptorCache.get(clazz)
+            }
 
         /**
          * Returns the [TypeDescriptor] for [kClass].
@@ -147,7 +194,7 @@ public value class TypeDescriptor(
          * for nullable types (e.g. `Int` -> `I`, `Int?` -> `Ljava/lang/Integer;`).
          *
          * Note: `TypeDescriptor.of<Unit>()` returns `Lkotlin/Unit;` because Kotlin `Unit` is a JVM
-         * reference type. Use [TypeDescriptor.Void] or `MethodDescriptor.void(...)` for JVM `void` (`V`).
+         * reference type. Use [TypeDescriptor.Void] for JVM `void` (`V`).
          */
         public inline fun <reified T> of(): TypeDescriptor = ofReified(T::class.java, isNullable = null is T)
 
@@ -156,14 +203,25 @@ public value class TypeDescriptor(
         internal fun ofReified(
             clazz: Class<*>,
             isNullable: Boolean,
-        ): TypeDescriptor {
-            val raw = Type.getDescriptor(clazz)
-            return when {
-                isNullable && clazz.isPrimitive -> TypeDescriptor(boxedTypeDescriptorFor(raw[0]))
-                !isNullable -> unboxWrapperDescriptor(clazz) ?: TypeDescriptor(raw)
-                else -> TypeDescriptor(raw)
+        ): TypeDescriptor =
+            when {
+                clazz.isPrimitive -> {
+                    val primitive = primitiveTypeDescriptorOrNull(clazz)!!
+                    if (isNullable) {
+                        primitive.boxedTypeOrNull() ?: VOID_BOXED_DESCRIPTOR
+                    } else {
+                        primitive
+                    }
+                }
+
+                !isNullable -> {
+                    unboxWrapperDescriptor(clazz) ?: classTypeDescriptorCache.get(clazz)
+                }
+
+                else -> {
+                    classTypeDescriptorCache.get(clazz)
+                }
             }
-        }
 
         /**
          * Converts a non-method ASM [Type] into a [TypeDescriptor].
@@ -179,6 +237,20 @@ public value class TypeDescriptor(
          * Returns an array [TypeDescriptor] with [dimensions] over reified element type [T].
          */
         public inline fun <reified T> arrayOf(dimensions: Int = 1): TypeDescriptor = of<T>().arrayOf(dimensions)
+
+        /**
+         * Creates a [TypeDescriptor] from a JVM internal class or array name (e.g. `"java/lang/String"`
+         * or `"[I"`).
+         */
+        public fun fromInternalName(internalName: String): TypeDescriptor =
+            InternalName(internalName).toTypeDescriptor()
+
+        /**
+         * Creates a [TypeDescriptor] from a dot-separated binary class or array name (e.g.
+         * `"java.lang.String"`).
+         */
+        public fun fromBinaryName(binaryName: String): TypeDescriptor =
+            InternalName.fromBinaryName(binaryName).toTypeDescriptor()
     }
 }
 
@@ -193,6 +265,35 @@ public val KClass<*>.typeDescriptor: TypeDescriptor
  */
 public fun Type.toTypeDescriptor(): TypeDescriptor = TypeDescriptor.of(this)
 
+private val BOXED_BOOLEAN: TypeDescriptor = TypeDescriptor("Ljava/lang/Boolean;")
+private val BOXED_CHAR: TypeDescriptor = TypeDescriptor("Ljava/lang/Character;")
+private val BOXED_BYTE: TypeDescriptor = TypeDescriptor("Ljava/lang/Byte;")
+private val BOXED_SHORT: TypeDescriptor = TypeDescriptor("Ljava/lang/Short;")
+private val BOXED_INT: TypeDescriptor = TypeDescriptor("Ljava/lang/Integer;")
+private val BOXED_FLOAT: TypeDescriptor = TypeDescriptor("Ljava/lang/Float;")
+private val BOXED_LONG: TypeDescriptor = TypeDescriptor("Ljava/lang/Long;")
+private val BOXED_DOUBLE: TypeDescriptor = TypeDescriptor("Ljava/lang/Double;")
+private val VOID_BOXED_DESCRIPTOR: TypeDescriptor = TypeDescriptor("Ljava/lang/Void;")
+
+private val classTypeDescriptorCache: ClassValue<TypeDescriptor> =
+    object : ClassValue<TypeDescriptor>() {
+        override fun computeValue(type: Class<*>): TypeDescriptor = TypeDescriptor(Type.getDescriptor(type))
+    }
+
+private fun primitiveTypeDescriptorOrNull(clazz: Class<*>): TypeDescriptor? =
+    when (clazz) {
+        Boolean::class.javaPrimitiveType -> TypeDescriptor.Boolean
+        Char::class.javaPrimitiveType -> TypeDescriptor.Char
+        Byte::class.javaPrimitiveType -> TypeDescriptor.Byte
+        Short::class.javaPrimitiveType -> TypeDescriptor.Short
+        Int::class.javaPrimitiveType -> TypeDescriptor.Int
+        Float::class.javaPrimitiveType -> TypeDescriptor.Float
+        Long::class.javaPrimitiveType -> TypeDescriptor.Long
+        Double::class.javaPrimitiveType -> TypeDescriptor.Double
+        java.lang.Void.TYPE -> TypeDescriptor.Void
+        else -> null
+    }
+
 private fun unboxWrapperDescriptor(clazz: Class<*>): TypeDescriptor? =
     when (clazz) {
         Boolean::class.javaObjectType -> TypeDescriptor.Boolean
@@ -206,20 +307,6 @@ private fun unboxWrapperDescriptor(clazz: Class<*>): TypeDescriptor? =
         else -> null
     }
 
-private fun boxedTypeDescriptorFor(primitiveOrVoid: Char): String =
-    when (primitiveOrVoid) {
-        'V' -> "Ljava/lang/Void;"
-        'Z' -> "Ljava/lang/Boolean;"
-        'C' -> "Ljava/lang/Character;"
-        'B' -> "Ljava/lang/Byte;"
-        'S' -> "Ljava/lang/Short;"
-        'I' -> "Ljava/lang/Integer;"
-        'F' -> "Ljava/lang/Float;"
-        'J' -> "Ljava/lang/Long;"
-        'D' -> "Ljava/lang/Double;"
-        else -> throw IllegalArgumentException("Unexpected primitive descriptor char: '$primitiveOrVoid'")
-    }
-
 internal fun slotSizeForDescriptorChar(firstChar: Char): Int =
     when (firstChar) {
         'V' -> 0
@@ -227,7 +314,7 @@ internal fun slotSizeForDescriptorChar(firstChar: Char): Int =
         else -> 1
     }
 
-private const val MAX_ARRAY_DIMENSIONS: Int = 255
+internal const val MAX_ARRAY_DIMENSIONS: Int = 255
 
 internal fun parseNextTypeDescriptor(
     desc: String,
@@ -277,15 +364,16 @@ private fun parseTypeAtom(
 public enum class TypeKind(
     public val slotSize: Int,
     public val descriptor: String?,
+    public val wrapperInternalName: InternalName? = null,
 ) {
-    Boolean(slotSize = 1, descriptor = "Z"),
-    Byte(slotSize = 1, descriptor = "B"),
-    Char(slotSize = 1, descriptor = "C"),
-    Short(slotSize = 1, descriptor = "S"),
-    Int(slotSize = 1, descriptor = "I"),
-    Long(slotSize = 2, descriptor = "J"),
-    Float(slotSize = 1, descriptor = "F"),
-    Double(slotSize = 2, descriptor = "D"),
+    Boolean(slotSize = 1, descriptor = "Z", wrapperInternalName = InternalName("java/lang/Boolean")),
+    Byte(slotSize = 1, descriptor = "B", wrapperInternalName = InternalName("java/lang/Byte")),
+    Char(slotSize = 1, descriptor = "C", wrapperInternalName = InternalName("java/lang/Character")),
+    Short(slotSize = 1, descriptor = "S", wrapperInternalName = InternalName("java/lang/Short")),
+    Int(slotSize = 1, descriptor = "I", wrapperInternalName = InternalName("java/lang/Integer")),
+    Long(slotSize = 2, descriptor = "J", wrapperInternalName = InternalName("java/lang/Long")),
+    Float(slotSize = 1, descriptor = "F", wrapperInternalName = InternalName("java/lang/Float")),
+    Double(slotSize = 2, descriptor = "D", wrapperInternalName = InternalName("java/lang/Double")),
     Reference(slotSize = 1, descriptor = null),
     Void(slotSize = 0, descriptor = "V"),
     ;

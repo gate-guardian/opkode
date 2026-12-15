@@ -31,6 +31,11 @@ import kotlin.contracts.contract
 
 /**
  * Controls whether [InsnPattern] matching may cross label or basic-block boundaries.
+ *
+ * The default differs by receiver: `MethodNode` match/rewrite functions default to [BasicBlock]
+ * (the safe choice for peephole rewrites, since `tryCatchBlocks` metadata is available), while
+ * `InsnList` functions default to [Label] because a bare instruction list carries no try-catch
+ * table for identifying handler entry points.
  */
 public enum class MatchBoundary {
     /**

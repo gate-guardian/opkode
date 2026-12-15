@@ -3,7 +3,6 @@
 
 package dev.gateguardian.opkode.tree
 
-import dev.gateguardian.opkode.hierarchy.ClassHeader
 import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.ClassVersion
 import dev.gateguardian.opkode.model.FieldAccess
@@ -42,17 +41,6 @@ public var ClassNode.classVersion: ClassVersion
     set(value) {
         version = value.raw
     }
-
-/**
- * Converts this [ClassNode] into a lightweight [ClassHeader] for non-reflective hierarchy queries.
- */
-public fun ClassNode.toClassHeader(): ClassHeader =
-    ClassHeader(
-        name = internalName,
-        access = classAccess,
-        superName = superInternalName,
-        interfaces = interfaceNames,
-    )
 
 /**
  * Finds the first method matching [name] and optional [descriptor].

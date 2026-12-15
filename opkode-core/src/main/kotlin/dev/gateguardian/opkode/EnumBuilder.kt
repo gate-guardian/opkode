@@ -3,15 +3,12 @@
 
 package dev.gateguardian.opkode
 
-import dev.gateguardian.opkode.model.AnnotationTarget
 import dev.gateguardian.opkode.model.FieldAccess
-import dev.gateguardian.opkode.model.InnerClassAccess
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.JvmSignature
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
-import org.objectweb.asm.TypePath
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
@@ -23,8 +20,8 @@ import kotlin.contracts.contract
  */
 @BytecodeDsl
 public class EnumBuilder internal constructor(
-    public val classBuilder: ClassBuilder,
-) : TypeAnnotatableBuilder {
+    internal val classBuilder: ClassBuilder,
+) : ClassDeclarationBuilder(classBuilder.cv, classBuilder.className) {
     private class ConstantSpec(
         val name: String,
         val constructorDescriptor: MethodDescriptor,
@@ -41,49 +38,6 @@ public class EnumBuilder internal constructor(
     private val declaredConstructors = HashSet<MethodDescriptor>()
     private val declaredMethods = HashSet<MethodSignature>()
     private val userClinitBlocks = ArrayList<MethodBuilder.() -> Unit>()
-
-    public val className: InternalName
-        get() = classBuilder.className
-
-    public fun sourceInfo(
-        source: String?,
-        debug: String? = null,
-    ): Unit = classBuilder.sourceInfo(source, debug)
-
-    override fun annotation(
-        type: TypeDescriptor,
-        visible: Boolean,
-        block: AnnotationBuilder.() -> Unit,
-    ): Unit = classBuilder.annotation(type, visible, block)
-
-    override fun typeAnnotation(
-        target: AnnotationTarget,
-        path: TypePath?,
-        type: TypeDescriptor,
-        visible: Boolean,
-        block: AnnotationBuilder.() -> Unit,
-    ): Unit = classBuilder.typeAnnotation(target, path, type, visible, block)
-
-    public fun outerClass(
-        owner: InternalName,
-        name: String? = null,
-        descriptor: MethodDescriptor? = null,
-    ): Unit = classBuilder.outerClass(owner, name, descriptor)
-
-    public fun nestHost(host: InternalName): Unit = classBuilder.nestHost(host)
-
-    public inline fun <reified T : Any> nestHost(): Unit = nestHost(InternalName.of<T>())
-
-    public fun nestMember(member: InternalName): Unit = classBuilder.nestMember(member)
-
-    public inline fun <reified T : Any> nestMember(): Unit = nestMember(InternalName.of<T>())
-
-    public fun innerClass(
-        name: InternalName,
-        outerName: InternalName? = null,
-        innerName: String? = null,
-        access: InnerClassAccess = InnerClassAccess.Public,
-    ): Unit = classBuilder.innerClass(name, outerName, innerName, access)
 
     /**
      * Declares an enum constant constructed with the standard `(String, Int)V` constructor.
@@ -114,21 +68,6 @@ public class EnumBuilder internal constructor(
         registerConstant(name, constructorDescriptor, annotations, pushExtraArgs)
     }
 
-    public fun field(
-        name: String,
-        type: TypeDescriptor,
-        access: FieldAccess = FieldAccess.Private,
-        value: Any? = null,
-        signature: JvmSignature? = null,
-    ): Unit = classBuilder.field(name, type, access, value, signature)
-
-    public inline fun <reified T> field(
-        name: String,
-        access: FieldAccess = FieldAccess.Private,
-        value: Any? = null,
-        signature: JvmSignature? = null,
-    ): Unit = field(name, TypeDescriptor.of<T>(), access, value, signature)
-
     @OptIn(ExperimentalContracts::class)
     public fun field(
         name: String,
@@ -136,7 +75,7 @@ public class EnumBuilder internal constructor(
         access: FieldAccess = FieldAccess.Private,
         value: Any? = null,
         signature: JvmSignature? = null,
-        block: FieldBuilder.() -> Unit,
+        block: FieldBuilder.() -> Unit = {},
     ) {
         contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
         classBuilder.field(name, type, access, value, signature, block)
@@ -147,7 +86,7 @@ public class EnumBuilder internal constructor(
         access: FieldAccess = FieldAccess.Private,
         value: Any? = null,
         signature: JvmSignature? = null,
-        noinline block: FieldBuilder.() -> Unit,
+        noinline block: FieldBuilder.() -> Unit = {},
     ): Unit = field(name, TypeDescriptor.of<T>(), access, value, signature, block)
 
     @OptIn(ExperimentalContracts::class)
@@ -197,7 +136,7 @@ public class EnumBuilder internal constructor(
         require(name.isNotEmpty()) { "Enum constant name must not be empty." }
         require(constantNames.add(name)) { "Duplicate enum constant '$name' in '${className.value}'." }
         val enumFieldAccess = FieldAccess.Public + FieldAccess.Static + FieldAccess.Final + FieldAccess.Enum
-        classBuilder.field(name, className.toTypeDescriptor(), enumFieldAccess, block = annotations)
+        classBuilder.field(name, classType, enumFieldAccess, block = annotations)
         constants.add(ConstantSpec(name, constructorDescriptor, pushExtraArgs))
     }
 
@@ -227,7 +166,7 @@ public class EnumBuilder internal constructor(
         val ownerName = className
         val enumConstants = constants
         val extraClinits = userClinitBlocks
-        val selfType = ownerName.toTypeDescriptor()
+        val selfType = classType
         val arrayType = selfType.arrayOf()
         val valuesFieldAccess = FieldAccess.Private + FieldAccess.Static + FieldAccess.Final + FieldAccess.Synthetic
         classBuilder.field("\$VALUES", arrayType, valuesFieldAccess)
@@ -266,7 +205,7 @@ public class EnumBuilder internal constructor(
 
     private fun synthesizeValuesMethod() {
         val ownerName = className
-        val selfType = ownerName.toTypeDescriptor()
+        val selfType = classType
         val arrayType = selfType.arrayOf()
         val descriptor = MethodDescriptor.of(arrayType)
         if (MethodSignature("values", descriptor) in declaredMethods) {
@@ -282,7 +221,7 @@ public class EnumBuilder internal constructor(
 
     private fun synthesizeValueOfMethod() {
         val ownerName = className
-        val selfType = ownerName.toTypeDescriptor()
+        val selfType = classType
         val descriptor = MethodDescriptor.of(selfType, TypeDescriptor.String)
         if (MethodSignature("valueOf", descriptor) in declaredMethods) {
             return
@@ -303,4 +242,4 @@ public class EnumBuilder internal constructor(
 }
 
 internal val DefaultEnumCtorDescriptor: MethodDescriptor =
-    MethodDescriptor.void(TypeDescriptor.String, TypeDescriptor.Int)
+    MethodDescriptor.of(TypeDescriptor.Void, TypeDescriptor.String, TypeDescriptor.Int)

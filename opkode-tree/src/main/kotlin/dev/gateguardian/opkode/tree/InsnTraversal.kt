@@ -132,15 +132,6 @@ public val InsnList.firstRealInsn: AbstractInsnNode?
     }
 
 /**
- * Returns the last real instruction in this [InsnList], or `null` if none exists.
- */
-public val InsnList.lastRealInsn: AbstractInsnNode?
-    get() {
-        val tail = last
-        return if (tail == null || tail.isRealInsn) tail else tail.previousRealInsn
-    }
-
-/**
  * Counts the number of real bytecode instructions in this [InsnList].
  */
 public val InsnList.realInsnCount: Int
@@ -178,38 +169,6 @@ public inline fun InsnList.anyRealInsn(predicate: (AbstractInsnNode) -> Boolean)
         current = current.next
     }
     return matched
-}
-
-/**
- * Returns `true` if all real instructions match [predicate].
- */
-public inline fun InsnList.allRealInsns(predicate: (AbstractInsnNode) -> Boolean): Boolean {
-    var allMatch = true
-    var current = first
-    while (allMatch && current != null) {
-        if (current.isRealInsn && !predicate(current)) {
-            allMatch = false
-        }
-        current = current.next
-    }
-    return allMatch
-}
-
-/**
- * Returns the first real instruction matching [predicate], or `null` if none matches.
- */
-public inline fun InsnList.firstRealInsnOrNull(
-    predicate: (AbstractInsnNode) -> Boolean = { true },
-): AbstractInsnNode? {
-    var found: AbstractInsnNode? = null
-    var current = first
-    while (found == null && current != null) {
-        if (current.isRealInsn && predicate(current)) {
-            found = current
-        }
-        current = current.next
-    }
-    return found
 }
 
 /**

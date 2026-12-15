@@ -2,6 +2,7 @@ package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
 import dev.gateguardian.opkode.hierarchy.allInterfaces
+import dev.gateguardian.opkode.hierarchy.isSubTypeOf
 import dev.gateguardian.opkode.hierarchy.resolve
 import dev.gateguardian.opkode.hierarchy.superClassChain
 import dev.gateguardian.opkode.hierarchy.superTypes
@@ -17,12 +18,13 @@ import dev.gateguardian.opkode.model.MethodRef
 import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.model.constantDynamic
 import dev.gateguardian.opkode.model.internalName
+import dev.gateguardian.opkode.model.methodDescriptor
 import dev.gateguardian.opkode.model.toInternalName
 import dev.gateguardian.opkode.model.toMethodDescriptor
 import dev.gateguardian.opkode.model.toTypeDescriptor
 import dev.gateguardian.opkode.model.typeDescriptor
-import dev.gateguardian.opkode.test.InMemoryClassLoader
-import dev.gateguardian.opkode.test.verifyBytecode
+import dev.gateguardian.opkode.util.InMemoryClassLoader
+import dev.gateguardian.opkode.util.verify
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContain
@@ -63,12 +65,14 @@ class KotlinErgonomicsSpec :
             Int::class.typeDescriptor shouldBe TypeDescriptor.Int
             Type.getType(String::class.java).toInternalName() shouldBe InternalName.String
             Type.getType(Int::class.javaPrimitiveType).toTypeDescriptor() shouldBe TypeDescriptor.Int
-            Type.getMethodType(Type.VOID_TYPE, Type.INT_TYPE).toMethodDescriptor() shouldBe MethodDescriptor.void<Int>()
+            Type.getMethodType(Type.VOID_TYPE, Type.INT_TYPE).toMethodDescriptor() shouldBe
+                MethodDescriptor.void(listOf(TypeDescriptor.Int))
             TypeDescriptor.arrayOf<String>(2) shouldBe TypeDescriptor("[[Ljava/lang/String;")
 
             MethodDescriptor.of<Int>() shouldBe MethodDescriptor.of(TypeDescriptor.Int)
             MethodDescriptor.of<Unit>() shouldBe MethodDescriptor("()Lkotlin/Unit;")
-            MethodDescriptor.void<String, Int>() shouldBe MethodDescriptor("(Ljava/lang/String;I)V")
+            MethodDescriptor.void(listOf(TypeDescriptor.String, TypeDescriptor.Int)) shouldBe
+                MethodDescriptor("(Ljava/lang/String;I)V")
 
             val multiDesc =
                 methodDescriptor {
@@ -115,11 +119,12 @@ class KotlinErgonomicsSpec :
                 )
             cd.descriptor shouldBe "Ljava/lang/String;"
 
-            val resolver = ClassHierarchyResolver.ofClassLoader()
-            resolver.resolve<ArrayList<*>>().shouldNotBeNull()
-            resolver.superClassChain<ArrayList<*>>() shouldContain InternalName("java/util/AbstractList")
-            resolver.allInterfaces<ArrayList<*>>() shouldContain InternalName.of<List<*>>()
-            resolver.superTypes<ArrayList<*>>() shouldContain InternalName.of<Iterable<*>>()
+            val hierarchy = ClassHierarchyResolver.ofClassLoader().toHierarchy()
+            hierarchy.resolve<ArrayList<*>>().shouldNotBeNull()
+            hierarchy.isSubTypeOf<ArrayList<*>, List<*>>().shouldBeTrue()
+            hierarchy.superClassChain<ArrayList<*>>() shouldContain InternalName("java/util/AbstractList")
+            hierarchy.allInterfaces<ArrayList<*>>() shouldContain InternalName.of<List<*>>()
+            hierarchy.superTypes<ArrayList<*>>() shouldContain InternalName.of<Iterable<*>>()
         }
 
         test("CodeEmitter reified ops, MethodBuilder delegates, inline control flow, and single-block tryCatch") {
@@ -253,13 +258,17 @@ class KotlinErgonomicsSpec :
                                 loadParameter(0)
                                 intSwitch {
                                     case(0) {
-                                        construct<IllegalArgumentException>(MethodDescriptor.void<String>()) {
+                                        construct<IllegalArgumentException>(
+                                            MethodDescriptor.void(listOf(TypeDescriptor.String)),
+                                        ) {
                                             push("bad-arg")
                                         }
                                         throwException()
                                     }
                                     case(1) {
-                                        construct<IllegalStateException>(MethodDescriptor.void<String>()) {
+                                        construct<IllegalStateException>(
+                                            MethodDescriptor.void(listOf(TypeDescriptor.String)),
+                                        ) {
                                             push("bad-state")
                                         }
                                         throwException()
@@ -336,26 +345,21 @@ class KotlinErgonomicsSpec :
                                 push(10)
                             },
                         )
-                        tryCatchLocal<IllegalStateException>("iseEx", tryBlock = {
-                            pop()
-                            construct<IllegalStateException>()
-                            throwException()
-                        }) { _ ->
-                            caught++
-                            push(20)
+                        tryCatch {
+                            tryBlock {
+                                pop()
+                                construct<IllegalStateException>()
+                                throwException()
+                            }
+                            catchLocal<IllegalStateException>("iseEx") { _ ->
+                                caught++
+                                push(20)
+                            }
                         }
                         caught shouldBe 2
                         returnValue<Int>()
                     }
-                }.verifyBytecode()
-
-            // Verify ClassWriteOptions builder helpers
-            val maxsOpts =
-                ClassWriteOptions {
-                    computeMaxs()
-                }
-            maxsOpts.flags shouldBe ClassWriter.COMPUTE_MAXS
-            maxsOpts.copy { manualFrames() }.flags shouldBe 0
+                }.verify()
 
             // Inspect LVT names generated by `by param(0)` / `by local<T>()`
             ClassReader(bytes).accept(
@@ -412,14 +416,14 @@ class KotlinErgonomicsSpec :
                 emitRecord(InternalName("dev/gateguardian/opkode/test/PairRecord")) {
                     component<Int>("x")
                     component<String>("label")
-                }.verifyBytecode()
+                }.verify()
             val recCls = InMemoryClassLoader().defineAndVerify(recBytes)
             recCls.recordComponents.map { it.name }.shouldContainExactly("x", "label")
 
             emitModule("dev.gateguardian.ergo.mod") {
                 requires("java.base")
                 provides<CharSequence, String>()
-            }.verifyBytecode()
+            }.verify()
 
             // Check pushType/instanceOf/checkCast compile & verify cleanly
             val castBytes =
@@ -453,7 +457,7 @@ class KotlinErgonomicsSpec :
                         push("")
                         returnValue<String>()
                     }
-                }.verifyBytecode()
+                }.verify()
             val castCls = InMemoryClassLoader().defineAndVerify(castBytes)
             castCls.getMethod("castStr", Any::class.java).invoke(null, "hi") shouldBe "hi"
             castCls.getMethod("castStr", Any::class.java).invoke(null, 123) shouldBe ""

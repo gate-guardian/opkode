@@ -19,8 +19,9 @@ rootProject.name = "opkode"
 
 include(
     ":opkode-core",
+    ":opkode-commons",
     ":opkode-tree",
-    ":opkode-test",
+    ":opkode-util",
     ":opkode-bom",
     ":opkode-test-fixtures",
 )

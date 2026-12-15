@@ -15,30 +15,64 @@ public fun MethodNode.hasJsrOrRet(): Boolean =
     instructions.anyRealInsn { it.opcode == Opcodes.JSR || it.opcode == Opcodes.RET }
 
 /**
- * Inlines `JSR`/`RET` subroutines in this [MethodNode] using ASM [JSRInlinerAdapter] if present,
+ * Inlines `JSR`/`RET` subroutines in this [MethodNode] using ASM `JSRInlinerAdapter` if present,
  * returning `true` when rewriting occurred.
+ *
+ * Requires `org.ow2.asm:asm-commons` on the runtime classpath when `JSR`/`RET` instructions are
+ * present; [hasJsrOrRet] works without `asm-commons`.
  */
 public fun MethodNode.inlineJsrIfNeeded(): Boolean {
     if (!hasJsrOrRet()) {
         return false
     }
-    val exceptionArray = exceptions?.toTypedArray()
-    val target = MethodNode(Opcodes.ASM9, access, name, desc, signature, exceptionArray)
-    val inliner = JSRInlinerAdapter(target, access, name, desc, signature, exceptionArray)
-    accept(inliner)
-    instructions = target.instructions
-    tryCatchBlocks = target.tryCatchBlocks
-    localVariables = target.localVariables
-    visibleLocalVariableAnnotations = target.visibleLocalVariableAnnotations
-    invisibleLocalVariableAnnotations = target.invisibleLocalVariableAnnotations
-    maxStack = target.maxStack
-    maxLocals = target.maxLocals
-    return true
+    return try {
+        JsrInlinerBridge.inline(this)
+        true
+    } catch (ex: NoClassDefFoundError) {
+        throw IllegalStateException(
+            "inlineJsrIfNeeded() requires 'org.ow2.asm:asm-commons' on the runtime classpath.",
+            ex,
+        )
+    }
+}
+
+private object JsrInlinerBridge {
+    fun inline(method: MethodNode) {
+        val exceptionArray = method.exceptions?.toTypedArray()
+        val target =
+            MethodNode(
+                Opcodes.ASM9,
+                method.access,
+                method.name,
+                method.desc,
+                method.signature,
+                exceptionArray,
+            )
+        val inliner =
+            JSRInlinerAdapter(
+                target,
+                method.access,
+                method.name,
+                method.desc,
+                method.signature,
+                exceptionArray,
+            )
+        method.accept(inliner)
+        method.instructions = target.instructions
+        method.tryCatchBlocks = target.tryCatchBlocks
+        method.localVariables = target.localVariables
+        method.visibleLocalVariableAnnotations = target.visibleLocalVariableAnnotations
+        method.invisibleLocalVariableAnnotations = target.invisibleLocalVariableAnnotations
+        method.maxStack = target.maxStack
+        method.maxLocals = target.maxLocals
+    }
 }
 
 /**
  * Inlines `JSR`/`RET` subroutines across all methods in this [ClassNode], optionally upgrading
  * classfile major versions older than Java 6 (`V1_6`) to `V1_6` when rewriting occurs.
+ *
+ * Requires `org.ow2.asm:asm-commons` on the runtime classpath when any method contains `JSR`/`RET`.
  */
 public fun ClassNode.inlineJsrIfNeeded(upgradeMinimumVersionToJava6: Boolean = false): Boolean {
     var inlinedAny = false

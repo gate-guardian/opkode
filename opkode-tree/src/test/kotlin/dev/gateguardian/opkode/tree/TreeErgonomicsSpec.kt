@@ -8,8 +8,8 @@ import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.returnValue
-import dev.gateguardian.opkode.test.InMemoryClassLoader
-import dev.gateguardian.opkode.test.verifyBytecode
+import dev.gateguardian.opkode.util.InMemoryClassLoader
+import dev.gateguardian.opkode.util.verify
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -40,7 +40,7 @@ class TreeErgonomicsSpec :
                 this["count"] = 7
                 this["policy"] = RetentionPolicy.CLASS
                 this["target"] = InternalName.String
-                array("tags", "alpha", "beta")
+                this["tags"] = arrayOf("alpha", "beta")
                 array("policies") {
                     add(RetentionPolicy.SOURCE)
                     add(RetentionPolicy.RUNTIME)
@@ -62,26 +62,26 @@ class TreeErgonomicsSpec :
                 this["count"] = 99
             }
             mn.hasParameterAnnotation<TreeTestMeta>(0).shouldBeTrue()
-            mn.findParameterAnnotation<TreeTestMeta>(0)?.get<Int>("count") shouldBe 99
+            mn.findParameterAnnotation<TreeTestMeta>(0)?.getTyped<Int>("count") shouldBe 99
             mn.removeParameterAnnotation<TreeTestMeta>(0).shouldBeTrue()
             mn.hasParameterAnnotation<TreeTestMeta>(0).shouldBeFalse()
 
             cn.hasAnnotation<TreeTestMeta>().shouldBeTrue()
             val ann = cn.findAnnotation<TreeTestMeta>().shouldNotBeNull()
             ann["count"] shouldBe 7
-            ann.get<Int>("count") shouldBe 7
-            ann.get<RetentionPolicy>("policy") shouldBe RetentionPolicy.CLASS
-            ann.get<EnumConstant>("policy") shouldBe EnumConstant.of<RetentionPolicy>("CLASS")
-            ann.get<TypeDescriptor>("target") shouldBe TypeDescriptor.String
-            ann.get<InternalName>("target") shouldBe InternalName.String
-            ann.getList<String>("tags").shouldContainExactly("alpha", "beta")
-            ann.getList<RetentionPolicy>("policies").shouldContainExactly(
+            ann.getTyped<Int>("count") shouldBe 7
+            ann.getTyped<RetentionPolicy>("policy") shouldBe RetentionPolicy.CLASS
+            ann.getTyped<EnumConstant>("policy") shouldBe EnumConstant.of<RetentionPolicy>("CLASS")
+            ann.getTyped<TypeDescriptor>("target") shouldBe TypeDescriptor.String
+            ann.getTyped<InternalName>("target") shouldBe InternalName.String
+            ann.getTypedList<String>("tags").shouldContainExactly("alpha", "beta")
+            ann.getTypedList<RetentionPolicy>("policies").shouldContainExactly(
                 RetentionPolicy.SOURCE,
                 RetentionPolicy.RUNTIME,
             )
 
             ann["count"] = 123
-            ann.get<Int>("count") shouldBe 123
+            ann.getTyped<Int>("count") shouldBe 123
             cn.removeAnnotation<TreeTestMeta>().shouldBeTrue()
             cn.hasAnnotation<TreeTestMeta>().shouldBeFalse()
 
@@ -89,9 +89,9 @@ class TreeErgonomicsSpec :
                 buildAnnotationNode<TreeTestMeta> {
                     this["count"] = 5
                 }
-            standalone.get<Int>("count") shouldBe 5
+            standalone.getTyped<Int>("count") shouldBe 5
 
-            val cls = InMemoryClassLoader().defineAndVerify(cn.verifyBytecode())
+            val cls = InMemoryClassLoader().defineAndVerify(cn.verify())
             cls.getField("ANSWER").getInt(null) shouldBe 42
         }
 
@@ -152,7 +152,7 @@ class TreeErgonomicsSpec :
             }
             seenAddCount shouldBe 2
 
-            val cls = InMemoryClassLoader().defineAndVerify(cn.verifyBytecode())
+            val cls = InMemoryClassLoader().defineAndVerify(cn.verify())
             cls.getMethod("compute", Int::class.javaPrimitiveType).invoke(null, 5) shouldBe 16
 
             // Check reified and non-generic defaulted matchers compile without overload ambiguity

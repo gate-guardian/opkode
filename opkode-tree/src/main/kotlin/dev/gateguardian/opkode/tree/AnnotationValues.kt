@@ -17,6 +17,9 @@ import kotlin.contracts.contract
 public val AnnotationNode.typeDescriptor: TypeDescriptor
     get() = TypeDescriptor(desc)
 
+public val AnnotationNode.internalName: InternalName
+    get() = typeDescriptor.toInternalName()
+
 /**
  * Returns all annotation attributes as an ordered [Map].
  */
@@ -51,225 +54,115 @@ public fun AnnotationNode.rawValue(name: String = "value"): Any? {
     return found
 }
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     value: Boolean,
 ): Unit = setRawValue(name, value)
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     value: Byte,
 ): Unit = setRawValue(name, value)
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     value: Char,
 ): Unit = setRawValue(name, value)
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     value: Short,
 ): Unit = setRawValue(name, value)
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     value: Int,
 ): Unit = setRawValue(name, value)
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     value: Long,
 ): Unit = setRawValue(name, value)
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     value: Float,
 ): Unit = setRawValue(name, value)
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     value: Double,
 ): Unit = setRawValue(name, value)
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     value: String,
 ): Unit = setRawValue(name, value)
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     values: BooleanArray,
 ): Unit = setRawValue(name, values.toList())
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     values: ByteArray,
 ): Unit = setRawValue(name, values.toList())
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     values: CharArray,
 ): Unit = setRawValue(name, values.toList())
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     values: ShortArray,
 ): Unit = setRawValue(name, values.toList())
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     values: IntArray,
 ): Unit = setRawValue(name, values.toList())
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     values: LongArray,
 ): Unit = setRawValue(name, values.toList())
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     values: FloatArray,
 ): Unit = setRawValue(name, values.toList())
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     values: DoubleArray,
 ): Unit = setRawValue(name, values.toList())
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     type: TypeDescriptor,
 ): Unit = setRawValue(name, type.toAsmType())
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     type: InternalName,
 ): Unit = setRawValue(name, type.toAsmType())
 
-public fun AnnotationNode.setValue(
+public operator fun AnnotationNode.set(
     name: String,
     constant: EnumConstant,
 ): Unit = setRawValue(name, arrayOf(constant.type.value, constant.name))
 
-public fun AnnotationNode.setValue(
-    name: String,
-    annotation: AnnotationNode,
-): Unit = setRawValue(name, annotation)
-
-public fun AnnotationNode.setValue(
-    name: String,
-    constant: Enum<*>,
-): Unit = setValue(name, EnumConstant.of(constant))
-
-public operator fun AnnotationNode.set(
-    name: String,
-    value: Boolean,
-): Unit = setValue(name, value)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    value: Byte,
-): Unit = setValue(name, value)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    value: Char,
-): Unit = setValue(name, value)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    value: Short,
-): Unit = setValue(name, value)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    value: Int,
-): Unit = setValue(name, value)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    value: Long,
-): Unit = setValue(name, value)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    value: Float,
-): Unit = setValue(name, value)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    value: Double,
-): Unit = setValue(name, value)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    value: String,
-): Unit = setValue(name, value)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    values: BooleanArray,
-): Unit = setValue(name, values)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    values: ByteArray,
-): Unit = setValue(name, values)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    values: CharArray,
-): Unit = setValue(name, values)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    values: ShortArray,
-): Unit = setValue(name, values)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    values: IntArray,
-): Unit = setValue(name, values)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    values: LongArray,
-): Unit = setValue(name, values)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    values: FloatArray,
-): Unit = setValue(name, values)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    values: DoubleArray,
-): Unit = setValue(name, values)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    type: TypeDescriptor,
-): Unit = setValue(name, type)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    type: InternalName,
-): Unit = setValue(name, type)
-
-public operator fun AnnotationNode.set(
-    name: String,
-    constant: EnumConstant,
-): Unit = setValue(name, constant)
-
 public operator fun AnnotationNode.set(
     name: String,
     constant: Enum<*>,
-): Unit = setValue(name, constant)
+): Unit = set(name, EnumConstant.of(constant))
 
 public operator fun AnnotationNode.set(
     name: String,
     annotation: AnnotationNode,
-): Unit = setValue(name, annotation)
+): Unit = setRawValue(name, annotation)
 
 /**
  * Sets or replaces an array-valued annotation attribute using [AnnotationArrayBuilder].
@@ -326,88 +219,108 @@ private fun AnnotationNode.setRawValue(
     list.add(value)
 }
 
-public fun AnnotationNode.getBoolean(name: String = "value"): Boolean? = rawValue(name) as? Boolean
+/**
+ * Subscript alias for [rawValue].
+ */
+public operator fun AnnotationNode.get(name: String): Any? = rawValue(name)
 
-public fun AnnotationNode.getByte(name: String = "value"): Byte? = rawValue(name) as? Byte
+/**
+ * Reads annotation attribute [name] typed as [T], or `null` if missing or incompatible.
+ *
+ * Supports primitives/boxed wrappers, [String], primitive arrays, [TypeDescriptor], [InternalName],
+ * ASM [Type], [EnumConstant], [AnnotationNode], and runtime [Enum] classes.
+ */
+public inline fun <reified T : Any> AnnotationNode.getTyped(name: String = "value"): T? = getTyped(name, T::class.java)
 
-public fun AnnotationNode.getChar(name: String = "value"): Char? = rawValue(name) as? Char
+/**
+ * Reads list-valued annotation attribute [name] with element type [T], or `null` if missing or
+ * incompatible.
+ */
+public inline fun <reified T : Any> AnnotationNode.getTypedList(name: String = "value"): List<T>? =
+    getTypedList(name, T::class.java)
 
-public fun AnnotationNode.getShort(name: String = "value"): Short? = rawValue(name) as? Short
+private fun AnnotationNode.getBoolean(name: String): Boolean? = rawValue(name) as? Boolean
 
-public fun AnnotationNode.getInt(name: String = "value"): Int? = rawValue(name) as? Int
+private fun AnnotationNode.getByte(name: String): Byte? = rawValue(name) as? Byte
 
-public fun AnnotationNode.getLong(name: String = "value"): Long? = rawValue(name) as? Long
+private fun AnnotationNode.getChar(name: String): Char? = rawValue(name) as? Char
 
-public fun AnnotationNode.getFloat(name: String = "value"): Float? = rawValue(name) as? Float
+private fun AnnotationNode.getShort(name: String): Short? = rawValue(name) as? Short
 
-public fun AnnotationNode.getDouble(name: String = "value"): Double? = rawValue(name) as? Double
+private fun AnnotationNode.getInt(name: String): Int? = rawValue(name) as? Int
 
-public fun AnnotationNode.getString(name: String = "value"): String? = rawValue(name) as? String
+private fun AnnotationNode.getLong(name: String): Long? = rawValue(name) as? Long
 
-public fun AnnotationNode.getType(name: String = "value"): TypeDescriptor? =
+private fun AnnotationNode.getFloat(name: String): Float? = rawValue(name) as? Float
+
+private fun AnnotationNode.getDouble(name: String): Double? = rawValue(name) as? Double
+
+private fun AnnotationNode.getString(name: String): String? = rawValue(name) as? String
+
+private fun AnnotationNode.getType(name: String): TypeDescriptor? =
     (rawValue(name) as? Type)?.takeIf { it.sort != Type.METHOD }?.let(TypeDescriptor::of)
 
-public fun AnnotationNode.getEnum(name: String = "value"): EnumConstant? = toEnumConstantOrNull(rawValue(name))
+private fun AnnotationNode.getEnum(name: String): EnumConstant? = toEnumConstantOrNull(rawValue(name))
 
-public fun AnnotationNode.getAnnotation(name: String = "value"): AnnotationNode? = rawValue(name) as? AnnotationNode
+private fun AnnotationNode.getAnnotation(name: String): AnnotationNode? = rawValue(name) as? AnnotationNode
 
-public fun AnnotationNode.getBooleanList(name: String = "value"): List<Boolean>? =
+private fun AnnotationNode.getBooleanList(name: String): List<Boolean>? =
     when (val raw = rawValue(name)) {
         is BooleanArray -> raw.toList()
         is List<*> -> raw.mapAllOrNull { it as? Boolean }
         else -> null
     }
 
-public fun AnnotationNode.getByteList(name: String = "value"): List<Byte>? =
+private fun AnnotationNode.getByteList(name: String): List<Byte>? =
     when (val raw = rawValue(name)) {
         is ByteArray -> raw.toList()
         is List<*> -> raw.mapAllOrNull { it as? Byte }
         else -> null
     }
 
-public fun AnnotationNode.getCharList(name: String = "value"): List<Char>? =
+private fun AnnotationNode.getCharList(name: String): List<Char>? =
     when (val raw = rawValue(name)) {
         is CharArray -> raw.toList()
         is List<*> -> raw.mapAllOrNull { it as? Char }
         else -> null
     }
 
-public fun AnnotationNode.getShortList(name: String = "value"): List<Short>? =
+private fun AnnotationNode.getShortList(name: String): List<Short>? =
     when (val raw = rawValue(name)) {
         is ShortArray -> raw.toList()
         is List<*> -> raw.mapAllOrNull { it as? Short }
         else -> null
     }
 
-public fun AnnotationNode.getIntList(name: String = "value"): List<Int>? =
+private fun AnnotationNode.getIntList(name: String): List<Int>? =
     when (val raw = rawValue(name)) {
         is IntArray -> raw.toList()
         is List<*> -> raw.mapAllOrNull { it as? Int }
         else -> null
     }
 
-public fun AnnotationNode.getLongList(name: String = "value"): List<Long>? =
+private fun AnnotationNode.getLongList(name: String): List<Long>? =
     when (val raw = rawValue(name)) {
         is LongArray -> raw.toList()
         is List<*> -> raw.mapAllOrNull { it as? Long }
         else -> null
     }
 
-public fun AnnotationNode.getFloatList(name: String = "value"): List<Float>? =
+private fun AnnotationNode.getFloatList(name: String): List<Float>? =
     when (val raw = rawValue(name)) {
         is FloatArray -> raw.toList()
         is List<*> -> raw.mapAllOrNull { it as? Float }
         else -> null
     }
 
-public fun AnnotationNode.getDoubleList(name: String = "value"): List<Double>? =
+private fun AnnotationNode.getDoubleList(name: String): List<Double>? =
     when (val raw = rawValue(name)) {
         is DoubleArray -> raw.toList()
         is List<*> -> raw.mapAllOrNull { it as? Double }
         else -> null
     }
 
-public fun AnnotationNode.getBooleanArray(name: String = "value"): BooleanArray? =
+private fun AnnotationNode.getBooleanArray(name: String): BooleanArray? =
     when (val raw = rawValue(name)) {
         is BooleanArray -> {
             raw.copyOf()
@@ -426,7 +339,7 @@ public fun AnnotationNode.getBooleanArray(name: String = "value"): BooleanArray?
         }
     }
 
-public fun AnnotationNode.getByteArray(name: String = "value"): ByteArray? =
+private fun AnnotationNode.getByteArray(name: String): ByteArray? =
     when (val raw = rawValue(name)) {
         is ByteArray -> {
             raw.copyOf()
@@ -445,7 +358,7 @@ public fun AnnotationNode.getByteArray(name: String = "value"): ByteArray? =
         }
     }
 
-public fun AnnotationNode.getCharArray(name: String = "value"): CharArray? =
+private fun AnnotationNode.getCharArray(name: String): CharArray? =
     when (val raw = rawValue(name)) {
         is CharArray -> {
             raw.copyOf()
@@ -464,7 +377,7 @@ public fun AnnotationNode.getCharArray(name: String = "value"): CharArray? =
         }
     }
 
-public fun AnnotationNode.getShortArray(name: String = "value"): ShortArray? =
+private fun AnnotationNode.getShortArray(name: String): ShortArray? =
     when (val raw = rawValue(name)) {
         is ShortArray -> {
             raw.copyOf()
@@ -483,7 +396,7 @@ public fun AnnotationNode.getShortArray(name: String = "value"): ShortArray? =
         }
     }
 
-public fun AnnotationNode.getIntArray(name: String = "value"): IntArray? =
+private fun AnnotationNode.getIntArray(name: String): IntArray? =
     when (val raw = rawValue(name)) {
         is IntArray -> {
             raw.copyOf()
@@ -502,7 +415,7 @@ public fun AnnotationNode.getIntArray(name: String = "value"): IntArray? =
         }
     }
 
-public fun AnnotationNode.getLongArray(name: String = "value"): LongArray? =
+private fun AnnotationNode.getLongArray(name: String): LongArray? =
     when (val raw = rawValue(name)) {
         is LongArray -> {
             raw.copyOf()
@@ -521,7 +434,7 @@ public fun AnnotationNode.getLongArray(name: String = "value"): LongArray? =
         }
     }
 
-public fun AnnotationNode.getFloatArray(name: String = "value"): FloatArray? =
+private fun AnnotationNode.getFloatArray(name: String): FloatArray? =
     when (val raw = rawValue(name)) {
         is FloatArray -> {
             raw.copyOf()
@@ -540,7 +453,7 @@ public fun AnnotationNode.getFloatArray(name: String = "value"): FloatArray? =
         }
     }
 
-public fun AnnotationNode.getDoubleArray(name: String = "value"): DoubleArray? =
+private fun AnnotationNode.getDoubleArray(name: String): DoubleArray? =
     when (val raw = rawValue(name)) {
         is DoubleArray -> {
             raw.copyOf()
@@ -559,40 +472,19 @@ public fun AnnotationNode.getDoubleArray(name: String = "value"): DoubleArray? =
         }
     }
 
-public fun AnnotationNode.getStringList(name: String = "value"): List<String>? =
+private fun AnnotationNode.getStringList(name: String): List<String>? =
     (rawValue(name) as? List<*>)?.mapAllOrNull { it as? String }
 
-public fun AnnotationNode.getTypeList(name: String = "value"): List<TypeDescriptor>? =
+private fun AnnotationNode.getTypeList(name: String): List<TypeDescriptor>? =
     (rawValue(name) as? List<*>)?.mapAllOrNull { item ->
         (item as? Type)?.takeIf { it.sort != Type.METHOD }?.let(TypeDescriptor::of)
     }
 
-public fun AnnotationNode.getEnumList(name: String = "value"): List<EnumConstant>? =
+private fun AnnotationNode.getEnumList(name: String): List<EnumConstant>? =
     (rawValue(name) as? List<*>)?.mapAllOrNull(::toEnumConstantOrNull)
 
-public fun AnnotationNode.getAnnotationList(name: String = "value"): List<AnnotationNode>? =
+private fun AnnotationNode.getAnnotationList(name: String): List<AnnotationNode>? =
     (rawValue(name) as? List<*>)?.mapAllOrNull { it as? AnnotationNode }
-
-/**
- * Subscript alias for [rawValue].
- */
-public operator fun AnnotationNode.get(name: String): Any? = rawValue(name)
-
-/**
- * Reads annotation attribute [name] typed as [T], or `null` if missing or incompatible.
- *
- * Supports primitives/boxed wrappers, [String], primitive arrays, [TypeDescriptor], [InternalName],
- * ASM [Type], [EnumConstant], [AnnotationNode], and runtime [Enum] classes.
- */
-@JvmName("getTyped")
-public inline fun <reified T : Any> AnnotationNode.get(name: String = "value"): T? = getTyped(name, T::class.java)
-
-/**
- * Reads list-valued annotation attribute [name] with element type [T], or `null` if missing or
- * incompatible.
- */
-public inline fun <reified T : Any> AnnotationNode.getList(name: String = "value"): List<T>? =
-    getTypedList(name, T::class.java)
 
 @PublishedApi
 @JvmSynthetic

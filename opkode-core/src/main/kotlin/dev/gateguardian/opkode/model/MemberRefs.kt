@@ -68,6 +68,7 @@ public class MethodRef(
 ) {
     init {
         require(name.isNotEmpty()) { "Method name must not be empty." }
+        require(!(owner.isArray && isInterface)) { "Array method owner ('${owner.value}') cannot be an interface." }
         if (name == "<init>") {
             require(descriptor.returnType.isVoid) {
                 "Constructor descriptor must return 'V', got '${descriptor.value}'."

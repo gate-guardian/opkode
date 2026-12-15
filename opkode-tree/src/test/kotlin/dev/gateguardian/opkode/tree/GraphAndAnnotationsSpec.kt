@@ -1,11 +1,12 @@
 package dev.gateguardian.opkode.tree
 
-import dev.gateguardian.opkode.ClassWriteOptions
 import dev.gateguardian.opkode.Condition
+import dev.gateguardian.opkode.buildRecord
+import dev.gateguardian.opkode.classpath.ClassFileSource
+import dev.gateguardian.opkode.classpath.ClassPath
 import dev.gateguardian.opkode.construct
-import dev.gateguardian.opkode.emitClass
+import dev.gateguardian.opkode.hierarchy.ClassHierarchy
 import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
-import dev.gateguardian.opkode.hierarchy.plus
 import dev.gateguardian.opkode.ifThenElse
 import dev.gateguardian.opkode.model.AnnotationTarget
 import dev.gateguardian.opkode.model.ClassAccess
@@ -18,8 +19,9 @@ import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.MethodRef
 import dev.gateguardian.opkode.model.TypeDescriptor
-import dev.gateguardian.opkode.test.BytecodeVerifier
-import dev.gateguardian.opkode.test.InMemoryClassLoader
+import dev.gateguardian.opkode.util.BytecodeVerifier
+import dev.gateguardian.opkode.util.InMemoryClassLoader
+import dev.gateguardian.opkode.util.VerificationOptions
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -28,8 +30,11 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.tree.AnnotationNode
+import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.FieldInsnNode
 import org.objectweb.asm.tree.FieldNode
 import org.objectweb.asm.tree.MethodInsnNode
@@ -38,7 +43,7 @@ import org.objectweb.asm.tree.TypeInsnNode
 
 class GraphAndAnnotationsSpec :
     FunSpec({
-        test("ClassNode I/O, toHierarchyResolver, buildClassNode, and addMethod integrate seamlessly") {
+        test("ClassNode I/O, buildClassNode, and addMethod integrate seamlessly") {
             val baseName = InternalName("dev/gateguardian/opkode/tree/test/TreeAnimal")
             val dogName = InternalName("dev/gateguardian/opkode/tree/test/TreeDog")
             val catName = InternalName("dev/gateguardian/opkode/tree/test/TreeCat")
@@ -66,9 +71,45 @@ class GraphAndAnnotationsSpec :
                     }
                 }
 
-            val resolver =
-                listOf(baseNode, dogNode, catNode).toHierarchyResolver() + ClassHierarchyResolver.ofClassLoader()
-            val options = ClassWriteOptions { this.resolver = resolver }
+            val nodes = listOf(baseNode, dogNode, catNode)
+            val hierarchy = nodes.toClassHierarchy() + ClassHierarchy.Default
+            val resolver = nodes.toClassHierarchyResolver()
+            resolver[dogName] shouldBe dogNode.toClassInfo()
+            val mapHierarchy = nodes.associateBy { it.internalName }.toClassHierarchy()
+            mapHierarchy[dogName] shouldBe dogNode.toClassInfo()
+            emptyList<ClassNode>().toClassHierarchyResolver() shouldBeSameInstanceAs ClassHierarchyResolver.Empty
+            emptyMap<InternalName, ClassNode>().toClassHierarchyResolver() shouldBeSameInstanceAs
+                ClassHierarchyResolver.Empty
+            emptyList<ClassNode>().toClassHierarchy() shouldBeSameInstanceAs ClassHierarchy.Empty
+            emptyMap<InternalName, ClassNode>().toClassHierarchy() shouldBeSameInstanceAs ClassHierarchy.Empty
+
+            val baseBytes = baseNode.toByteArray(ClassWriter(0))
+            val dogBytes = dogNode.toByteArray(hierarchy)
+            val source = ClassFileSource.ofBytes(mapOf(baseName to baseBytes))
+            source.readClassNode(baseName)?.internalName shouldBe baseName
+            source.readClassNode(dogName).shouldBeNull()
+
+            val tempDir =
+                java.nio.file.Files
+                    .createTempDirectory("opkode-tree-cp")
+            try {
+                val basePath = tempDir.resolve("${baseName.value}.class")
+                val dogPath = tempDir.resolve("${dogName.value}.class")
+                java.nio.file.Files
+                    .createDirectories(basePath.parent)
+                java.nio.file.Files
+                    .write(basePath, baseBytes)
+                java.nio.file.Files
+                    .write(dogPath, dogBytes)
+                ClassPath.ofDirectory(tempDir).use { cp ->
+                    val walked = ArrayList<InternalName>()
+                    cp.forEachClassNode { walked.add(it.internalName) }
+                    walked.size shouldBe 2
+                    walked.toSet() shouldBe setOf(baseName, dogName)
+                }
+            } finally {
+                tempDir.toFile().deleteRecursively()
+            }
 
             val hostNode =
                 buildClassNode(hostName) {
@@ -117,14 +158,15 @@ class GraphAndAnnotationsSpec :
             callNode.methodRef shouldBe
                 MethodRef(baseName, "speak", MethodDescriptor.of(TypeDescriptor.String), isInterface = false)
 
-            val hostBytes = hostNode.toByteArray(options)
-            BytecodeVerifier.verifyBytecode(hostBytes, resolver = resolver)
+            val hostBytes = hostNode.toByteArray(hierarchy)
+            BytecodeVerifier.verify(hostBytes, VerificationOptions(hierarchy = hierarchy))
+            BytecodeVerifier.verify(baseNode.toByteArray())
 
             val loaded =
                 InMemoryClassLoader().loadAll(
-                    baseNode.toByteArray(options),
-                    dogNode.toByteArray(options),
-                    catNode.toByteArray(options),
+                    baseNode.toByteArray(hierarchy),
+                    dogNode.toByteArray(hierarchy),
+                    catNode.toByteArray(hierarchy),
                     hostBytes,
                 )
             val hostCls = loaded.getValue(hostName.binaryName)
@@ -133,103 +175,104 @@ class GraphAndAnnotationsSpec :
         }
 
         test("AnnotationNodes reads, writes, removes, and handles parameter and type annotations") {
-            val markerAnn = TypeDescriptor("Lexample/Marker;")
-            val nestedAnn = TypeDescriptor("Lexample/Nested;")
+            val markerAnn = InternalName("example/Marker")
+            val nestedAnn = InternalName("example/Nested")
             val enumType = TypeDescriptor("Lexample/Mode;")
-            val typeAnn = TypeDescriptor("Lexample/TypeUse;")
+            val typeAnn = InternalName("example/TypeUse")
 
             val cn =
                 buildClassNode(InternalName("dev/gateguardian/opkode/tree/test/AnnotatedSample")) {
                     annotation(markerAnn) {
-                        value("enabled", true)
-                        value("count", 42)
-                        value("big", 999L)
-                        value("ratio", 2.5)
-                        value("label", "opkode")
-                        typeValue("target", TypeDescriptor.String)
-                        enumValue("mode", enumType, "FAST")
+                        this["enabled"] = true
+                        this["count"] = 42
+                        this["big"] = 999L
+                        this["ratio"] = 2.5
+                        this["label"] = "opkode"
+                        this["target"] = TypeDescriptor.String
+                        this["mode"] = EnumConstant(enumType, "FAST")
                         annotation("nested", nestedAnn) {
-                            value("value", "inner")
+                            this["value"] = "inner"
                         }
-                        value("nums", intArrayOf(1, 2, 3))
+                        this["nums"] = intArrayOf(1, 2, 3)
                         array("tags") {
                             add("a")
                             add("b")
                         }
                         array("types") {
-                            addType(TypeDescriptor.Int)
-                            addType(TypeDescriptor.String)
+                            add(TypeDescriptor.Int)
+                            add(TypeDescriptor.String)
                         }
                         array("modes") {
-                            addEnum(enumType, "SAFE")
-                            addEnum(enumType, "FAST")
+                            add(EnumConstant(enumType, "SAFE"))
+                            add(EnumConstant(enumType, "FAST"))
                         }
                         array("items") {
                             addAnnotation(nestedAnn) {
-                                value("value", "item1")
+                                this["value"] = "item1"
                             }
                         }
                     }
                     typeAnnotation(AnnotationTarget.superType(), type = typeAnn, visible = false)
                     method(
                         "run",
-                        MethodDescriptor.void(TypeDescriptor.String),
+                        MethodDescriptor.void(listOf(TypeDescriptor.String)),
                         MethodAccess.Public + MethodAccess.Static,
                     ) {
                         annotation(InternalName("example/InvisibleTag"), visible = false) {
-                            value("value", "hidden")
+                            this["value"] = "hidden"
                         }
                         parameterAnnotation(0, InternalName("example/ParamAnn")) {
-                            value("value", "p0")
+                            this["value"] = "p0"
                         }
                         returnVoid()
                     }
                 }
 
-            val parsed = cn.toByteArray().toClassNode()
+            val parsed = cn.toByteArray(ClassWriter(ClassWriter.COMPUTE_MAXS)).toClassNode()
             parsed.hasAnnotation(markerAnn).shouldBeTrue()
             parsed.allTypeAnnotations().toList() shouldHaveSize 1
             parsed.findTypeAnnotation(typeAnn).shouldNotBeNull()
 
             val ann = parsed.findAnnotation(InternalName("example/Marker")).shouldNotBeNull()
+            ann.internalName shouldBe markerAnn
             ann
                 .valuesMap()
                 .keys
                 .contains("enabled")
                 .shouldBeTrue()
-            ann.getBoolean("enabled") shouldBe true
-            ann.getInt("count") shouldBe 42
-            ann.getLong("big") shouldBe 999L
-            ann.getDouble("ratio") shouldBe 2.5
-            ann.getString("label") shouldBe "opkode"
-            ann.getType("target") shouldBe TypeDescriptor.String
-            ann.getEnum("mode") shouldBe EnumConstant(enumType, "FAST")
-            ann.getAnnotation("nested")?.getString() shouldBe "inner"
-            ann.getIntList("nums").shouldContainExactly(1, 2, 3)
-            ann.getIntArray("nums")!!.toList().shouldContainExactly(1, 2, 3)
-            ann.getStringList("tags").shouldContainExactly("a", "b")
-            ann.getTypeList("types").shouldContainExactly(TypeDescriptor.Int, TypeDescriptor.String)
-            ann.getEnumList("modes").shouldContainExactly(
+            ann.getTyped<Boolean>("enabled") shouldBe true
+            ann.getTyped<Int>("count") shouldBe 42
+            ann.getTyped<Long>("big") shouldBe 999L
+            ann.getTyped<Double>("ratio") shouldBe 2.5
+            ann.getTyped<String>("label") shouldBe "opkode"
+            ann.getTyped<TypeDescriptor>("target") shouldBe TypeDescriptor.String
+            ann.getTyped<EnumConstant>("mode") shouldBe EnumConstant(enumType, "FAST")
+            ann.getTyped<AnnotationNode>("nested")?.getTyped<String>() shouldBe "inner"
+            ann.getTypedList<Int>("nums").shouldContainExactly(1, 2, 3)
+            ann.getTyped<IntArray>("nums")!!.toList().shouldContainExactly(1, 2, 3)
+            ann.getTypedList<String>("tags").shouldContainExactly("a", "b")
+            ann.getTypedList<TypeDescriptor>("types").shouldContainExactly(TypeDescriptor.Int, TypeDescriptor.String)
+            ann.getTypedList<EnumConstant>("modes").shouldContainExactly(
                 EnumConstant(enumType, "SAFE"),
                 EnumConstant(enumType, "FAST"),
             )
-            ann.getAnnotationList("items")?.map { it.getString() }.shouldContainExactly("item1")
+            ann.getTypedList<AnnotationNode>("items")?.map { it.getTyped<String>() }.shouldContainExactly("item1")
 
             // Mutate and remove attributes
-            ann.setValue("count", 100)
-            ann.getInt("count") shouldBe 100
+            ann["count"] = 100
+            ann.getTyped<Int>("count") shouldBe 100
             ann.setArrayValue("tags") { add("updated") }
-            ann.getStringList("tags").shouldContainExactly("updated")
+            ann.getTypedList<String>("tags").shouldContainExactly("updated")
             ann.removeValue("enabled").shouldBeTrue()
             ann.removeValue("missing").shouldBeFalse()
-            ann.getBoolean("enabled").shouldBeNull()
+            ann.getTyped<Boolean>("enabled").shouldBeNull()
 
             val runMethod = parsed.findMethod("run").shouldNotBeNull()
-            runMethod.findAnnotation(InternalName("example/InvisibleTag"))?.getString() shouldBe "hidden"
+            runMethod.findAnnotation(InternalName("example/InvisibleTag"))?.getTyped<String>() shouldBe "hidden"
             runMethod.hasParameterAnnotation(0, InternalName("example/ParamAnn")).shouldBeTrue()
-            runMethod.findParameterAnnotation(0, InternalName("example/ParamAnn"))?.getString() shouldBe "p0"
+            runMethod.findParameterAnnotation(0, InternalName("example/ParamAnn"))?.getTyped<String>() shouldBe "p0"
             runMethod.addParameterAnnotation(0, InternalName("example/SecondParamAnn"), visible = false) {
-                value("value", "extra")
+                this["value"] = "extra"
             }
             runMethod.removeParameterAnnotation(0, InternalName("example/ParamAnn")).shouldBeTrue()
             runMethod.hasParameterAnnotation(0, InternalName("example/ParamAnn")).shouldBeFalse()
@@ -244,13 +287,15 @@ class GraphAndAnnotationsSpec :
             val enumType = TypeDescriptor("Lexample/Phase;")
 
             val cn =
-                buildRecordNode(InternalName("dev/gateguardian/opkode/tree/test/AnnotatedRecordNode")) {
-                    annotation(tagAnn) {
-                        value("name", "root")
-                    }
-                    component("id", TypeDescriptor.Int) {
+                ClassNode().apply {
+                    buildRecord(InternalName("dev/gateguardian/opkode/tree/test/AnnotatedRecordNode")) {
                         annotation(tagAnn) {
-                            value("value", "component-tag")
+                            this["name"] = "root"
+                        }
+                        component("id", TypeDescriptor.Int) {
+                            annotation(tagAnn) {
+                                this["value"] = "component-tag"
+                            }
                         }
                     }
                 }
@@ -261,7 +306,7 @@ class GraphAndAnnotationsSpec :
 
             val field = cn.findField("id").shouldNotBeNull()
             field.fieldAccess = FieldAccess.Private + FieldAccess.Final
-            field.addAnnotation(tagAnn, visible = false) { value("value", "field-tag") }
+            field.addAnnotation(tagAnn, visible = false) { this["value"] = "field-tag" }
 
             val accessor = cn.findMethod("id").shouldNotBeNull()
             accessor.methodAccess = MethodAccess.Public
@@ -275,25 +320,25 @@ class GraphAndAnnotationsSpec :
             val rc: RecordComponentNode = cn.recordComponents.single()
             rc.typeDescriptor shouldBe TypeDescriptor.Int
 
-            val serialized = BytecodeVerifier.verifyClassNode(cn)
+            val serialized = BytecodeVerifier.verify(cn)
             val parsed = serialized.toClassNode()
-            parsed.findField("id")?.findAnnotation(tagAnn)?.getString() shouldBe "field-tag"
+            parsed.findField("id")?.findAnnotation(tagAnn)?.getTyped<String>() shouldBe "field-tag"
             parsed.recordComponents
                 .single()
                 .findAnnotation(tagAnn)
-                ?.getString() shouldBe "component-tag"
+                ?.getTyped<String>() shouldBe "component-tag"
 
             val annNode =
                 buildAnnotationNode(InternalName("example/SafeLists")) {
-                    enumValue("singleEnum", enumType, "FAST")
-                    value("z", booleanArrayOf(true, false))
-                    value("b", byteArrayOf(1, 2))
-                    value("c", charArrayOf('a', 'b'))
-                    value("s", shortArrayOf(3, 4))
-                    value("i", intArrayOf(5, 6))
-                    value("j", longArrayOf(7L, 8L))
-                    value("f", floatArrayOf(1.5f, 2.5f))
-                    value("d", doubleArrayOf(3.5, 4.5))
+                    this["singleEnum"] = EnumConstant(enumType, "FAST")
+                    this["z"] = booleanArrayOf(true, false)
+                    this["b"] = byteArrayOf(1, 2)
+                    this["c"] = charArrayOf('a', 'b')
+                    this["s"] = shortArrayOf(3, 4)
+                    this["i"] = intArrayOf(5, 6)
+                    this["j"] = longArrayOf(7L, 8L)
+                    this["f"] = floatArrayOf(1.5f, 2.5f)
+                    this["d"] = doubleArrayOf(3.5, 4.5)
                     array("strs") {
                         add("x")
                         add("y")
@@ -304,27 +349,28 @@ class GraphAndAnnotationsSpec :
                     }
                 }
 
-            annNode.getStringList("singleEnum").shouldBeNull()
-            annNode.getEnum("singleEnum") shouldBe EnumConstant(enumType, "FAST")
-            annNode.getStringList("mixed").shouldBeNull()
-            annNode.getIntArray("strs").shouldBeNull()
+            annNode.getTypedList<String>("singleEnum").shouldBeNull()
+            annNode.internalName shouldBe InternalName("example/SafeLists")
+            annNode.getTyped<EnumConstant>("singleEnum") shouldBe EnumConstant(enumType, "FAST")
+            annNode.getTypedList<String>("mixed").shouldBeNull()
+            annNode.getTyped<IntArray>("strs").shouldBeNull()
 
-            annNode.getBooleanArray("z")!!.toList().shouldContainExactly(true, false)
-            annNode.getByteArray("b")!!.toList().shouldContainExactly(1.toByte(), 2.toByte())
-            annNode.getCharArray("c")!!.toList().shouldContainExactly('a', 'b')
-            annNode.getShortArray("s")!!.toList().shouldContainExactly(3.toShort(), 4.toShort())
-            annNode.getIntArray("i")!!.toList().shouldContainExactly(5, 6)
-            annNode.getLongArray("j")!!.toList().shouldContainExactly(7L, 8L)
-            annNode.getFloatArray("f")!!.toList().shouldContainExactly(1.5f, 2.5f)
-            annNode.getDoubleArray("d")!!.toList().shouldContainExactly(3.5, 4.5)
+            annNode.getTyped<BooleanArray>("z")!!.toList().shouldContainExactly(true, false)
+            annNode.getTyped<ByteArray>("b")!!.toList().shouldContainExactly(1.toByte(), 2.toByte())
+            annNode.getTyped<CharArray>("c")!!.toList().shouldContainExactly('a', 'b')
+            annNode.getTyped<ShortArray>("s")!!.toList().shouldContainExactly(3.toShort(), 4.toShort())
+            annNode.getTyped<IntArray>("i")!!.toList().shouldContainExactly(5, 6)
+            annNode.getTyped<LongArray>("j")!!.toList().shouldContainExactly(7L, 8L)
+            annNode.getTyped<FloatArray>("f")!!.toList().shouldContainExactly(1.5f, 2.5f)
+            annNode.getTyped<DoubleArray>("d")!!.toList().shouldContainExactly(3.5, 4.5)
 
-            annNode.getBooleanList("z").shouldContainExactly(true, false)
-            annNode.getByteList("b").shouldContainExactly(1.toByte(), 2.toByte())
-            annNode.getCharList("c").shouldContainExactly('a', 'b')
-            annNode.getShortList("s").shouldContainExactly(3.toShort(), 4.toShort())
-            annNode.getIntList("i").shouldContainExactly(5, 6)
-            annNode.getLongList("j").shouldContainExactly(7L, 8L)
-            annNode.getFloatList("f").shouldContainExactly(1.5f, 2.5f)
-            annNode.getDoubleList("d").shouldContainExactly(3.5, 4.5)
+            annNode.getTypedList<Boolean>("z").shouldContainExactly(true, false)
+            annNode.getTypedList<Byte>("b").shouldContainExactly(1.toByte(), 2.toByte())
+            annNode.getTypedList<Char>("c").shouldContainExactly('a', 'b')
+            annNode.getTypedList<Short>("s").shouldContainExactly(3.toShort(), 4.toShort())
+            annNode.getTypedList<Int>("i").shouldContainExactly(5, 6)
+            annNode.getTypedList<Long>("j").shouldContainExactly(7L, 8L)
+            annNode.getTypedList<Float>("f").shouldContainExactly(1.5f, 2.5f)
+            annNode.getTypedList<Double>("d").shouldContainExactly(3.5, 4.5)
         }
     })

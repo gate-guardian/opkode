@@ -1,10 +1,10 @@
 package dev.gateguardian.opkode
 
-import dev.gateguardian.opkode.hierarchy.ClassHeader
 import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
-import dev.gateguardian.opkode.hierarchy.cached
-import dev.gateguardian.opkode.hierarchy.plus
+import dev.gateguardian.opkode.hierarchy.ClassInfo
+import dev.gateguardian.opkode.hierarchy.HierarchyClassWriter
 import dev.gateguardian.opkode.model.ClassAccess
+import dev.gateguardian.opkode.model.ClassVersion
 import dev.gateguardian.opkode.model.FieldAccess
 import dev.gateguardian.opkode.model.InnerClassAccess
 import dev.gateguardian.opkode.model.InternalName
@@ -12,10 +12,12 @@ import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.ParameterAccess
 import dev.gateguardian.opkode.model.TypeDescriptor
-import dev.gateguardian.opkode.test.BytecodeVerifier
-import dev.gateguardian.opkode.test.InMemoryClassLoader
+import dev.gateguardian.opkode.util.BytecodeVerifier
+import dev.gateguardian.opkode.util.InMemoryClassLoader
+import dev.gateguardian.opkode.util.VerificationOptions
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import org.objectweb.asm.ClassReader
@@ -77,7 +79,7 @@ class ClassAndMethodBuilderSpec :
                     }
                 }
 
-            val verified = BytecodeVerifier.verifyBytecode(bytes)
+            val verified = BytecodeVerifier.verify(bytes)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
 
             clazz.getField("FLAG").getBoolean(null) shouldBe true
@@ -123,8 +125,10 @@ class ClassAndMethodBuilderSpec :
 
             val loader = InMemoryClassLoader()
             val classes = loader.loadAll(ifaceBytes, implBytes)
-            BytecodeVerifier.verifyBytecode(ifaceBytes, loader = loader)
-            BytecodeVerifier.verifyBytecode(implBytes, loader = loader)
+            val loaderOptions =
+                VerificationOptions(hierarchy = ClassHierarchyResolver.ofClassLoader(loader).cached().toHierarchy())
+            BytecodeVerifier.verify(ifaceBytes, loaderOptions)
+            BytecodeVerifier.verify(implBytes, loaderOptions)
 
             val implClass = classes.getValue(implName.binaryName)
             val instance = implClass.getConstructor().newInstance()
@@ -223,7 +227,7 @@ class ClassAndMethodBuilderSpec :
                     }
                 }
 
-            val verified = BytecodeVerifier.verifyBytecode(bytes)
+            val verified = BytecodeVerifier.verify(bytes)
             val lvtEntries = collectLvt(verified, "compute")
             lvtEntries.shouldContainExactly(
                 Triple("count", "I", 1),
@@ -270,11 +274,75 @@ class ClassAndMethodBuilderSpec :
             }
             cw.visitEnd()
 
-            val clazz = InMemoryClassLoader().defineAndVerify(BytecodeVerifier.verifyBytecode(cw.toByteArray()))
+            val clazz = InMemoryClassLoader().defineAndVerify(BytecodeVerifier.verify(cw.toByteArray()))
             clazz.getMethod("inc", Int::class.javaPrimitiveType).invoke(null, 41) shouldBe 42
         }
 
-        test("emitClass respects ClassWriteOptions DSL with unloaded ClassHierarchyResolver") {
+        test("ClassVisitor.buildMethod and buildField append members in visitEnd, and emit allows non-local return") {
+            val baseBytes =
+                emitClass(InternalName("dev/gateguardian/opkode/dsl/test/StreamingTarget")) {
+                    defaultConstructor()
+                }
+            val targetName = InternalName("dev/gateguardian/opkode/dsl/test/StreamingTarget")
+
+            val cr = ClassReader(baseBytes)
+            val cw = HierarchyClassWriter()
+            cr.accept(
+                object : ClassVisitor(Opcodes.ASM9, cw) {
+                    override fun visitEnd() {
+                        buildField<Int>(
+                            "ADDED_CONST",
+                            FieldAccess.Public + FieldAccess.Static + FieldAccess.Final,
+                            value = 7,
+                        )
+                        buildMethod(
+                            owner = targetName,
+                            name = "compute",
+                            descriptor = MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
+                            access = MethodAccess.Public + MethodAccess.Static,
+                        ) {
+                            val x by param(0)
+                            val doubled by local<Int>()
+                            load(x)
+                            push(2)
+                            mul(TypeDescriptor.Int)
+                            store(doubled)
+                            load(doubled)
+                            getStatic(targetName, "ADDED_CONST", TypeDescriptor.Int)
+                            add(TypeDescriptor.Int)
+                            returnValue(TypeDescriptor.Int)
+                        }
+                        super.visitEnd()
+                    }
+                },
+                0,
+            )
+
+            val cls = InMemoryClassLoader().defineAndVerify(BytecodeVerifier.verify(cw.toByteArray()))
+            cls.getField("ADDED_CONST").getInt(null) shouldBe 7
+            cls.getMethod("compute", Int::class.javaPrimitiveType).invoke(null, 5) shouldBe 17
+
+            // Verify MethodVisitor.emit allows non-local return inside a second-layer inline helper
+            val cw2 = HierarchyClassWriter()
+            cw2.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "example/NonLocalEmit", null, "java/lang/Object", null)
+            val mv2 = cw2.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "noop", "()V", null, null)
+            mv2.visitCode()
+            val earlyExitResult =
+                run {
+                    emitWithWrapper(mv2) {
+                        returnVoid()
+                        return@run 99
+                    }
+                    0
+                }
+            mv2.visitMaxs(0, 0)
+            mv2.visitEnd()
+            cw2.visitEnd()
+            earlyExitResult shouldBe 99
+            BytecodeVerifier.verify(cw2.toByteArray())
+        }
+
+        test("HierarchyClassWriter computes stack frames cleanly with unloaded ClassHierarchy") {
             val baseName = InternalName("dev/gateguardian/opkode/dsl/test/BaseObj")
             val leftName = InternalName("dev/gateguardian/opkode/dsl/test/LeftObj")
             val rightName = InternalName("dev/gateguardian/opkode/dsl/test/RightObj")
@@ -302,22 +370,18 @@ class ClassAndMethodBuilderSpec :
                     }
                 }
 
-            val customResolver =
+            val customHierarchy =
                 (
-                    ClassHierarchyResolver.fromHeaders(
-                        ClassHeader.fromBytes(baseBytes),
-                        ClassHeader.fromBytes(leftBytes),
-                        ClassHeader.fromBytes(rightBytes),
-                    ) + ClassHierarchyResolver.ofClassLoader()
-                ).cached()
-            val options =
-                ClassWriteOptions {
-                    resolver = customResolver
-                }
-            options.copy { lenientHierarchy = true }.lenientHierarchy shouldBe true
+                    ClassHierarchyResolver.of(
+                        ClassInfo.ofBytes(baseBytes),
+                        ClassInfo.ofBytes(leftBytes),
+                        ClassInfo.ofBytes(rightBytes),
+                    ) + ClassHierarchyResolver.Default
+                ).cached().toHierarchy()
+            customHierarchy.lenient().isLenient.shouldBeTrue()
 
             val userBytes =
-                emitClass(userName, options = options) {
+                emitClass(userName, hierarchy = customHierarchy) {
                     method(
                         "pick",
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Boolean),
@@ -335,7 +399,7 @@ class ClassAndMethodBuilderSpec :
                 }
 
             // Verify userBytes completely offline without a ClassLoader!
-            BytecodeVerifier.verifyBytecode(userBytes, resolver = customResolver)
+            BytecodeVerifier.verify(userBytes, VerificationOptions(hierarchy = customHierarchy))
 
             val loaded = InMemoryClassLoader().loadAll(baseBytes, leftBytes, rightBytes, userBytes)
             val userClass = loaded.getValue(userName.binaryName)
@@ -390,6 +454,87 @@ class ClassAndMethodBuilderSpec :
                 }
             }
         }
+
+        test("classType, ownerType, and class-only !isArray guards behave as expected") {
+            val hostName = InternalName("dev/gateguardian/opkode/dsl/test/OwnerAndClassType")
+            val bytes =
+                emitClass(hostName) {
+                    classType shouldBe hostName.toTypeDescriptor()
+                    defaultConstructor()
+                    method("selfType", MethodDescriptor.of(classType), MethodAccess.Public + MethodAccess.Static) {
+                        ownerType shouldBe hostName.toTypeDescriptor()
+                        pushNull()
+                        returnRef()
+                    }
+                }
+            BytecodeVerifier.verify(bytes)
+
+            val arrName = InternalName("[I")
+            shouldThrow<IllegalArgumentException> { emitClass(arrName) {} }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("example/BadSuper"), superName = arrName) {}
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("example/BadIface"), interfaces = listOf(arrName)) {}
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("example/BadInner1")) {
+                    innerClass(arrName)
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("example/BadInner2")) {
+                    innerClass(InternalName("example/Inner"), outerName = arrName)
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("example/BadMethodEx")) {
+                    method("m", MethodDescriptor.VoidNoArgs, exceptions = listOf(arrName)) {
+                        returnVoid()
+                    }
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitInterface(InternalName("example/BadAbstractEx")) {
+                    abstractMethod("m", MethodDescriptor.VoidNoArgs, exceptions = listOf(arrName))
+                }
+            }
+
+            val cw = ClassWriter(0)
+            cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "example/BadBuildMethodOwner", null, "java/lang/Object", null)
+            shouldThrow<IllegalArgumentException> {
+                cw.buildMethod(arrName, "m", MethodDescriptor.VoidNoArgs) { returnVoid() }
+            }
+            val mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "m", "()V", null, null)
+            shouldThrow<IllegalArgumentException> {
+                mv.buildMethod(arrName, "m", MethodDescriptor.VoidNoArgs) { returnVoid() }
+            }
+        }
+
+        test("outerClass, nestHost, nestMember, permittedSubclass, and module provides reject array InternalName") {
+            val arrName = InternalName("[I")
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("example/BadOuter")) { outerClass(arrName) }
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("example/BadNestHost"), version = ClassVersion.Java11) { nestHost(arrName) }
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("example/BadNestMember"), version = ClassVersion.Java11) {
+                    nestMember(arrName)
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitInterface(InternalName("example/BadSealed"), version = ClassVersion.Java17) {
+                    permittedSubclass(arrName)
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitModule("com.example.bad") {
+                    provides(InternalName("com/example/Spi"), listOf(arrName))
+                }
+            }
+        }
     })
 
 private fun collectLvt(
@@ -426,4 +571,13 @@ private fun collectLvt(
         0,
     )
     return entries.sortedBy { it.third }
+}
+
+private inline fun emitWithWrapper(
+    mv: MethodVisitor,
+    block: CodeEmitter.() -> Unit,
+) {
+    mv.emit {
+        block()
+    }
 }

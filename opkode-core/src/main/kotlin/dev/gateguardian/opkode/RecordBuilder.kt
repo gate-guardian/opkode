@@ -3,17 +3,14 @@
 
 package dev.gateguardian.opkode
 
-import dev.gateguardian.opkode.model.AnnotationTarget
 import dev.gateguardian.opkode.model.BootstrapMethods
 import dev.gateguardian.opkode.model.FieldAccess
 import dev.gateguardian.opkode.model.Handles
-import dev.gateguardian.opkode.model.InnerClassAccess
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.JvmSignature
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
-import org.objectweb.asm.TypePath
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
@@ -57,53 +54,10 @@ public class RecordComponent(
  */
 @BytecodeDsl
 public class RecordBuilder internal constructor(
-    public val classBuilder: ClassBuilder,
-) : TypeAnnotatableBuilder {
+    internal val classBuilder: ClassBuilder,
+) : ClassDeclarationBuilder(classBuilder.cv, classBuilder.className) {
     private val components = ArrayList<RecordComponent>()
     private val declaredMethods = HashSet<MethodSignature>()
-
-    public val className: InternalName
-        get() = classBuilder.className
-
-    public fun sourceInfo(
-        source: String?,
-        debug: String? = null,
-    ): Unit = classBuilder.sourceInfo(source, debug)
-
-    override fun annotation(
-        type: TypeDescriptor,
-        visible: Boolean,
-        block: AnnotationBuilder.() -> Unit,
-    ): Unit = classBuilder.annotation(type, visible, block)
-
-    override fun typeAnnotation(
-        target: AnnotationTarget,
-        path: TypePath?,
-        type: TypeDescriptor,
-        visible: Boolean,
-        block: AnnotationBuilder.() -> Unit,
-    ): Unit = classBuilder.typeAnnotation(target, path, type, visible, block)
-
-    public fun outerClass(
-        owner: InternalName,
-        name: String? = null,
-        descriptor: MethodDescriptor? = null,
-    ): Unit = classBuilder.outerClass(owner, name, descriptor)
-
-    public fun nestHost(host: InternalName): Unit = classBuilder.nestHost(host)
-
-    public inline fun <reified T : Any> nestHost(): Unit = nestHost(InternalName.of<T>())
-
-    public fun nestMember(member: InternalName): Unit = classBuilder.nestMember(member)
-
-    public inline fun <reified T : Any> nestMember(): Unit = nestMember(InternalName.of<T>())
-
-    public fun innerClass(
-        name: InternalName,
-        outerName: InternalName? = null,
-        innerName: String? = null,
-        access: InnerClassAccess = InnerClassAccess.Public,
-    ): Unit = classBuilder.innerClass(name, outerName, innerName, access)
 
     /**
      * Declares a record component together with its backing `private final` field.
@@ -132,21 +86,6 @@ public class RecordBuilder internal constructor(
         noinline block: RecordComponentBuilder.() -> Unit = {},
     ): RecordComponent = component(name, TypeDescriptor.of<T>(), signature, block)
 
-    public fun field(
-        name: String,
-        type: TypeDescriptor,
-        access: FieldAccess = FieldAccess.Private + FieldAccess.Static + FieldAccess.Final,
-        value: Any? = null,
-        signature: JvmSignature? = null,
-    ): Unit = classBuilder.field(name, type, access, value, signature)
-
-    public inline fun <reified T> field(
-        name: String,
-        access: FieldAccess = FieldAccess.Private + FieldAccess.Static + FieldAccess.Final,
-        value: Any? = null,
-        signature: JvmSignature? = null,
-    ): Unit = field(name, TypeDescriptor.of<T>(), access, value, signature)
-
     @OptIn(ExperimentalContracts::class)
     public fun field(
         name: String,
@@ -154,7 +93,7 @@ public class RecordBuilder internal constructor(
         access: FieldAccess = FieldAccess.Private + FieldAccess.Static + FieldAccess.Final,
         value: Any? = null,
         signature: JvmSignature? = null,
-        block: FieldBuilder.() -> Unit,
+        block: FieldBuilder.() -> Unit = {},
     ) {
         contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
         classBuilder.field(name, type, access, value, signature, block)
@@ -165,7 +104,7 @@ public class RecordBuilder internal constructor(
         access: FieldAccess = FieldAccess.Private + FieldAccess.Static + FieldAccess.Final,
         value: Any? = null,
         signature: JvmSignature? = null,
-        noinline block: FieldBuilder.() -> Unit,
+        noinline block: FieldBuilder.() -> Unit = {},
     ): Unit = field(name, TypeDescriptor.of<T>(), access, value, signature, block)
 
     @OptIn(ExperimentalContracts::class)
@@ -268,7 +207,7 @@ public class RecordBuilder internal constructor(
                 add(componentNames)
                 addAll(getterHandles)
             }
-        val selfType = className.toTypeDescriptor()
+        val selfType = classType
         synthesizeEquals(selfType, bootstrapArgs)
         synthesizeHashCode(selfType, bootstrapArgs)
         synthesizeToString(selfType, bootstrapArgs)

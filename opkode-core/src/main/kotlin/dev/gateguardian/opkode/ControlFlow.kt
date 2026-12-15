@@ -4,6 +4,7 @@
 package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.model.InternalName
+import dev.gateguardian.opkode.model.requireClassName
 import org.objectweb.asm.Label
 import org.objectweb.asm.Opcodes
 import kotlin.contracts.ExperimentalContracts
@@ -41,17 +42,61 @@ public enum class Condition(
     /**
      * Returns the logically negated [Condition] targeting the opposite branch.
      */
-    public fun negated(): Condition = entries[ordinal xor 1]
-
-    /**
-     * Operator alias for [negated].
-     */
-    public operator fun not(): Condition = negated()
+    @Suppress("CyclomaticComplexMethod")
+    public operator fun not(): Condition =
+        when (this) {
+            EqZero -> NeZero
+            NeZero -> EqZero
+            LtZero -> GeZero
+            GeZero -> LtZero
+            GtZero -> LeZero
+            LeZero -> GtZero
+            IsNull -> IsNonNull
+            IsNonNull -> IsNull
+            IntEq -> IntNe
+            IntNe -> IntEq
+            IntLt -> IntGe
+            IntGe -> IntLt
+            IntGt -> IntLe
+            IntLe -> IntGt
+            RefSame -> RefNotSame
+            RefNotSame -> RefSame
+        }
 
     public companion object {
         public val IsTrue: Condition = NeZero
         public val IsFalse: Condition = EqZero
     }
+}
+
+/**
+ * Relational comparison operators for `long`, `float`, and `double` jump helpers (`LCMP`,
+ * `FCMPG`/`FCMPL`, `DCMPG`/`DCMPL`), with Java NaN semantics defaults.
+ */
+public enum class Comparison(
+    public val branchOpcode: Int,
+    public val defaultNanGreater: Boolean,
+) {
+    Eq(Opcodes.IFEQ, defaultNanGreater = false),
+    Ne(Opcodes.IFNE, defaultNanGreater = false),
+    Lt(Opcodes.IFLT, defaultNanGreater = true),
+    Ge(Opcodes.IFGE, defaultNanGreater = false),
+    Gt(Opcodes.IFGT, defaultNanGreater = false),
+    Le(Opcodes.IFLE, defaultNanGreater = true),
+    ;
+
+    /**
+     * Returns the logically negated [Comparison] targeting the opposite branch.
+     */
+    public operator fun not(): Comparison =
+        when (this) {
+            Eq -> Ne
+            Ne -> Eq
+            Lt -> Ge
+            Ge -> Lt
+            Gt -> Le
+            Le -> Gt
+        }
 }
 
 /**
@@ -64,7 +109,7 @@ public inline fun <E : CodeEmitter> E.ifThen(
 ) {
     contract { callsInPlace(thenBlock, InvocationKind.EXACTLY_ONCE) }
     val endLabel = newLabel()
-    jumpIf(condition.negated(), endLabel)
+    jumpIf(!condition, endLabel)
     thenBlock()
     markMergeLabelInternal(endLabel)
 }
@@ -85,7 +130,7 @@ public inline fun <E : CodeEmitter> E.ifThenElse(
     }
     val elseLabel = newLabel()
     val endLabel = newLabel()
-    jumpIf(condition.negated(), elseLabel)
+    jumpIf(!condition, elseLabel)
     thenBlock()
     if (isReachable) {
         goto(endLabel)
@@ -96,18 +141,27 @@ public inline fun <E : CodeEmitter> E.ifThenElse(
 }
 
 /**
- * Scope for registering catch handlers on a [tryCatch] block.
+ * Scope for declaring the `try` body and catch handlers inside a structured [tryCatch] block.
  *
  * Handlers are entered with the caught exception reference on top of the operand stack.
  */
 @BytecodeDsl
-public open class TryCatchScope<E : CodeEmitter> internal constructor() {
+public class TryCatchScope<E : CodeEmitter> internal constructor() {
     internal class HandlerSpec<E : CodeEmitter>(
         val exceptionType: InternalName?,
         val handler: E.() -> Unit,
     )
 
+    internal var tryBlockAction: (E.() -> Unit)? = null
     internal val handlers = ArrayList<HandlerSpec<E>>()
+
+    /**
+     * Declares the guarded `try` body.
+     */
+    public fun tryBlock(block: E.() -> Unit) {
+        check(tryBlockAction == null) { "Duplicate tryBlock in tryCatch." }
+        tryBlockAction = block
+    }
 
     /**
      * Registers a catch handler for [exceptionType]; entered with the caught exception on top of stack.
@@ -116,7 +170,7 @@ public open class TryCatchScope<E : CodeEmitter> internal constructor() {
         exceptionType: InternalName,
         handler: E.() -> Unit,
     ) {
-        handlers += HandlerSpec(exceptionType, handler)
+        handlers += HandlerSpec(exceptionType.requireClassName("Catch exception type"), handler)
     }
 
     /**
@@ -134,79 +188,15 @@ public open class TryCatchScope<E : CodeEmitter> internal constructor() {
 }
 
 /**
- * Single-block DSL builder for `tryCatch { tryBlock { ... }; catch<Ex> { ... } }`.
- */
-@BytecodeDsl
-public class TryCatchBuilder<E : CodeEmitter> internal constructor() : TryCatchScope<E>() {
-    internal var tryBlockAction: (E.() -> Unit)? = null
-
-    /**
-     * Declares the guarded `try` body.
-     */
-    public fun tryBlock(block: E.() -> Unit) {
-        check(tryBlockAction == null) { "Duplicate tryBlock in tryCatch." }
-        tryBlockAction = block
-    }
-}
-
-/**
- * Emits a structured `try { ... } catch (...) { ... }` block using a single [TryCatchBuilder] scope.
+ * Emits a structured `try { ... } catch (...) { ... }` block using a single [TryCatchScope]
+ * (`tryCatch { tryBlock { ... }; catch<Ex> { ... } }`).
  */
 @OptIn(ExperimentalContracts::class)
-public fun <E : CodeEmitter> E.tryCatch(build: TryCatchBuilder<E>.() -> Unit) {
+public fun <E : CodeEmitter> E.tryCatch(build: TryCatchScope<E>.() -> Unit) {
     contract { callsInPlace(build, InvocationKind.EXACTLY_ONCE) }
-    val builder = TryCatchBuilder<E>().apply(build)
-    val body = checkNotNull(builder.tryBlockAction) { "tryCatch requires a tryBlock { ... }." }
-    emitTryCatch(body, builder.handlers)
-}
-
-/**
- * Emits a structured `try { ... } catch (...) { ... }` block with one or more catch handlers.
- *
- * Exception table entries are registered before visiting any referenced labels so ASM's
- * `CheckClassAdapter` structural checks always pass. Each handler is entered with the caught
- * exception reference on top of the operand stack.
- */
-@OptIn(ExperimentalContracts::class)
-public fun <E : CodeEmitter> E.tryCatch(
-    tryBlock: E.() -> Unit,
-    handlers: TryCatchScope<E>.() -> Unit,
-) {
-    contract {
-        callsInPlace(tryBlock, InvocationKind.AT_MOST_ONCE)
-        callsInPlace(handlers, InvocationKind.EXACTLY_ONCE)
-    }
-    val scope = TryCatchScope<E>().apply(handlers)
-    val handlerSpecs = scope.handlers
-    require(handlerSpecs.isNotEmpty()) { "tryCatch requires at least one catch or catchAll handler." }
-
-    val tryStart = newLabel()
-    val tryEnd = newLabel()
-    val endLabel = newLabel()
-    val handlerLabels = List(handlerSpecs.size) { newLabel() }
-
-    for (index in handlerSpecs.indices) {
-        val spec = handlerSpecs[index]
-        mv.visitTryCatchBlock(tryStart, tryEnd, handlerLabels[index], spec.exceptionType?.value)
-    }
-
-    markMergeLabelInternal(tryStart)
-    tryBlock()
-    markMergeLabelInternal(tryEnd)
-    if (isReachable) {
-        goto(endLabel)
-    }
-
-    for (index in handlerSpecs.indices) {
-        val spec = handlerSpecs[index]
-        markMergeLabelInternal(handlerLabels[index])
-        spec.handler(this)
-        if (index < handlerSpecs.lastIndex && isReachable) {
-            goto(endLabel)
-        }
-    }
-
-    markMergeLabelInternal(endLabel)
+    val scope = TryCatchScope<E>().apply(build)
+    val body = checkNotNull(scope.tryBlockAction) { "tryCatch requires a tryBlock { ... }." }
+    emitTryCatch(body, scope.handlers)
 }
 
 private fun <E : CodeEmitter> E.emitTryCatch(
@@ -258,6 +248,9 @@ public inline fun <E : CodeEmitter> E.tryCatch(
     contract {
         callsInPlace(tryBlock, InvocationKind.EXACTLY_ONCE)
         callsInPlace(catchBlock, InvocationKind.EXACTLY_ONCE)
+    }
+    require(exceptionType == null || !exceptionType.isArray) {
+        "Catch exception type cannot be an array type ('${exceptionType?.value}')."
     }
     val tryStart = newLabel()
     val tryEnd = newLabel()
@@ -359,7 +352,7 @@ public inline fun <E : CodeEmitter> E.whileLoop(
     val breakLabel = newLabel()
     markLabel(continueLabel)
     pushCondition()
-    jumpIf(condition.negated(), breakLabel)
+    jumpIf(!condition, breakLabel)
     body(LoopScope(continueLabel = continueLabel, breakLabel = breakLabel, emitter = this))
     if (isReachable) {
         goto(continueLabel)
@@ -515,10 +508,10 @@ private fun CodeEmitter.emitSwitchInstruction(
             Array(range.toInt()) { offset ->
                 keyToLabel[minKey + offset] ?: defaultTarget
             }
-        mv.visitTableSwitchInsn(minKey, maxKey, defaultTarget, *tableLabels)
+        tableSwitch(minKey, maxKey, defaultTarget, *tableLabels)
     } else {
         val lookupLabels = Array(sortedKeys.size) { index -> keyToLabel.getValue(sortedKeys[index]) }
-        mv.visitLookupSwitchInsn(defaultTarget, sortedKeys, lookupLabels)
+        lookupSwitch(defaultTarget, sortedKeys, lookupLabels)
     }
 }
 
@@ -540,5 +533,47 @@ private fun <E : CodeEmitter> E.emitSwitchBodies(
     if (defaultBlock != null) {
         markMergeLabelInternal(defaultTarget)
         defaultBlock(this)
+    }
+}
+
+/**
+ * Registers a catch handler for [exceptionType] inside [MethodBuilder], storing the caught
+ * exception into a scoped [Local] passed to [handler].
+ */
+public fun TryCatchScope<MethodBuilder>.catchLocal(
+    exceptionType: InternalName,
+    localName: String? = null,
+    handler: MethodBuilder.(Local) -> Unit,
+) {
+    catch(exceptionType) {
+        withLocal(exceptionType.toTypeDescriptor(), localName) { ex ->
+            store(ex)
+            handler(ex)
+        }
+    }
+}
+
+/**
+ * Registers a catch handler for reified [Throwable] subtype [T] inside [MethodBuilder], storing
+ * the caught exception into a scoped [Local] passed to [handler].
+ */
+public inline fun <reified T : Throwable> TryCatchScope<MethodBuilder>.catchLocal(
+    localName: String? = null,
+    noinline handler: MethodBuilder.(Local) -> Unit,
+): Unit = catchLocal(InternalName.of<T>(), localName, handler)
+
+/**
+ * Registers a catch-all handler inside [MethodBuilder], storing the caught `Throwable` into a
+ * scoped [Local] passed to [handler].
+ */
+public fun TryCatchScope<MethodBuilder>.catchAllLocal(
+    localName: String? = null,
+    handler: MethodBuilder.(Local) -> Unit,
+) {
+    catchAll {
+        withLocal(InternalName.Throwable.toTypeDescriptor(), localName) { ex ->
+            store(ex)
+            handler(ex)
+        }
     }
 }

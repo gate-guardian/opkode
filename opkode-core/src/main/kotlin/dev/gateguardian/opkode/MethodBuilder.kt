@@ -1,4 +1,3 @@
-@file:JvmName("MethodBuilders")
 @file:Suppress("TooManyFunctions")
 
 package dev.gateguardian.opkode
@@ -9,10 +8,10 @@ import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.ParameterAccess
 import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.model.requireClassName
 import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.TypePath
-import org.objectweb.asm.TypeReference
 import java.util.TreeSet
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
@@ -64,17 +63,6 @@ public class Local public constructor(
     ): Local = this
 }
 
-@PublishedApi
-internal class ScopedLocalHandle(
-    val local: Local,
-    val start: Label,
-    val end: Label,
-)
-
-/**
- * Structured method-body DSL scope built on top of `CodeEmitter` with automatic slot allocation,
- * scoped slot reuse, reachability tracking, and optional `LocalVariableTable` metadata emission.
- */
 @BytecodeDsl
 public class MethodBuilder internal constructor(
     rawMv: MethodVisitor,
@@ -82,8 +70,8 @@ public class MethodBuilder internal constructor(
     public val access: MethodAccess,
     public val name: String,
     public val descriptor: MethodDescriptor,
-) : ReachabilityAwareEmitter,
-    ParameterAnnotatableBuilder {
+) : CodeEmitter,
+    AnnotatableBuilder {
     private class LvtEntry(
         val name: String,
         val type: TypeDescriptor,
@@ -93,6 +81,16 @@ public class MethodBuilder internal constructor(
     )
 
     private val methodStartLabel = Label()
+
+    init {
+        owner.requireClassName("Method owner")
+    }
+
+    /**
+     * [TypeDescriptor] of the owning class declaring this method (`L<owner>;`).
+     */
+    public val ownerType: TypeDescriptor
+        get() = owner.toTypeDescriptor()
     private val methodEndLabel = Label()
     private val parameterTypes: List<TypeDescriptor> by lazy(LazyThreadSafetyMode.NONE) {
         descriptor.parameterTypes
@@ -128,7 +126,7 @@ public class MethodBuilder internal constructor(
     public val thisLocal: Local
         get() {
             check(!isStatic) { "Static method '$name${descriptor.value}' has no 'this' receiver." }
-            return Local(0, owner.toTypeDescriptor(), "this")
+            return Local(0, ownerType, "this")
         }
 
     /**
@@ -207,50 +205,33 @@ public class MethodBuilder internal constructor(
     public fun param(index: Int): PropertyDelegateProvider<Any?, Local> =
         PropertyDelegateProvider { _, property -> parameter(index, property.name) }
 
-    @PublishedApi
-    @JvmSynthetic
-    internal fun enterScopedLocal(
-        type: TypeDescriptor,
-        name: String?,
-    ): ScopedLocalHandle {
-        val size = type.slotSize
-        val slot = acquireScopedSlot(size)
-        val local = Local(slot, type, name)
-        val scopeStart = newLabel()
-        val scopeEnd = newLabel()
-        tracker.visitMergeLabel(scopeStart)
-        return ScopedLocalHandle(local, scopeStart, scopeEnd)
-    }
-
-    @PublishedApi
-    @JvmSynthetic
-    internal fun exitScopedLocal(handle: ScopedLocalHandle) {
-        val local = handle.local
-        tracker.visitMergeLabel(handle.end)
-        val localName = local.name
-        if (localName != null) {
-            scopedLvtEntries.add(LvtEntry(localName, local.type, handle.start, handle.end, local.slot))
-        }
-        releaseScopedSlot(local.slot, local.slotSize)
-    }
-
     /**
      * Allocates a block-scoped local variable [Local] of [type], executes [block] returning [R],
      * records an exact `[scopeStart, scopeEnd]` LVT entry when [name] is provided, and releases
      * the slot(s) for reuse.
      */
     @OptIn(ExperimentalContracts::class)
-    public inline fun <R> withLocal(
+    public fun <R> withLocal(
         type: TypeDescriptor,
         name: String? = null,
         block: MethodBuilder.(Local) -> R,
     ): R {
         contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-        val handle = enterScopedLocal(type, name)
+        val size = type.slotSize
+        val slot = acquireScopedSlot(size)
+        val local = Local(slot, type, name)
+        val scopeStart = newLabel()
+        val scopeEnd = newLabel()
+        tracker.visitMergeLabel(scopeStart)
         return try {
-            block(handle.local)
+            block(local)
         } finally {
-            exitScopedLocal(handle)
+            tracker.visitMergeLabel(scopeEnd)
+            val localName = local.name
+            if (localName != null) {
+                scopedLvtEntries.add(LvtEntry(localName, local.type, scopeStart, scopeEnd, local.slot))
+            }
+            releaseScopedSlot(local.slot, local.slotSize)
         }
     }
 
@@ -262,7 +243,7 @@ public class MethodBuilder internal constructor(
     @OptIn(ExperimentalContracts::class)
     public inline fun <reified T> withLocal(
         name: String? = null,
-        block: MethodBuilder.(Local) -> Unit,
+        noinline block: MethodBuilder.(Local) -> Unit,
     ) {
         contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
         withLocal(TypeDescriptor.of<T>(), name, block)
@@ -293,13 +274,13 @@ public class MethodBuilder internal constructor(
 
     override fun label(name: String): Label = namedLabels.getOrPut(name, ::Label)
 
-    override fun markMergeLabel(label: Label): Unit = tracker.visitMergeLabel(label)
+    internal fun markMergeLabel(label: Label): Unit = tracker.visitMergeLabel(label)
 
     /**
      * Emits an annotation onto this method before emitting any code instructions.
      */
     override fun annotation(
-        type: TypeDescriptor,
+        type: InternalName,
         visible: Boolean,
         block: AnnotationBuilder.() -> Unit,
     ) {
@@ -310,11 +291,11 @@ public class MethodBuilder internal constructor(
     /**
      * Emits an annotation onto parameter [parameterIndex] before emitting any code instructions.
      */
-    override fun parameterAnnotation(
+    public fun parameterAnnotation(
         parameterIndex: Int,
-        type: TypeDescriptor,
-        visible: Boolean,
-        block: AnnotationBuilder.() -> Unit,
+        type: InternalName,
+        visible: Boolean = true,
+        block: AnnotationBuilder.() -> Unit = {},
     ) {
         ensureBeforeCode("Parameter annotations")
         checkParameterIndex(parameterIndex)
@@ -322,87 +303,50 @@ public class MethodBuilder internal constructor(
     }
 
     /**
+     * Emits a reified parameter annotation of annotation class [A] onto [parameterIndex].
+     */
+    public inline fun <reified A : Annotation> parameterAnnotation(
+        parameterIndex: Int,
+        visible: Boolean = true,
+        noinline block: AnnotationBuilder.() -> Unit = {},
+    ): Unit = parameterAnnotation(parameterIndex, InternalName.of<A>(), visible, block)
+
+    /**
      * Emits a type annotation on this method's signature/return/receiver/parameter/throws before
      * emitting code (`visitTypeAnnotation`).
      */
-    override fun typeAnnotation(
+    public fun typeAnnotation(
         target: AnnotationTarget,
-        path: TypePath?,
-        type: TypeDescriptor,
-        visible: Boolean,
-        block: AnnotationBuilder.() -> Unit,
+        path: TypePath? = null,
+        type: InternalName,
+        visible: Boolean = true,
+        block: AnnotationBuilder.() -> Unit = {},
     ) {
         ensureBeforeCode("Method type annotations")
         mv.emitTypeAnnotation(target, path, type, visible, block)
     }
 
     /**
-     * Emits a type annotation on a local variable (`visitLocalVariableAnnotation`).
+     * Emits a reified type annotation of annotation class [A] on this method before emitting code.
      */
-    public fun localVariableTypeAnnotation(
-        typeRef: TypeReference,
-        typePath: TypePath? = null,
-        start: Array<Label>,
-        end: Array<Label>,
-        index: IntArray,
-        type: TypeDescriptor,
-        visible: Boolean = true,
-        block: AnnotationBuilder.() -> Unit = {},
-    ) {
-        require(type.isObject) { "Type annotation requires object type descriptor, got '${type.value}'." }
-        tracker.ensureCodeStarted()
-        mv
-            .visitLocalVariableAnnotation(
-                typeRef.value,
-                typePath,
-                start,
-                end,
-                index,
-                type.value,
-                visible,
-            )?.buildAnnotation(block)
-    }
-
-    /**
-     * Emits a type annotation on a local variable (`visitLocalVariableAnnotation`).
-     */
-    public fun localVariableTypeAnnotation(
-        typeRef: TypeReference,
-        typePath: TypePath? = null,
-        start: Array<Label>,
-        end: Array<Label>,
-        index: IntArray,
-        type: InternalName,
-        visible: Boolean = true,
-        block: AnnotationBuilder.() -> Unit = {},
-    ): Unit =
-        localVariableTypeAnnotation(
-            typeRef,
-            typePath,
-            start,
-            end,
-            index,
-            type.toTypeDescriptor(),
-            visible,
-            block,
-        )
-
-    /**
-     * Emits a type annotation of reified annotation [A] on a local variable.
-     */
-    public inline fun <reified A : Annotation> localVariableTypeAnnotation(
-        typeRef: TypeReference,
-        typePath: TypePath? = null,
-        start: Array<Label>,
-        end: Array<Label>,
-        index: IntArray,
+    public inline fun <reified A : Annotation> typeAnnotation(
+        target: AnnotationTarget,
+        path: TypePath? = null,
         visible: Boolean = true,
         noinline block: AnnotationBuilder.() -> Unit = {},
-    ): Unit = localVariableTypeAnnotation(typeRef, typePath, start, end, index, TypeDescriptor.of<A>(), visible, block)
+    ): Unit = typeAnnotation(target, path, InternalName.of<A>(), visible, block)
+
+    /**
+     * Emits a custom method-level `attribute_info` entry (JVMS §4.7) not modeled by the DSL.
+     */
+    public fun attribute(
+        name: String,
+        data: ByteArray,
+    ): Unit = mv.visitAttribute(rawAttribute(name, data))
 
     /**
      * Requests explicit `maxStack`/`maxLocals` written by [endCode] instead of the default `0, 0`,
-     * for use with `ClassWriteOptions.manualFrames()` (frames can be emitted via `mv.visitFrame`).
+     * for use with `ClassWriter(0)` (frames can be emitted via `sameFrame` / `frame`).
      */
     public fun maxs(
         maxStack: Int,
@@ -441,9 +385,9 @@ public class MethodBuilder internal constructor(
     /**
      * Records a `MethodParameters` entry (`visitParameter`) before emitting any code instructions.
      */
-    override fun parameterInfo(
+    public fun parameterInfo(
         name: String?,
-        access: ParameterAccess,
+        access: ParameterAccess = ParameterAccess.None,
     ) {
         ensureBeforeCode("Method parameter metadata")
         mv.visitParameter(name, access.raw)
@@ -515,92 +459,4 @@ public class MethodBuilder internal constructor(
         mv.visitMaxs(maxStack, maxLocals)
         mv.visitEnd()
     }
-}
-
-/**
- * Registers a catch handler for [exceptionType] inside [MethodBuilder], storing the caught
- * exception into a scoped [Local] passed to [handler].
- */
-public fun TryCatchScope<MethodBuilder>.catchLocal(
-    exceptionType: InternalName,
-    localName: String? = null,
-    handler: MethodBuilder.(Local) -> Unit,
-) {
-    catch(exceptionType) {
-        withLocal(exceptionType.toTypeDescriptor(), localName) { ex ->
-            store(ex)
-            handler(ex)
-        }
-    }
-}
-
-/**
- * Registers a catch handler for reified [Throwable] subtype [T] inside [MethodBuilder], storing
- * the caught exception into a scoped [Local] passed to [handler].
- */
-public inline fun <reified T : Throwable> TryCatchScope<MethodBuilder>.catchLocal(
-    localName: String? = null,
-    noinline handler: MethodBuilder.(Local) -> Unit,
-): Unit = catchLocal(InternalName.of<T>(), localName, handler)
-
-/**
- * Registers a catch-all handler inside [MethodBuilder], storing the caught `Throwable` into a
- * scoped [Local] passed to [handler].
- */
-public fun TryCatchScope<MethodBuilder>.catchAllLocal(
-    localName: String? = null,
-    handler: MethodBuilder.(Local) -> Unit,
-) {
-    catchAll {
-        withLocal(InternalName.Throwable.toTypeDescriptor(), localName) { ex ->
-            store(ex)
-            handler(ex)
-        }
-    }
-}
-
-/**
- * Convenience single-handler `try { ... } catch (...) { ex -> ... }` inside [MethodBuilder] that
- * binds the caught exception to a scoped [Local].
- */
-@OptIn(ExperimentalContracts::class)
-public inline fun MethodBuilder.tryCatchLocal(
-    exceptionType: InternalName?,
-    localName: String? = null,
-    tryBlock: MethodBuilder.() -> Unit,
-    catchBlock: MethodBuilder.(Local) -> Unit,
-) {
-    contract {
-        callsInPlace(tryBlock, InvocationKind.EXACTLY_ONCE)
-        callsInPlace(catchBlock, InvocationKind.EXACTLY_ONCE)
-    }
-    val exType = (exceptionType ?: InternalName.Throwable).toTypeDescriptor()
-    tryCatch(
-        exceptionType = exceptionType,
-        tryBlock = tryBlock,
-        catchBlock = {
-            withLocal(exType, localName) { ex ->
-                store(ex)
-                catchBlock(ex)
-            }
-        },
-    )
-}
-
-/**
- * Convenience single-handler `try { ... } catch (...) { ex -> ... }` for reified [Throwable]
- * subtype [T] inside [MethodBuilder].
- */
-@OptIn(ExperimentalContracts::class)
-@JvmName("tryCatchLocalTyped")
-public inline fun <reified T : Throwable> MethodBuilder.tryCatchLocal(
-    localName: String? = null,
-    tryBlock: MethodBuilder.() -> Unit,
-    catchBlock: MethodBuilder.(Local) -> Unit,
-) {
-    contract {
-        callsInPlace(tryBlock, InvocationKind.EXACTLY_ONCE)
-        callsInPlace(catchBlock, InvocationKind.EXACTLY_ONCE)
-    }
-    tryCatchLocal(InternalName.of<T>(), localName, tryBlock, catchBlock)
 }

@@ -7,6 +7,7 @@ private const val MINOR_SHIFT: Int = 16
 private const val PREVIEW_MINOR: Int = 0xFFFF
 private const val MIN_MAJOR_VERSION: Int = 45
 private const val JAVA_MAJOR_OFFSET: Int = 44
+private const val DEFAULT_RUNTIME_RELEASE: Int = 8
 
 /**
  * Typed wrapper around a JVM classfile `(minor, major)` version word (JVMS §4.1).
@@ -123,5 +124,27 @@ public value class ClassVersion(
             require(release >= 1) { "Java release must be >= 1, got $release." }
             return ClassVersion(release + JAVA_MAJOR_OFFSET)
         }
+
+        /**
+         * Returns the [ClassVersion] corresponding to the running JVM specification release
+         * (e.g., [Java8] on Java 8, [Java25] on Java 25).
+         */
+        public fun currentRuntime(): ClassVersion {
+            val rawVersion =
+                System.getProperty("java.specification.version")
+                    ?: System.getProperty("java.version")
+            return ofJava(parseJavaRelease(rawVersion))
+        }
     }
+}
+
+internal fun parseJavaRelease(versionString: String?): Int {
+    val trimmed = versionString?.trim()?.takeIf { it.isNotEmpty() } ?: return DEFAULT_RUNTIME_RELEASE
+    val start = if (trimmed.startsWith("1.")) 2 else 0
+    var end = start
+    while (end < trimmed.length && trimmed[end] in '0'..'9') {
+        end++
+    }
+    val parsed = if (end > start) trimmed.substring(start, end).toIntOrNull() else null
+    return if (parsed != null && parsed >= 1) parsed else DEFAULT_RUNTIME_RELEASE
 }

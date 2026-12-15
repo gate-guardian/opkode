@@ -3,9 +3,13 @@
 
 package dev.gateguardian.opkode.model
 
+import dev.gateguardian.opkode.BytecodeDsl
 import org.objectweb.asm.Type
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 /**
  * Typed wrapper around a JVM method descriptor (JVMS §4.3.3).
@@ -182,43 +186,6 @@ public value class MethodDescriptor(
         }
 
         /**
-         * Builds a zero-argument `void` (`V`) [MethodDescriptor].
-         */
-        public fun void(): MethodDescriptor = VoidNoArgs
-
-        /**
-         * Builds a 1-parameter `void` (`V`) [MethodDescriptor].
-         */
-        public fun void(p0: TypeDescriptor): MethodDescriptor = of(TypeDescriptor.Void, p0)
-
-        /**
-         * Builds a 2-parameter `void` (`V`) [MethodDescriptor].
-         */
-        public fun void(
-            p0: TypeDescriptor,
-            p1: TypeDescriptor,
-        ): MethodDescriptor = of(TypeDescriptor.Void, p0, p1)
-
-        /**
-         * Builds a 3-parameter `void` (`V`) [MethodDescriptor].
-         */
-        public fun void(
-            p0: TypeDescriptor,
-            p1: TypeDescriptor,
-            p2: TypeDescriptor,
-        ): MethodDescriptor = of(TypeDescriptor.Void, p0, p1, p2)
-
-        /**
-         * Builds a 4-parameter `void` (`V`) [MethodDescriptor].
-         */
-        public fun void(
-            p0: TypeDescriptor,
-            p1: TypeDescriptor,
-            p2: TypeDescriptor,
-            p3: TypeDescriptor,
-        ): MethodDescriptor = of(TypeDescriptor.Void, p0, p1, p2, p3)
-
-        /**
          * Builds a `void` (`V`) [MethodDescriptor] from [parameterTypes].
          */
         public fun void(parameterTypes: Iterable<TypeDescriptor>): MethodDescriptor =
@@ -238,36 +205,9 @@ public value class MethodDescriptor(
         /**
          * Builds a zero-argument [MethodDescriptor] returning reified type [R].
          *
-         * Note: `MethodDescriptor.of<Unit>()` returns `()Lkotlin/Unit;`; use [void] for `()V`.
+         * Note: `MethodDescriptor.of<Unit>()` returns `()Lkotlin/Unit;`; use [VoidNoArgs] for `()V`.
          */
         public inline fun <reified R> of(): MethodDescriptor = of(TypeDescriptor.of<R>())
-
-        /**
-         * Builds a 1-parameter `void` (`V`) [MethodDescriptor] from reified parameter type [P0].
-         */
-        @JvmName("void1")
-        public inline fun <reified P0> void(): MethodDescriptor = void(TypeDescriptor.of<P0>())
-
-        /**
-         * Builds a 2-parameter `void` (`V`) [MethodDescriptor] from reified parameter types.
-         */
-        @JvmName("void2")
-        public inline fun <reified P0, reified P1> void(): MethodDescriptor =
-            void(TypeDescriptor.of<P0>(), TypeDescriptor.of<P1>())
-
-        /**
-         * Builds a 3-parameter `void` (`V`) [MethodDescriptor] from reified parameter types.
-         */
-        @JvmName("void3")
-        public inline fun <reified P0, reified P1, reified P2> void(): MethodDescriptor =
-            void(TypeDescriptor.of<P0>(), TypeDescriptor.of<P1>(), TypeDescriptor.of<P2>())
-
-        /**
-         * Builds a 4-parameter `void` (`V`) [MethodDescriptor] from reified parameter types.
-         */
-        @JvmName("void4")
-        public inline fun <reified P0, reified P1, reified P2, reified P3> void(): MethodDescriptor =
-            void(TypeDescriptor.of<P0>(), TypeDescriptor.of<P1>(), TypeDescriptor.of<P2>(), TypeDescriptor.of<P3>())
 
         /**
          * Converts an ASM method [Type] (`Type.METHOD`) into a [MethodDescriptor].
@@ -285,6 +225,47 @@ public value class MethodDescriptor(
  * Converts this ASM method [Type] (`Type.METHOD`) into a [MethodDescriptor].
  */
 public fun Type.toMethodDescriptor(): MethodDescriptor = MethodDescriptor.of(this)
+
+/**
+ * DSL builder for constructing [MethodDescriptor] instances of arbitrary arity (defaulting to `void` return).
+ */
+@BytecodeDsl
+public class MethodDescriptorBuilder internal constructor() {
+    private val parameterTypes = ArrayList<TypeDescriptor>()
+    private var returnType: TypeDescriptor = TypeDescriptor.Void
+
+    public fun param(type: TypeDescriptor) {
+        require(!type.isVoid) { "Method parameter cannot have void ('V') type." }
+        parameterTypes.add(type)
+    }
+
+    public fun param(type: InternalName): Unit = param(type.toTypeDescriptor())
+
+    public inline fun <reified T> param(): Unit = param(TypeDescriptor.of<T>())
+
+    public fun returns(type: TypeDescriptor) {
+        returnType = type
+    }
+
+    public fun returns(type: InternalName): Unit = returns(type.toTypeDescriptor())
+
+    public inline fun <reified T> returns(): Unit = returns(TypeDescriptor.of<T>())
+
+    public fun returnsVoid() {
+        returnType = TypeDescriptor.Void
+    }
+
+    internal fun build(): MethodDescriptor = MethodDescriptor.of(returnType, parameterTypes)
+}
+
+/**
+ * Builds a [MethodDescriptor] via [MethodDescriptorBuilder], defaulting to a `void` (`V`) return type.
+ */
+@OptIn(ExperimentalContracts::class)
+public fun methodDescriptor(block: MethodDescriptorBuilder.() -> Unit): MethodDescriptor {
+    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+    return MethodDescriptorBuilder().apply(block).build()
+}
 
 private fun requireParam(param: TypeDescriptor): String {
     require(!param.isVoid) { "Method parameter cannot have void ('V') type." }

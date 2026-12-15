@@ -4,8 +4,8 @@ import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
-import dev.gateguardian.opkode.test.BytecodeVerifier
-import dev.gateguardian.opkode.test.InMemoryClassLoader
+import dev.gateguardian.opkode.util.BytecodeVerifier
+import dev.gateguardian.opkode.util.InMemoryClassLoader
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactly
@@ -101,7 +101,7 @@ class ControlFlowSpec :
                     }
                 }
 
-            val verified = BytecodeVerifier.verifyBytecode(bytes)
+            val verified = BytecodeVerifier.verify(bytes)
             collectMethodOpcodes(verified, "max").count { it == Opcodes.GOTO } shouldBe 0
 
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
@@ -138,8 +138,8 @@ class ControlFlowSpec :
                 emitClass(className) {
                     method("classify", MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.Int), staticPublic) {
                         val result = newLocal(TypeDescriptor.String)
-                        tryCatch(
-                            tryBlock = {
+                        tryCatch {
+                            tryBlock {
                                 loadParameter(0)
                                 intSwitch {
                                     case(1) {
@@ -151,7 +151,7 @@ class ControlFlowSpec :
                                         throwException()
                                     }
                                     case(3) {
-                                        construct(InternalName.UnsupportedOperationException)
+                                        construct(InternalName.of<UnsupportedOperationException>())
                                         throwException()
                                     }
                                     default {
@@ -159,49 +159,46 @@ class ControlFlowSpec :
                                         store(result)
                                     }
                                 }
-                            },
-                            handlers = {
-                                catch(iae) {
-                                    pop()
-                                    push("caught-iae")
-                                    store(result)
-                                }
-                                catchLocal(ise, "iseEx") { _ ->
-                                    push("caught-ise")
-                                    store(result)
-                                }
-                                catchAllLocal("anyEx") { ex ->
-                                    load(ex)
-                                    invokeVirtual(
-                                        InternalName.Object,
-                                        "getClass",
-                                        MethodDescriptor.of(TypeDescriptor.Class),
-                                    )
-                                    invokeVirtual(
-                                        InternalName.Class,
-                                        "getSimpleName",
-                                        MethodDescriptor.of(TypeDescriptor.String),
-                                    )
-                                    store(result)
-                                }
-                            },
-                        )
+                            }
+                            catch(iae) {
+                                pop()
+                                push("caught-iae")
+                                store(result)
+                            }
+                            catchLocal(ise, "iseEx") { _ ->
+                                push("caught-ise")
+                                store(result)
+                            }
+                            catchAllLocal("anyEx") { ex ->
+                                load(ex)
+                                invokeVirtual(
+                                    InternalName.Object,
+                                    "getClass",
+                                    MethodDescriptor.of(TypeDescriptor.Class),
+                                )
+                                invokeVirtual(
+                                    InternalName.Class,
+                                    "getSimpleName",
+                                    MethodDescriptor.of(TypeDescriptor.String),
+                                )
+                                store(result)
+                            }
+                        }
                         load(result)
                         returnValue(TypeDescriptor.String)
                     }
 
                     method("uncaughtPassesThrough", MethodDescriptor.of(TypeDescriptor.Int), staticPublic) {
-                        tryCatchLocal(
-                            exceptionType = iae,
-                            tryBlock = {
+                        tryCatch {
+                            tryBlock {
                                 construct(ise)
                                 throwException()
-                            },
-                            catchBlock = { _ ->
+                            }
+                            catchLocal(iae) { _ ->
                                 push(1)
                                 returnValue(TypeDescriptor.Int)
-                            },
-                        )
+                            }
+                        }
                         push(0)
                         returnValue(TypeDescriptor.Int)
                     }
@@ -210,7 +207,7 @@ class ControlFlowSpec :
                         tryCatch(
                             exceptionType = ise,
                             tryBlock = {
-                                construct(ise, MethodDescriptor.void(TypeDescriptor.String)) {
+                                construct(ise, MethodDescriptor.void(listOf(TypeDescriptor.String))) {
                                     push("stack-msg")
                                 }
                                 throwException()
@@ -230,7 +227,7 @@ class ControlFlowSpec :
                     }
                 }
 
-            val verified = BytecodeVerifier.verifyBytecode(bytes)
+            val verified = BytecodeVerifier.verify(bytes)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
 
             val classify = clazz.getMethod("classify", Int::class.javaPrimitiveType)
@@ -244,6 +241,28 @@ class ControlFlowSpec :
             (thrown.cause is IllegalStateException) shouldBe true
 
             clazz.getMethod("stackTopSingleCatch").invoke(null) shouldBe "stack-msg"
+
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("dev/gateguardian/opkode/dsl/test/BadCatchArray1")) {
+                    method("bad", MethodDescriptor.VoidNoArgs, staticPublic) {
+                        tryCatch {
+                            tryBlock { returnVoid() }
+                            catch(InternalName("[I")) { pop() }
+                        }
+                    }
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("dev/gateguardian/opkode/dsl/test/BadCatchArray2")) {
+                    method("bad", MethodDescriptor.VoidNoArgs, staticPublic) {
+                        tryCatch(
+                            exceptionType = InternalName("[Ljava/lang/Exception;"),
+                            tryBlock = { returnVoid() },
+                            catchBlock = { pop() },
+                        )
+                    }
+                }
+            }
         }
 
         test("loop, whileLoop, and doWhileLoop support break and continue") {
@@ -335,7 +354,7 @@ class ControlFlowSpec :
                     }
                 }
 
-            val verified = BytecodeVerifier.verifyBytecode(bytes)
+            val verified = BytecodeVerifier.verify(bytes)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
 
             clazz.getMethod("sumOddsUpTo", Int::class.javaPrimitiveType).invoke(null, 7) shouldBe 16
@@ -413,7 +432,7 @@ class ControlFlowSpec :
                     }
                 }
 
-            val verified = BytecodeVerifier.verifyBytecode(bytes)
+            val verified = BytecodeVerifier.verify(bytes)
             collectMethodOpcodes(verified, "denseSwitch")
                 .filter {
                     it == Opcodes.TABLESWITCH || it == Opcodes.LOOKUPSWITCH
@@ -493,7 +512,7 @@ class ControlFlowSpec :
                     }
                 }
 
-            val verified = BytecodeVerifier.verifyBytecode(bytes)
+            val verified = BytecodeVerifier.verify(bytes)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
             clazz.getMethod("accumulate", Int::class.javaPrimitiveType).invoke(null, 4) shouldBe 22
         }

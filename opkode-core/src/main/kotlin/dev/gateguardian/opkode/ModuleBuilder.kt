@@ -1,14 +1,12 @@
-@file:JvmName("ModuleBuilders")
 @file:Suppress("TooManyFunctions", "LongParameterList")
 
 package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.ModuleAccess
-import dev.gateguardian.opkode.model.ModuleExportAccess
-import dev.gateguardian.opkode.model.ModuleOpenAccess
+import dev.gateguardian.opkode.model.ModulePackageAccess
 import dev.gateguardian.opkode.model.ModuleRequireAccess
-import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.model.requireClassName
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ModuleVisitor
 
@@ -30,10 +28,18 @@ public class ModuleBuilder internal constructor(
     ): Unit = cv.visitSource(source, debug)
 
     override fun annotation(
-        type: TypeDescriptor,
+        type: InternalName,
         visible: Boolean,
         block: AnnotationBuilder.() -> Unit,
     ): Unit = cv.emitAnnotation(type, visible, block)
+
+    /**
+     * Emits a custom `module-info` `attribute_info` entry (JVMS §4.7) not modeled by the DSL.
+     */
+    public fun attribute(
+        name: String,
+        data: ByteArray,
+    ): Unit = cv.visitAttribute(rawAttribute(name, data))
 
     /**
      * Records the `ModuleMainClass` attribute (`visitMainClass`).
@@ -75,7 +81,7 @@ public class ModuleBuilder internal constructor(
      */
     public fun exports(
         packageName: String,
-        access: ModuleExportAccess = ModuleExportAccess.None,
+        access: ModulePackageAccess = ModulePackageAccess.None,
         vararg toModules: String,
     ) {
         val internal = normalizePackageName(packageName)
@@ -89,7 +95,7 @@ public class ModuleBuilder internal constructor(
      */
     public fun opens(
         packageName: String,
-        access: ModuleOpenAccess = ModuleOpenAccess.None,
+        access: ModulePackageAccess = ModulePackageAccess.None,
         vararg toModules: String,
     ) {
         val internal = normalizePackageName(packageName)
@@ -119,7 +125,10 @@ public class ModuleBuilder internal constructor(
     ) {
         require(!service.isArray) { "Module service interface cannot be an array type ('${service.value}')." }
         require(implementations.isNotEmpty()) { "provides('${service.value}') requires at least one implementation." }
-        val implNames = Array(implementations.size) { index -> implementations[index].value }
+        val implNames =
+            Array(implementations.size) { index ->
+                implementations[index].requireClassName("Module service implementation").value
+            }
         actions.add { mv -> mv.visitProvide(service.value, *implNames) }
     }
 

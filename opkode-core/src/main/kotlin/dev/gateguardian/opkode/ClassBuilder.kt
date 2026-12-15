@@ -1,4 +1,3 @@
-@file:JvmName("ClassBuilders")
 @file:Suppress("TooManyFunctions", "LongParameterList")
 
 package dev.gateguardian.opkode
@@ -12,6 +11,7 @@ import dev.gateguardian.opkode.model.JvmSignature
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.model.requireClassName
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.TypePath
 import kotlin.contracts.ExperimentalContracts
@@ -19,15 +19,25 @@ import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
 /**
- * Structured class-definition DSL scope emitting declarations to an ASM [ClassVisitor].
+ * Shared class-level declaration scope for [ClassBuilder], [EnumBuilder], and [RecordBuilder],
+ * providing annotations, type annotations, source metadata, enclosing class, nest, and inner-class
+ * declarations on an ASM [ClassVisitor].
  */
 @BytecodeDsl
-public class ClassBuilder internal constructor(
+public sealed class ClassDeclarationBuilder protected constructor(
     public val cv: ClassVisitor,
     public val className: InternalName,
-    public val classAccess: ClassAccess,
-    public val superName: InternalName?,
-) : TypeAnnotatableBuilder {
+) : AnnotatableBuilder {
+    init {
+        className.requireClassName("Class name")
+    }
+
+    /**
+     * [TypeDescriptor] of the class currently being declared (`L<className>;`).
+     */
+    public val classType: TypeDescriptor
+        get() = className.toTypeDescriptor()
+
     /**
      * Records source file and optional debug stratum metadata (`visitSource`).
      */
@@ -40,7 +50,7 @@ public class ClassBuilder internal constructor(
      * Emits a class-level annotation (`visitAnnotation`).
      */
     override fun annotation(
-        type: TypeDescriptor,
+        type: InternalName,
         visible: Boolean,
         block: AnnotationBuilder.() -> Unit,
     ): Unit = cv.emitAnnotation(type, visible, block)
@@ -48,13 +58,31 @@ public class ClassBuilder internal constructor(
     /**
      * Emits a class-level type annotation (`visitTypeAnnotation`).
      */
-    override fun typeAnnotation(
+    public fun typeAnnotation(
         target: AnnotationTarget,
-        path: TypePath?,
-        type: TypeDescriptor,
-        visible: Boolean,
-        block: AnnotationBuilder.() -> Unit,
+        path: TypePath? = null,
+        type: InternalName,
+        visible: Boolean = true,
+        block: AnnotationBuilder.() -> Unit = {},
     ): Unit = cv.emitTypeAnnotation(target, path, type, visible, block)
+
+    /**
+     * Emits a reified class-level type annotation of annotation class [A].
+     */
+    public inline fun <reified A : Annotation> typeAnnotation(
+        target: AnnotationTarget,
+        path: TypePath? = null,
+        visible: Boolean = true,
+        noinline block: AnnotationBuilder.() -> Unit = {},
+    ): Unit = typeAnnotation(target, path, InternalName.of<A>(), visible, block)
+
+    /**
+     * Emits a custom class-level `attribute_info` entry (JVMS §4.7) not modeled by the DSL.
+     */
+    public fun attribute(
+        name: String,
+        data: ByteArray,
+    ): Unit = cv.visitAttribute(rawAttribute(name, data))
 
     /**
      * Records the enclosing class/method of a local or anonymous class (`visitOuterClass`).
@@ -64,6 +92,7 @@ public class ClassBuilder internal constructor(
         name: String? = null,
         descriptor: MethodDescriptor? = null,
     ) {
+        owner.requireClassName("Outer class owner")
         require((name == null) == (descriptor == null)) {
             "outerClass enclosing method name and descriptor must either both be null or both be non-null."
         }
@@ -73,7 +102,7 @@ public class ClassBuilder internal constructor(
     /**
      * Declares a Java 11+ `NestHost` attribute on this class.
      */
-    public fun nestHost(host: InternalName): Unit = cv.visitNestHost(host.value)
+    public fun nestHost(host: InternalName): Unit = cv.visitNestHost(host.requireClassName("Nest host").value)
 
     /**
      * Declares a Java 11+ `NestHost` attribute using reified type [T].
@@ -83,7 +112,7 @@ public class ClassBuilder internal constructor(
     /**
      * Declares a Java 11+ `NestMembers` entry on this class.
      */
-    public fun nestMember(member: InternalName): Unit = cv.visitNestMember(member.value)
+    public fun nestMember(member: InternalName): Unit = cv.visitNestMember(member.requireClassName("Nest member").value)
 
     /**
      * Declares a Java 11+ `NestMembers` entry using reified type [T].
@@ -91,9 +120,41 @@ public class ClassBuilder internal constructor(
     public inline fun <reified T : Any> nestMember(): Unit = nestMember(InternalName.of<T>())
 
     /**
+     * Records an `InnerClasses` attribute entry (`visitInnerClass`).
+     */
+    public fun innerClass(
+        name: InternalName,
+        outerName: InternalName? = null,
+        innerName: String? = null,
+        access: InnerClassAccess = InnerClassAccess.Public,
+    ): Unit =
+        cv.visitInnerClass(
+            name.requireClassName("Inner class name").value,
+            outerName?.requireClassName("Inner class outer name")?.value,
+            innerName,
+            access.raw,
+        )
+}
+
+/**
+ * Structured class-definition DSL scope emitting declarations to an ASM [ClassVisitor].
+ */
+@BytecodeDsl
+public class ClassBuilder internal constructor(
+    cv: ClassVisitor,
+    className: InternalName,
+    public val classAccess: ClassAccess,
+    public val superName: InternalName?,
+) : ClassDeclarationBuilder(cv, className) {
+    init {
+        superName?.requireClassName("Superclass name")
+    }
+
+    /**
      * Declares a Java 17+ `PermittedSubclasses` entry for a `sealed` class or interface.
      */
-    public fun permittedSubclass(subclass: InternalName): Unit = cv.visitPermittedSubclass(subclass.value)
+    public fun permittedSubclass(subclass: InternalName): Unit =
+        cv.visitPermittedSubclass(subclass.requireClassName("Permitted subclass").value)
 
     /**
      * Declares a Java 17+ `PermittedSubclasses` entry using reified type [T].
@@ -128,37 +189,6 @@ public class ClassBuilder internal constructor(
     ): Unit = recordComponent(name, TypeDescriptor.of<T>(), signature, block)
 
     /**
-     * Records an `InnerClasses` attribute entry (`visitInnerClass`).
-     */
-    public fun innerClass(
-        name: InternalName,
-        outerName: InternalName? = null,
-        innerName: String? = null,
-        access: InnerClassAccess = InnerClassAccess.Public,
-    ): Unit = cv.visitInnerClass(name.value, outerName?.value, innerName, access.raw)
-
-    /**
-     * Declares a field with optional compile-time `ConstantValue` initializer [value].
-     */
-    public fun field(
-        name: String,
-        type: TypeDescriptor,
-        access: FieldAccess = FieldAccess.Private,
-        value: Any? = null,
-        signature: JvmSignature? = null,
-    ): Unit = field(name, type, access, value, signature) {}
-
-    /**
-     * Declares a field of reified type [T] with optional compile-time `ConstantValue` initializer [value].
-     */
-    public inline fun <reified T> field(
-        name: String,
-        access: FieldAccess = FieldAccess.Private,
-        value: Any? = null,
-        signature: JvmSignature? = null,
-    ): Unit = field(name, TypeDescriptor.of<T>(), access, value, signature)
-
-    /**
      * Declares a field with optional compile-time `ConstantValue` initializer [value] and annotations.
      */
     @OptIn(ExperimentalContracts::class)
@@ -168,14 +198,10 @@ public class ClassBuilder internal constructor(
         access: FieldAccess = FieldAccess.Private,
         value: Any? = null,
         signature: JvmSignature? = null,
-        block: FieldBuilder.() -> Unit,
+        block: FieldBuilder.() -> Unit = {},
     ) {
         contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
-        require(!type.isVoid) { "Field '$name' cannot have void ('V') type." }
-        val normalizedValue = normalizeFieldValue(name, type, access, value)
-        val fv = cv.visitField(access.raw, name, type.value, signature?.value, normalizedValue) ?: return
-        FieldBuilder(fv).block()
-        fv.visitEnd()
+        cv.buildField(name, type, access, value, signature, block)
     }
 
     /**
@@ -187,7 +213,7 @@ public class ClassBuilder internal constructor(
         access: FieldAccess = FieldAccess.Private,
         value: Any? = null,
         signature: JvmSignature? = null,
-        noinline block: FieldBuilder.() -> Unit,
+        noinline block: FieldBuilder.() -> Unit = {},
     ): Unit = field(name, TypeDescriptor.of<T>(), access, value, signature, block)
 
     /**
@@ -203,21 +229,8 @@ public class ClassBuilder internal constructor(
         body: MethodBuilder.() -> Unit,
     ) {
         contract { callsInPlace(body, InvocationKind.AT_MOST_ONCE) }
-        val builder = beginMethod(name, descriptor, access, exceptions, signature) ?: return
-        builder.body()
-        builder.endCode()
+        cv.buildMethod(className, name, descriptor, access, exceptions, signature, body)
     }
-
-    /**
-     * Declares an abstract method without a `Code` attribute.
-     */
-    public fun abstractMethod(
-        name: String,
-        descriptor: MethodDescriptor,
-        access: MethodAccess = MethodAccess.Public + MethodAccess.Abstract,
-        exceptions: List<InternalName> = emptyList(),
-        signature: JvmSignature? = null,
-    ): Unit = abstractMethod(name, descriptor, access, exceptions, signature) {}
 
     /**
      * Declares an abstract method without a `Code` attribute, configuring annotations or defaults.
@@ -229,28 +242,17 @@ public class ClassBuilder internal constructor(
         access: MethodAccess = MethodAccess.Public + MethodAccess.Abstract,
         exceptions: List<InternalName> = emptyList(),
         signature: JvmSignature? = null,
-        block: MethodHeaderBuilder.() -> Unit,
+        block: MethodHeaderBuilder.() -> Unit = {},
     ) {
         contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
         require(access.isAbstract) {
             "abstractMethod requires MethodAccess.Abstract (method '$name${descriptor.value}')."
         }
-        val exceptionArray = exceptions.toInternalNameArray()
+        val exceptionArray = exceptions.toInternalNameArray("Method exception")
         val mv = cv.visitMethod(access.raw, name, descriptor.value, signature?.value, exceptionArray) ?: return
         MethodHeaderBuilder(mv, descriptor).block()
         mv.visitEnd()
     }
-
-    /**
-     * Declares a `native` method without a `Code` attribute.
-     */
-    public fun nativeMethod(
-        name: String,
-        descriptor: MethodDescriptor,
-        access: MethodAccess = MethodAccess.Public + MethodAccess.Native,
-        exceptions: List<InternalName> = emptyList(),
-        signature: JvmSignature? = null,
-    ): Unit = nativeMethod(name, descriptor, access, exceptions, signature) {}
 
     /**
      * Declares a `native` method without a `Code` attribute, configuring annotations or parameters.
@@ -262,13 +264,13 @@ public class ClassBuilder internal constructor(
         access: MethodAccess = MethodAccess.Public + MethodAccess.Native,
         exceptions: List<InternalName> = emptyList(),
         signature: JvmSignature? = null,
-        block: MethodHeaderBuilder.() -> Unit,
+        block: MethodHeaderBuilder.() -> Unit = {},
     ) {
         contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
         require(access.isNative) {
             "nativeMethod requires MethodAccess.Native (method '$name${descriptor.value}')."
         }
-        val exceptionArray = exceptions.toInternalNameArray()
+        val exceptionArray = exceptions.toInternalNameArray("Method exception")
         val mv = cv.visitMethod(access.raw, name, descriptor.value, signature?.value, exceptionArray) ?: return
         MethodHeaderBuilder(mv, descriptor).block()
         mv.visitEnd()
@@ -309,84 +311,4 @@ public class ClassBuilder internal constructor(
         contract { callsInPlace(body, InvocationKind.AT_MOST_ONCE) }
         method("<clinit>", MethodDescriptor.VoidNoArgs, MethodAccess.Static, body = body)
     }
-
-    private fun beginMethod(
-        name: String,
-        descriptor: MethodDescriptor,
-        access: MethodAccess,
-        exceptions: List<InternalName>,
-        signature: JvmSignature?,
-    ): MethodBuilder? {
-        if (name == "<init>") {
-            require(descriptor.returnType.isVoid) {
-                "Constructor descriptor must return 'V', got '${descriptor.value}'."
-            }
-            require(!access.isStatic) {
-                "Constructor '<init>${descriptor.value}' cannot be static."
-            }
-        }
-        require(!access.isAbstract && !access.isNative) {
-            "Use abstractMethod/nativeMethod for bodyless methods ('$name${descriptor.value}')."
-        }
-        val exceptionArray = exceptions.toInternalNameArray()
-        val mv = cv.visitMethod(access.raw, name, descriptor.value, signature?.value, exceptionArray) ?: return null
-        return MethodBuilder(mv, className, access, name, descriptor)
-    }
-
-    private fun normalizeFieldValue(
-        name: String,
-        type: TypeDescriptor,
-        access: FieldAccess,
-        value: Any?,
-    ): Any? = normalizeFieldConstantValue(name, type, access, value)
 }
-
-/**
- * Normalizes and validates a `ConstantValue` field initializer against [type] and [access].
- */
-private fun normalizeFieldConstantValue(
-    name: String,
-    type: TypeDescriptor,
-    access: FieldAccess,
-    value: Any?,
-): Any? =
-    value?.let {
-        require(access.isStatic) {
-            "Only static fields may carry a ConstantValue initializer (field '$name')."
-        }
-        normalizeFieldConstant(name, type, it)
-    }
-
-internal fun List<InternalName>.toInternalNameArray(): Array<String>? =
-    if (isEmpty()) null else Array(size) { index -> this[index].value }
-
-private fun normalizeFieldConstant(
-    name: String,
-    type: TypeDescriptor,
-    value: Any,
-): Any =
-    when (type) {
-        TypeDescriptor.Boolean -> (value as? Boolean)?.let { if (it) 1 else 0 }
-
-        TypeDescriptor.Byte -> (value as? Byte)?.toInt()
-
-        TypeDescriptor.Short -> (value as? Short)?.toInt()
-
-        TypeDescriptor.Char -> (value as? Char)?.code
-
-        TypeDescriptor.Int -> value as? Int
-
-        TypeDescriptor.Long -> value as? Long
-
-        TypeDescriptor.Float -> value as? Float
-
-        TypeDescriptor.Double -> value as? Double
-
-        TypeDescriptor.String -> value as? String
-
-        else -> throw IllegalArgumentException(
-            "Field '$name' of type '${type.value}' cannot have a ConstantValue attribute (JVMS §4.7.2).",
-        )
-    } ?: throw IllegalArgumentException(
-        "ConstantValue of type '${value::class.java.name}' is incompatible with field '$name' of type '${type.value}'.",
-    )

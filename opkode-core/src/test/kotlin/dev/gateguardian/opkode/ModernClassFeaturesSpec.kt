@@ -1,5 +1,6 @@
 package dev.gateguardian.opkode
 
+import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
 import dev.gateguardian.opkode.model.AnnotationTarget
 import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.ClassVersion
@@ -8,12 +9,13 @@ import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.ModuleAccess
-import dev.gateguardian.opkode.model.ModuleExportAccess
-import dev.gateguardian.opkode.model.ModuleOpenAccess
+import dev.gateguardian.opkode.model.ModulePackageAccess
 import dev.gateguardian.opkode.model.ModuleRequireAccess
 import dev.gateguardian.opkode.model.TypeDescriptor
-import dev.gateguardian.opkode.test.BytecodeVerifier
-import dev.gateguardian.opkode.test.InMemoryClassLoader
+import dev.gateguardian.opkode.model.typePath
+import dev.gateguardian.opkode.util.BytecodeVerifier
+import dev.gateguardian.opkode.util.InMemoryClassLoader
+import dev.gateguardian.opkode.util.VerificationOptions
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeFalse
@@ -40,10 +42,10 @@ class ModernClassFeaturesSpec :
             val holderName = InternalName("dev/gateguardian/opkode/dsl/test/AnnotatedHolder")
 
             val annBytes =
-                BytecodeVerifier.verifyBytecode(
+                BytecodeVerifier.verify(
                     emitAnnotation(annName) {
                         annotation(retentionName) {
-                            enumValue("value", RetentionPolicy.RUNTIME)
+                            this["value"] = RetentionPolicy.RUNTIME
                         }
                         abstractMethod("tag", MethodDescriptor.of(TypeDescriptor.String)) {
                             defaultValue { value("default-tag") }
@@ -56,10 +58,18 @@ class ModernClassFeaturesSpec :
                                 }
                             }
                         }
+                        abstractMethod(
+                            "typeDefaults",
+                            MethodDescriptor.of(TypeDescriptor.Class.arrayOf()),
+                        ) {
+                            defaultValue {
+                                value(arrayOf(InternalName.String, InternalName("[I")))
+                            }
+                        }
                     },
                 )
 
-            // Empty or duplicate AnnotationValueBuilder emissions fail eagerly
+            // Empty or duplicate AnnotationDefaultBuilder emissions fail eagerly
             shouldThrow<IllegalStateException> {
                 emitAnnotation(InternalName("dev/gateguardian/opkode/dsl/test/EmptyDefault")) {
                     abstractMethod("x", MethodDescriptor.of(TypeDescriptor.Int)) {
@@ -81,7 +91,7 @@ class ModernClassFeaturesSpec :
             var seenOuterOwner: String? = null
             var seenMethodTypeAnn: String? = null
             val holderBytes =
-                BytecodeVerifier.verifyBytecode(
+                BytecodeVerifier.verify(
                     emitClass(holderName) {
                         outerClass(
                             InternalName("dev/gateguardian/opkode/dsl/test/OuterHost"),
@@ -89,14 +99,14 @@ class ModernClassFeaturesSpec :
                             MethodDescriptor.VoidNoArgs,
                         )
                         annotation(annName) {
-                            value("tag", "on-class")
-                            value("weights", intArrayOf(9, 10))
+                            this["tag"] = "on-class"
+                            this["weights"] = intArrayOf(9, 10)
                         }
                         typeAnnotation(AnnotationTarget.superType(), type = typeUseAnn, visible = false)
                         defaultConstructor()
                         field("value", TypeDescriptor.Int, FieldAccess.Public) {
                             annotation(annName) {
-                                value("tag", "on-field")
+                                this["tag"] = "on-field"
                             }
                             typeAnnotation(AnnotationTarget.field(), type = typeUseAnn)
                         }
@@ -105,7 +115,7 @@ class ModernClassFeaturesSpec :
                             descriptor = MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.String),
                         ) {
                             annotation(annName) {
-                                value("tag", "on-method")
+                                this["tag"] = "on-method"
                             }
                             typeAnnotation(
                                 AnnotationTarget.methodReturn(),
@@ -114,7 +124,7 @@ class ModernClassFeaturesSpec :
                             )
                             parameterInfo("input")
                             parameterAnnotation(0, annName) {
-                                value("tag", "on-param")
+                                this["tag"] = "on-param"
                             }
                             loadParameter(0)
                             returnValue(TypeDescriptor.String)
@@ -165,10 +175,15 @@ class ModernClassFeaturesSpec :
             val holderClass = loaded.getValue(holderName.binaryName)
             val tagMethod = annClass.getMethod("tag")
             val weightsMethod = annClass.getMethod("weights")
+            val typeDefaultsMethod = annClass.getMethod("typeDefaults")
 
             val classAnn = holderClass.getAnnotation(annClass).shouldNotBeNull()
             tagMethod.invoke(classAnn) shouldBe "on-class"
             (weightsMethod.invoke(classAnn) as IntArray).toList().shouldContainExactly(9, 10)
+            (typeDefaultsMethod.invoke(classAnn) as Array<*>).toList().shouldContainExactly(
+                String::class.java,
+                IntArray::class.java,
+            )
 
             val fieldAnn = holderClass.getDeclaredField("value").getAnnotation(annClass).shouldNotBeNull()
             tagMethod.invoke(fieldAnn) shouldBe "on-field"
@@ -194,7 +209,7 @@ class ModernClassFeaturesSpec :
         test("emitEnum synthesizes simple and parameterized enums with values(), valueOf(), and user clinit") {
             val simpleEnumName = InternalName("dev/gateguardian/opkode/dsl/test/Color")
             val simpleBytes =
-                BytecodeVerifier.verifyBytecode(
+                BytecodeVerifier.verify(
                     emitEnum(simpleEnumName) {
                         constant("RED")
                         constant("GREEN")
@@ -203,9 +218,10 @@ class ModernClassFeaturesSpec :
                 )
 
             val paramEnumName = InternalName("dev/gateguardian/opkode/dsl/test/HttpStatus")
-            val ctorDesc = MethodDescriptor.void(TypeDescriptor.String, TypeDescriptor.Int, TypeDescriptor.Int)
+            val ctorDesc =
+                MethodDescriptor.void(listOf(TypeDescriptor.String, TypeDescriptor.Int, TypeDescriptor.Int))
             val paramBytes =
-                BytecodeVerifier.verifyBytecode(
+                BytecodeVerifier.verify(
                     emitEnum(paramEnumName) {
                         field("code", TypeDescriptor.Int, FieldAccess.Private + FieldAccess.Final)
                         field("EXTRA", TypeDescriptor.Int, FieldAccess.Public + FieldAccess.Static + FieldAccess.Final)
@@ -261,7 +277,7 @@ class ModernClassFeaturesSpec :
             val implCls = InternalName("com/example/impl/DefaultPlugin")
 
             val moduleBytes =
-                BytecodeVerifier.verifyBytecode(
+                BytecodeVerifier.verify(
                     emitModule(
                         name = "com.example.app",
                         version = "1.0.0",
@@ -272,8 +288,8 @@ class ModernClassFeaturesSpec :
                         packageName("com.example.impl")
                         requires("java.base", ModuleRequireAccess.Mandated)
                         requires("java.logging", ModuleRequireAccess.Transitive)
-                        exports("com.example.app", ModuleExportAccess.None, "com.example.consumer")
-                        opens("com.example.internal", ModuleOpenAccess.None)
+                        exports("com.example.app", ModulePackageAccess.None, "com.example.consumer")
+                        opens("com.example.internal", ModulePackageAccess.None)
                         uses(serviceCls)
                         provides(serviceCls, implCls)
                     },
@@ -309,7 +325,7 @@ class ModernClassFeaturesSpec :
             val openModule =
                 ModuleDescriptor.read(
                     ByteBuffer.wrap(
-                        BytecodeVerifier.verifyBytecode(
+                        BytecodeVerifier.verify(
                             emitModule(name = "com.example.open", access = ModuleAccess.Open) {
                                 requires("java.base", ModuleRequireAccess.Mandated)
                             },
@@ -353,8 +369,10 @@ class ModernClassFeaturesSpec :
 
             val loader = InMemoryClassLoader()
             val classes = loader.loadAll(hostBytes, memberBytes)
-            BytecodeVerifier.verifyBytecode(hostBytes, loader = loader)
-            BytecodeVerifier.verifyBytecode(memberBytes, loader = loader)
+            val loaderOptions =
+                VerificationOptions(hierarchy = ClassHierarchyResolver.ofClassLoader(loader).cached().toHierarchy())
+            BytecodeVerifier.verify(hostBytes, loaderOptions)
+            BytecodeVerifier.verify(memberBytes, loaderOptions)
 
             val hostInstance = classes.getValue(hostName.binaryName).getDeclaredConstructor().newInstance()
             val memberClass = classes.getValue(memberName.binaryName)
@@ -407,9 +425,11 @@ class ModernClassFeaturesSpec :
 
             val loader = InMemoryClassLoader()
             val classes = loader.loadAll(shapeBytes, circleBytes, rectBytes)
-            BytecodeVerifier.verifyBytecode(shapeBytes, loader = loader)
-            BytecodeVerifier.verifyBytecode(circleBytes, loader = loader)
-            BytecodeVerifier.verifyBytecode(rectBytes, loader = loader)
+            val loaderOptions =
+                VerificationOptions(hierarchy = ClassHierarchyResolver.ofClassLoader(loader).cached().toHierarchy())
+            BytecodeVerifier.verify(shapeBytes, loaderOptions)
+            BytecodeVerifier.verify(circleBytes, loaderOptions)
+            BytecodeVerifier.verify(rectBytes, loaderOptions)
 
             val shapeClass = classes.getValue(shapeName.binaryName)
             shapeClass.isSealed.shouldBeTrue()
@@ -426,23 +446,23 @@ class ModernClassFeaturesSpec :
             val pointName = InternalName("dev/gateguardian/opkode/dsl/test/Point")
 
             val annBytes =
-                BytecodeVerifier.verifyBytecode(
+                BytecodeVerifier.verify(
                     emitAnnotation(annName) {
                         annotation(retentionName) {
-                            enumValue("value", RetentionPolicy.RUNTIME)
+                            this["value"] = RetentionPolicy.RUNTIME
                         }
                         abstractMethod("value", MethodDescriptor.of(TypeDescriptor.String))
                     },
                 )
             val pointBytes =
-                BytecodeVerifier.verifyBytecode(
+                BytecodeVerifier.verify(
                     emitRecord(pointName) {
                         annotation(annName) {
-                            value("value", "point-record")
+                            this["value"] = "point-record"
                         }
                         component("x", TypeDescriptor.Int) {
                             annotation(annName) {
-                                value("value", "coord-x")
+                                this["value"] = "coord-x"
                             }
                         }
                         component("y", TypeDescriptor.Int)
@@ -490,7 +510,7 @@ class ModernClassFeaturesSpec :
         test("emitRecord handles V_PREVIEW ClassVersion, rejects Java 8, and validates component names") {
             val previewVersion = ClassVersion.Java21.withPreview()
             val previewBytes =
-                BytecodeVerifier.verifyBytecode(
+                BytecodeVerifier.verify(
                     emitRecord(
                         InternalName("dev/gateguardian/opkode/dsl/test/PreviewPoint"),
                         version = previewVersion,
@@ -530,6 +550,7 @@ class ModernClassFeaturesSpec :
                 }
             }
         }
+
         test("AnnotationTarget factories and typePath builder encode the expected JVMS values") {
             AnnotationTarget.superType().typeReference.value shouldBe
                 TypeReference.newSuperTypeReference(-1).value
@@ -596,10 +617,10 @@ class ModernClassFeaturesSpec :
             val typeUseAnn = InternalName("dev/gateguardian/opkode/dsl/test/InsnMarked")
 
             val annBytes =
-                BytecodeVerifier.verifyBytecode(
+                BytecodeVerifier.verify(
                     emitAnnotation(arrAnn) {
                         annotation(InternalName("java/lang/annotation/Retention")) {
-                            enumValue("value", RetentionPolicy.RUNTIME)
+                            this["value"] = RetentionPolicy.RUNTIME
                         }
                         abstractMethod(
                             "classes",
@@ -625,15 +646,16 @@ class ModernClassFeaturesSpec :
                 )
 
             val holderBytes =
-                BytecodeVerifier.verifyBytecode(
+                BytecodeVerifier.verify(
                     emitClass(holder) {
                         annotation(arrAnn) {
-                            value("classes", arrayOf(TypeDescriptor.of(String::class.java)))
-                            value("policies", arrayOf(RetentionPolicy.RUNTIME, RetentionPolicy.CLASS))
-                            value("tags", arrayOf("x", "y"))
-                            array("weights", intArrayOf(7, 8))
+                            this["classes"] = arrayOf(TypeDescriptor.of(String::class.java))
+                            this["policies"] = arrayOf(RetentionPolicy.RUNTIME, RetentionPolicy.CLASS)
+                            this["tags"] = arrayOf("x", "y")
+                            this["weights"] = intArrayOf(7, 8)
                             array("moreTypes") {
-                                addAll(arrayOf(TypeDescriptor.of(String::class.java), TypeDescriptor.Int))
+                                add(TypeDescriptor.of(String::class.java))
+                                add(TypeDescriptor.Int)
                             }
                         }
                         defaultConstructor()
@@ -706,5 +728,16 @@ class ModernClassFeaturesSpec :
                 listOf(7, 8)
             (ann.javaClass.getMethod("moreTypes").invoke(ann) as Array<*>).toList() shouldContainExactly
                 listOf(String::class.java, Int::class.javaPrimitiveType)
+        }
+
+        test("buildModule emits valid JPMS module-info directly on ClassWriter") {
+            val bytes =
+                emitModule("dev.gateguardian.commons.mod", version = "2.0.0") {
+                    requires("java.base", ModuleRequireAccess.Mandated)
+                }
+            val verified = BytecodeVerifier.verify(bytes)
+            val desc = ModuleDescriptor.read(ByteBuffer.wrap(verified))
+            desc.name() shouldBe "dev.gateguardian.commons.mod"
+            desc.rawVersion().orElse(null) shouldBe "2.0.0"
         }
     })

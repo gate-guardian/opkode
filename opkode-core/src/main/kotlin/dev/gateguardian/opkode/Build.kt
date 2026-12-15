@@ -5,12 +5,18 @@ package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.ClassVersion
+import dev.gateguardian.opkode.model.FieldAccess
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.JvmSignature
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.ModuleAccess
+import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.model.requireClassName
+import org.objectweb.asm.Attribute
+import org.objectweb.asm.ByteVector
 import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import kotlin.contracts.ExperimentalContracts
@@ -31,13 +37,16 @@ public fun ClassVisitor.buildClass(
     block: ClassBuilder.() -> Unit,
 ) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+    name.requireClassName("Class name")
+    superName?.requireClassName("Superclass name")
+    val interfaceArray = interfaces.toInternalNameArray("Interface name")
     visit(
         version.raw,
         access.raw,
         name.value,
         signature?.value,
         superName?.value,
-        interfaces.toInternalNameArray(),
+        interfaceArray,
     )
     ClassBuilder(this, name, access, superName).block()
     visitEnd()
@@ -173,18 +182,23 @@ public fun ClassVisitor.buildModule(
 }
 
 /**
- * Populates a concrete method on this [MethodVisitor] (such as an ASM `MethodNode` or visitor
- * obtained from `ClassVisitor.visitMethod`) using [MethodBuilder] and closes it automatically.
+ * Populates an existing concrete [MethodVisitor] (such as an ASM `MethodNode` or a visitor returned
+ * by `ClassVisitor.visitMethod`) using [MethodBuilder] and closes it automatically.
+ *
+ * When appending a brand-new method to a [org.objectweb.asm.ClassVisitor], prefer
+ * `ClassVisitor.buildMethod`. When inserting instruction fragments into an ongoing [MethodVisitor],
+ * prefer `MethodVisitor.emit`.
  */
 @OptIn(ExperimentalContracts::class)
 public fun MethodVisitor.buildMethod(
     owner: InternalName,
-    access: MethodAccess,
     name: String,
     descriptor: MethodDescriptor,
+    access: MethodAccess = MethodAccess.Public,
     body: MethodBuilder.() -> Unit,
 ) {
     contract { callsInPlace(body, InvocationKind.EXACTLY_ONCE) }
+    owner.requireClassName("Method owner")
     val builder = MethodBuilder(this, owner, access, name, descriptor)
     builder.body()
     builder.endCode()
@@ -198,4 +212,151 @@ public fun FieldVisitor.buildField(block: FieldBuilder.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     FieldBuilder(this).block()
     visitEnd()
+}
+
+/**
+ * Declares and implements a complete concrete method on this [ClassVisitor] using [MethodBuilder],
+ * ideal for appending synthetic methods during streaming class transformations (e.g. inside
+ * `visitEnd()`).
+ */
+@OptIn(ExperimentalContracts::class)
+public fun ClassVisitor.buildMethod(
+    owner: InternalName,
+    name: String,
+    descriptor: MethodDescriptor,
+    access: MethodAccess = MethodAccess.Public,
+    exceptions: List<InternalName> = emptyList(),
+    signature: JvmSignature? = null,
+    body: MethodBuilder.() -> Unit,
+) {
+    contract { callsInPlace(body, InvocationKind.AT_MOST_ONCE) }
+    owner.requireClassName("Method owner")
+    requireConcreteMethod(name, descriptor, access)
+    val exceptionArray = exceptions.toInternalNameArray("Method exception")
+    val mv = visitMethod(access.raw, name, descriptor.value, signature?.value, exceptionArray) ?: return
+    mv.buildMethod(owner, name, descriptor, access, body)
+}
+
+/**
+ * Declares a field with optional compile-time `ConstantValue` initializer [value] and annotations
+ * directly on this [ClassVisitor].
+ */
+@OptIn(ExperimentalContracts::class)
+public fun ClassVisitor.buildField(
+    name: String,
+    type: TypeDescriptor,
+    access: FieldAccess = FieldAccess.Private,
+    value: Any? = null,
+    signature: JvmSignature? = null,
+    block: FieldBuilder.() -> Unit = {},
+) {
+    contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
+    require(!type.isVoid) { "Field '$name' cannot have void ('V') type." }
+    val normalizedValue = normalizeFieldConstantValue(name, type, access, value)
+    val fv = visitField(access.raw, name, type.value, signature?.value, normalizedValue) ?: return
+    fv.buildField(block)
+}
+
+/**
+ * Declares a field of reified type [T] with optional compile-time `ConstantValue` initializer
+ * [value] and annotations directly on this [ClassVisitor].
+ */
+public inline fun <reified T> ClassVisitor.buildField(
+    name: String,
+    access: FieldAccess = FieldAccess.Private,
+    value: Any? = null,
+    signature: JvmSignature? = null,
+    noinline block: FieldBuilder.() -> Unit = {},
+): Unit = buildField(name, TypeDescriptor.of<T>(), access, value, signature, block)
+
+internal fun rawAttribute(
+    name: String,
+    data: ByteArray,
+): Attribute {
+    require(name.isNotEmpty()) { "Attribute name must not be empty." }
+    return RawAttribute(name, data)
+}
+
+internal fun List<InternalName>.toInternalNameArray(context: String = "Class name"): Array<String>? =
+    if (isEmpty()) null else Array(size) { index -> this[index].requireClassName(context).value }
+
+private class RawAttribute(
+    type: String,
+    private val data: ByteArray,
+) : Attribute(type) {
+    override fun write(
+        classWriter: ClassWriter,
+        code: ByteArray?,
+        codeLength: Int,
+        maxStack: Int,
+        maxLocals: Int,
+    ): ByteVector = ByteVector(data.size).also { it.putByteArray(data, 0, data.size) }
+}
+
+private fun normalizeFieldConstantValue(
+    name: String,
+    type: TypeDescriptor,
+    access: FieldAccess,
+    value: Any?,
+): Any? =
+    value?.let {
+        require(access.isStatic) {
+            "Only static fields may carry a ConstantValue initializer (field '$name')."
+        }
+        normalizeFieldConstant(name, type, it)
+    }
+
+private fun requireConcreteMethod(
+    name: String,
+    descriptor: MethodDescriptor,
+    access: MethodAccess,
+) {
+    if (name == "<init>") {
+        require(descriptor.returnType.isVoid) {
+            "Constructor descriptor must return 'V', got '${descriptor.value}'."
+        }
+        require(!access.isStatic) {
+            "Constructor '<init>${descriptor.value}' cannot be static."
+        }
+    }
+    require(!access.isAbstract && !access.isNative) {
+        "Cannot emit a method body for abstract or native method '$name${descriptor.value}'."
+    }
+}
+
+private fun normalizeFieldConstant(
+    name: String,
+    type: TypeDescriptor,
+    value: Any,
+): Any =
+    when (type) {
+        TypeDescriptor.Boolean -> (value as? Boolean)?.let { if (it) 1 else 0 }
+
+        TypeDescriptor.Byte -> (value as? Byte)?.toInt()
+
+        TypeDescriptor.Short -> (value as? Short)?.toInt()
+
+        TypeDescriptor.Char -> (value as? Char)?.code
+
+        TypeDescriptor.Int -> value as? Int
+
+        TypeDescriptor.Long -> value as? Long
+
+        TypeDescriptor.Float -> value as? Float
+
+        TypeDescriptor.Double -> value as? Double
+
+        TypeDescriptor.String -> value as? String
+
+        else -> throw IllegalArgumentException(
+            "Field '$name' of type '${type.value}' cannot have a ConstantValue attribute (JVMS §4.7.2).",
+        )
+    } ?: throw IllegalArgumentException(
+        "ConstantValue of type '${value::class.java.name}' is incompatible with field '$name' of type '${type.value}'.",
+    )
+
+private fun requireRecordClassVersion(version: ClassVersion) {
+    require(version.major >= ClassVersion.Java16.major) {
+        "JVM records require classfile major version >= Java 16 (${ClassVersion.Java16.major}), got ${version.major}."
+    }
 }

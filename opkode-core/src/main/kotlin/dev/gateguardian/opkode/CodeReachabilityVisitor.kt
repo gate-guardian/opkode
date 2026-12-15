@@ -138,6 +138,12 @@ internal class CodeReachabilityVisitor(
         }
     }
 
+    /**
+     * Marks code as reachable unconditionally: backward jumps (loop backedges) visit their target
+     * label before the jump is emitted, so the label is not yet in [targetedLabels] at this point.
+     * The trade-off is that an untargeted label after `RETURN`/`ATHROW` also re-enables emission,
+     * producing harmless dead instructions.
+     */
     override fun visitLabel(label: Label) {
         ensureCodeStarted()
         super.visitLabel(label)

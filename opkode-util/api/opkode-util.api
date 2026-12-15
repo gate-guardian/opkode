@@ -1,0 +1,108 @@
+public final class dev/gateguardian/opkode/util/BytecodeVerificationException : java/lang/AssertionError {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/gateguardian/opkode/util/BytecodeVerifier {
+	public static final field INSTANCE Ldev/gateguardian/opkode/util/BytecodeVerifier;
+	public final fun diagnose (Lorg/objectweb/asm/tree/ClassNode;Ldev/gateguardian/opkode/util/VerificationOptions;)Ljava/util/List;
+	public final fun diagnose ([BLdev/gateguardian/opkode/util/VerificationOptions;)Ljava/util/List;
+	public static synthetic fun diagnose$default (Ldev/gateguardian/opkode/util/BytecodeVerifier;Lorg/objectweb/asm/tree/ClassNode;Ldev/gateguardian/opkode/util/VerificationOptions;ILjava/lang/Object;)Ljava/util/List;
+	public static synthetic fun diagnose$default (Ldev/gateguardian/opkode/util/BytecodeVerifier;[BLdev/gateguardian/opkode/util/VerificationOptions;ILjava/lang/Object;)Ljava/util/List;
+	public final fun verify (Lorg/objectweb/asm/tree/ClassNode;Ldev/gateguardian/opkode/util/VerificationOptions;)[B
+	public final fun verify ([BLdev/gateguardian/opkode/util/VerificationOptions;)[B
+	public static synthetic fun verify$default (Ldev/gateguardian/opkode/util/BytecodeVerifier;Lorg/objectweb/asm/tree/ClassNode;Ldev/gateguardian/opkode/util/VerificationOptions;ILjava/lang/Object;)[B
+	public static synthetic fun verify$default (Ldev/gateguardian/opkode/util/BytecodeVerifier;[BLdev/gateguardian/opkode/util/VerificationOptions;ILjava/lang/Object;)[B
+}
+
+public final class dev/gateguardian/opkode/util/BytecodeVerifiers {
+	public static final fun diagnose (Lorg/objectweb/asm/tree/ClassNode;Ldev/gateguardian/opkode/util/VerificationOptions;)Ljava/util/List;
+	public static final fun diagnose ([BLdev/gateguardian/opkode/util/VerificationOptions;)Ljava/util/List;
+	public static synthetic fun diagnose$default (Lorg/objectweb/asm/tree/ClassNode;Ldev/gateguardian/opkode/util/VerificationOptions;ILjava/lang/Object;)Ljava/util/List;
+	public static synthetic fun diagnose$default ([BLdev/gateguardian/opkode/util/VerificationOptions;ILjava/lang/Object;)Ljava/util/List;
+	public static final fun verify (Lorg/objectweb/asm/tree/ClassNode;Ldev/gateguardian/opkode/util/VerificationOptions;)[B
+	public static final fun verify ([BLdev/gateguardian/opkode/util/VerificationOptions;)[B
+	public static synthetic fun verify$default (Lorg/objectweb/asm/tree/ClassNode;Ldev/gateguardian/opkode/util/VerificationOptions;ILjava/lang/Object;)[B
+	public static synthetic fun verify$default ([BLdev/gateguardian/opkode/util/VerificationOptions;ILjava/lang/Object;)[B
+}
+
+public final class dev/gateguardian/opkode/util/ClassAttribute : java/lang/Enum {
+	public static final field NestMate Ldev/gateguardian/opkode/util/ClassAttribute;
+	public static final field PermittedSubclasses Ldev/gateguardian/opkode/util/ClassAttribute;
+	public static final field Record Ldev/gateguardian/opkode/util/ClassAttribute;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/gateguardian/opkode/util/ClassAttribute;
+	public static fun values ()[Ldev/gateguardian/opkode/util/ClassAttribute;
+}
+
+public final class dev/gateguardian/opkode/util/Disassemblers {
+	public static final fun disassemble (Lorg/objectweb/asm/tree/ClassNode;)Ljava/lang/String;
+	public static final fun disassemble ([BI)Ljava/lang/String;
+	public static synthetic fun disassemble$default ([BIILjava/lang/Object;)Ljava/lang/String;
+	public static final fun toAsmifierSource (Lorg/objectweb/asm/tree/ClassNode;)Ljava/lang/String;
+	public static final fun toAsmifierSource ([BI)Ljava/lang/String;
+	public static synthetic fun toAsmifierSource$default ([BIILjava/lang/Object;)Ljava/lang/String;
+}
+
+public final class dev/gateguardian/opkode/util/InMemoryClassLoader : java/lang/ClassLoader {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/ClassLoader;)V
+	public synthetic fun <init> (Ljava/lang/ClassLoader;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun define ([B)Ljava/lang/Class;
+	public final fun defineAndVerify ([B)Ljava/lang/Class;
+	public final fun get-nzZAetg (Ljava/lang/String;)Ljava/lang/Class;
+	public final fun load-nzZAetg (Ljava/lang/String;)Ljava/lang/Class;
+	public final fun loadAll (Ljava/lang/Iterable;)Ljava/util/Map;
+	public final fun loadAll ([[B)Ljava/util/Map;
+	public final fun register ([B)Ljava/lang/String;
+	public final fun register-jQjHgfU (Ljava/lang/String;[B)V
+	public final fun registerAll ([[B)Ljava/util/List;
+}
+
+public final class dev/gateguardian/opkode/util/VerificationDiagnostic {
+	public synthetic fun <init> (Ldev/gateguardian/opkode/util/VerificationPhase;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ldev/gateguardian/opkode/util/VerificationPhase;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCause ()Ljava/lang/Throwable;
+	public final fun getInstructionIndex ()Ljava/lang/Integer;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getMethodDescriptor-vJlgHfY ()Ljava/lang/String;
+	public final fun getMethodName ()Ljava/lang/String;
+	public final fun getOwner-iE1hAWI ()Ljava/lang/String;
+	public final fun getPhase ()Ldev/gateguardian/opkode/util/VerificationPhase;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/gateguardian/opkode/util/VerificationOptions {
+	public static final field Companion Ldev/gateguardian/opkode/util/VerificationOptions$Companion;
+	public fun <init> ()V
+	public synthetic fun <init> (ZLdev/gateguardian/opkode/hierarchy/ClassHierarchy;ZLdev/gateguardian/opkode/model/ClassVersion;Ldev/gateguardian/opkode/model/ClassVersion;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ZLdev/gateguardian/opkode/hierarchy/ClassHierarchy;ZLdev/gateguardian/opkode/model/ClassVersion;Ldev/gateguardian/opkode/model/ClassVersion;Ljava/util/Set;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-FwBiPm8 (ZLdev/gateguardian/opkode/hierarchy/ClassHierarchy;ZLdev/gateguardian/opkode/model/ClassVersion;Ldev/gateguardian/opkode/model/ClassVersion;Ljava/util/Set;)Ldev/gateguardian/opkode/util/VerificationOptions;
+	public static synthetic fun copy-FwBiPm8$default (Ldev/gateguardian/opkode/util/VerificationOptions;ZLdev/gateguardian/opkode/hierarchy/ClassHierarchy;ZLdev/gateguardian/opkode/model/ClassVersion;Ldev/gateguardian/opkode/model/ClassVersion;Ljava/util/Set;ILjava/lang/Object;)Ldev/gateguardian/opkode/util/VerificationOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAllowedLegacyAttributes ()Ljava/util/Set;
+	public final fun getCheckDataFlow ()Z
+	public final fun getComputeFrames ()Z
+	public final fun getHierarchy ()Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+	public final fun getMaxVersion-7N-h20U ()Ldev/gateguardian/opkode/model/ClassVersion;
+	public final fun getMinVersion-7N-h20U ()Ldev/gateguardian/opkode/model/ClassVersion;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/gateguardian/opkode/util/VerificationOptions$Companion {
+	public final fun getDefault ()Ldev/gateguardian/opkode/util/VerificationOptions;
+	public final fun getLegacy ()Ldev/gateguardian/opkode/util/VerificationOptions;
+}
+
+public final class dev/gateguardian/opkode/util/VerificationPhase : java/lang/Enum {
+	public static final field DataFlow Ldev/gateguardian/opkode/util/VerificationPhase;
+	public static final field Header Ldev/gateguardian/opkode/util/VerificationPhase;
+	public static final field Structure Ldev/gateguardian/opkode/util/VerificationPhase;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/gateguardian/opkode/util/VerificationPhase;
+	public static fun values ()[Ldev/gateguardian/opkode/util/VerificationPhase;
+}
+

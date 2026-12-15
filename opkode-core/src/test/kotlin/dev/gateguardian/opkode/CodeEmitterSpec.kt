@@ -9,8 +9,8 @@ import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.MethodRef
 import dev.gateguardian.opkode.model.TypeDescriptor
-import dev.gateguardian.opkode.test.BytecodeVerifier
-import dev.gateguardian.opkode.test.InMemoryClassLoader
+import dev.gateguardian.opkode.util.BytecodeVerifier
+import dev.gateguardian.opkode.util.InMemoryClassLoader
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -108,7 +108,7 @@ class CodeEmitterSpec :
                     }
                 }
 
-            val verified = BytecodeVerifier.verifyBytecode(bytes)
+            val verified = BytecodeVerifier.verify(bytes)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
 
             clazz.getMethod("intM1").invoke(null) shouldBe -1
@@ -228,7 +228,7 @@ class CodeEmitterSpec :
                     }
                 }
 
-            val verified = BytecodeVerifier.verifyBytecode(bytes)
+            val verified = BytecodeVerifier.verify(bytes)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
 
             clazz.getMethod("longToByte", Long::class.javaPrimitiveType).invoke(null, 255L) shouldBe 0.toByte()
@@ -267,6 +267,163 @@ class CodeEmitterSpec :
             }
             shouldThrow<IllegalArgumentException> {
                 Handles.putStatic(InternalName("[I"), "x", TypeDescriptor.Int)
+            }
+        }
+
+        test("unbox enforces exact wrapper CHECKCAST, unboxNumber converts Number, and returnConstant emits returns") {
+            val className = InternalName("dev/gateguardian/opkode/test/UnboxAndReturnConst")
+            val staticPublic = MethodAccess.Public + MethodAccess.Static
+
+            val bytes =
+                emitClass(className) {
+                    method(
+                        "exactUnboxInt",
+                        MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Object),
+                        staticPublic,
+                    ) {
+                        loadParameter(0)
+                        unbox(TypeDescriptor.Int)
+                        returnValue(TypeDescriptor.Int)
+                    }
+
+                    method(
+                        "exactUnboxChar",
+                        MethodDescriptor.of(TypeDescriptor.Char, TypeDescriptor.Object),
+                        staticPublic,
+                    ) {
+                        loadParameter(0)
+                        unbox(TypeDescriptor.Char)
+                        returnValue(TypeDescriptor.Char)
+                    }
+
+                    method(
+                        "looseNumberInt",
+                        MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Object),
+                        staticPublic,
+                    ) {
+                        loadParameter(0)
+                        unboxNumber(TypeDescriptor.Int)
+                        returnValue(TypeDescriptor.Int)
+                    }
+
+                    method("retNull", MethodDescriptor.of<String>(), staticPublic) { returnNull() }
+                    method(
+                        "retBool",
+                        MethodDescriptor.of(TypeDescriptor.Boolean),
+                        staticPublic,
+                    ) { returnConstant(true) }
+                    method(
+                        "retByte",
+                        MethodDescriptor.of(TypeDescriptor.Byte),
+                        staticPublic,
+                    ) { returnConstant(7.toByte()) }
+                    method(
+                        "retShort",
+                        MethodDescriptor.of(TypeDescriptor.Short),
+                        staticPublic,
+                    ) { returnConstant(300.toShort()) }
+                    method("retChar", MethodDescriptor.of(TypeDescriptor.Char), staticPublic) { returnConstant('Z') }
+                    method("retInt", MethodDescriptor.of(TypeDescriptor.Int), staticPublic) { returnConstant(42) }
+                    method("retLong", MethodDescriptor.of(TypeDescriptor.Long), staticPublic) { returnConstant(99L) }
+                    method("retFloat", MethodDescriptor.of(TypeDescriptor.Float), staticPublic) { returnConstant(1.5f) }
+                    method(
+                        "retDouble",
+                        MethodDescriptor.of(TypeDescriptor.Double),
+                        staticPublic,
+                    ) { returnConstant(2.5) }
+                    method(
+                        "retString",
+                        MethodDescriptor.of(TypeDescriptor.String),
+                        staticPublic,
+                    ) { returnConstant("ok") }
+
+                    method("rejectInvalidUnboxNumber", MethodDescriptor.VoidNoArgs, staticPublic) {
+                        shouldThrow<IllegalArgumentException> { unboxNumber(TypeDescriptor.Boolean) }
+                        shouldThrow<IllegalArgumentException> { unboxNumber(TypeDescriptor.Char) }
+                        shouldThrow<IllegalArgumentException> { unbox(TypeDescriptor.Void) }
+                        returnVoid()
+                    }
+                }
+
+            val cls = InMemoryClassLoader().defineAndVerify(BytecodeVerifier.verify(bytes))
+            val exactInt = cls.getMethod("exactUnboxInt", Any::class.java)
+            exactInt.invoke(null, 123) shouldBe 123
+            val ex = shouldThrow<java.lang.reflect.InvocationTargetException> { exactInt.invoke(null, 123L) }
+            (ex.cause is ClassCastException) shouldBe true
+
+            cls.getMethod("exactUnboxChar", Any::class.java).invoke(null, 'A') shouldBe 'A'
+            cls.getMethod("looseNumberInt", Any::class.java).invoke(null, 123L) shouldBe 123
+
+            cls.getMethod("retNull").invoke(null) shouldBe null
+            cls.getMethod("retBool").invoke(null) shouldBe true
+            cls.getMethod("retByte").invoke(null) shouldBe 7.toByte()
+            cls.getMethod("retShort").invoke(null) shouldBe 300.toShort()
+            cls.getMethod("retChar").invoke(null) shouldBe 'Z'
+            cls.getMethod("retInt").invoke(null) shouldBe 42
+            cls.getMethod("retLong").invoke(null) shouldBe 99L
+            cls.getMethod("retFloat").invoke(null) shouldBe 1.5f
+            cls.getMethod("retDouble").invoke(null) shouldBe 2.5
+            cls.getMethod("retString").invoke(null) shouldBe "ok"
+        }
+
+        test("returnRef, array invokeVirtual/Handles.invokeVirtual, and non-virtual array owner rejections") {
+            val className = InternalName("dev/gateguardian/opkode/test/ArrayInvokeAndReturnRef")
+            val staticPublic = MethodAccess.Public + MethodAccess.Static
+            val intArrName = InternalName("[I")
+            val intArrType = TypeDescriptor("[I")
+            val cloneDesc = MethodDescriptor.of(TypeDescriptor.Object)
+
+            val bytes =
+                emitClass(className) {
+                    method("cloneInts", MethodDescriptor.of(intArrType, intArrType), staticPublic) {
+                        loadParameter(0)
+                        invokeVirtual(intArrName, "clone", cloneDesc)
+                        checkCast(intArrName)
+                        returnRef()
+                    }
+                    method("rejectArrayOwners", MethodDescriptor.VoidNoArgs, staticPublic) {
+                        shouldThrow<IllegalArgumentException> {
+                            invokeVirtual(intArrName, "clone", cloneDesc, isInterface = true)
+                        }
+                        shouldThrow<IllegalArgumentException> {
+                            invokeSpecial(intArrName, "clone", cloneDesc)
+                        }
+                        shouldThrow<IllegalArgumentException> {
+                            invokeSpecial(MethodRef(intArrName, "clone", cloneDesc))
+                        }
+                        shouldThrow<IllegalArgumentException> {
+                            invokeStatic(intArrName, "of", MethodDescriptor.VoidNoArgs)
+                        }
+                        shouldThrow<IllegalArgumentException> {
+                            invokeStatic(MethodRef(intArrName, "of", MethodDescriptor.VoidNoArgs))
+                        }
+                        shouldThrow<IllegalArgumentException> {
+                            invokeInterface(intArrName, "run", MethodDescriptor.VoidNoArgs)
+                        }
+                        shouldThrow<IllegalArgumentException> {
+                            invokeInterface(
+                                MethodRef(intArrName, "run", MethodDescriptor.VoidNoArgs, isInterface = false),
+                            )
+                        }
+                        returnVoid()
+                    }
+                }
+
+            val cls = InMemoryClassLoader().defineAndVerify(BytecodeVerifier.verify(bytes))
+            val input = intArrayOf(1, 2, 3)
+            val cloned = cls.getMethod("cloneInts", IntArray::class.java).invoke(null, input) as IntArray
+            cloned.toList() shouldBe listOf(1, 2, 3)
+            (cloned !== input) shouldBe true
+
+            Handles.invokeVirtual(intArrName, "clone", cloneDesc).owner shouldBe "[I"
+            shouldThrow<IllegalArgumentException> {
+                Handles.invokeStatic(intArrName, "m", MethodDescriptor.VoidNoArgs)
+            }
+            shouldThrow<IllegalArgumentException> {
+                Handles.invokeSpecial(intArrName, "m", MethodDescriptor.VoidNoArgs)
+            }
+            shouldThrow<IllegalArgumentException> {
+                Handles.invokeInterface(intArrName, "m", MethodDescriptor.VoidNoArgs)
             }
         }
     })

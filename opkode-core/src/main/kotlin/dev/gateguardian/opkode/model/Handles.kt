@@ -33,7 +33,7 @@ public object Handles {
         name: String,
         descriptor: MethodDescriptor,
     ): Handle {
-        requireMethodHandle(owner, name)
+        requireMethodHandle(owner, name, allowArrayOwner = true)
         return Handle(Opcodes.H_INVOKEVIRTUAL, owner.value, name, descriptor.value, false)
     }
 
@@ -163,8 +163,11 @@ public object Handles {
 private fun requireMethodHandle(
     owner: InternalName,
     name: String,
+    allowArrayOwner: Boolean = false,
 ) {
-    require(!owner.isArray) { "Method handle owner for '$name' cannot be an array type ('${owner.value}')." }
+    if (!allowArrayOwner) {
+        owner.requireClassName("Method handle owner for '$name'")
+    }
     require(name != "<init>" && name != "<clinit>") {
         "Method handle cannot reference '$name'; use newInvokeSpecial for constructors."
     }

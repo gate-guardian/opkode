@@ -1,4 +1,4 @@
-description = "Zero-overhead Kotlin type models and streaming MethodVisitor primitives for ASM."
+description = "Zero-overhead Kotlin JVMS type models and streaming ASM bytecode DSL."
 
 plugins {
     id("opkode.library")
@@ -7,6 +7,6 @@ plugins {
 dependencies {
     api(libs.asm)
 
-    testImplementation(projects.opkodeTest)
+    testImplementation(projects.opkodeUtil)
     testImplementation(projects.opkodeTestFixtures)
 }

@@ -1,10 +1,10 @@
 package dev.gateguardian.opkode.tree
 
 import dev.gateguardian.opkode.model.ClassVersion
-import dev.gateguardian.opkode.test.BytecodeVerifier
-import dev.gateguardian.opkode.test.InMemoryClassLoader
 import dev.gateguardian.opkode.testfixtures.AccessFlagFixtures
 import dev.gateguardian.opkode.testfixtures.JsrFixtures
+import dev.gateguardian.opkode.util.BytecodeVerifier
+import dev.gateguardian.opkode.util.InMemoryClassLoader
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeFalse
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -34,10 +34,13 @@ class JsrAndPredicatesSpec :
 
             jsrNode.inlineJsrIfNeeded(upgradeMinimumVersionToJava6 = true).shouldBeFalse()
 
-            val verified = BytecodeVerifier.verifyClassNode(jsrNode, computeFrames = true)
+            val verified = BytecodeVerifier.verify(jsrNode)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
             clazz.getMethod("computeWithJsr", Int::class.javaPrimitiveType).invoke(null, 5) shouldBe 25
             clazz.getMethod("tryFinallyJsr", Boolean::class.javaPrimitiveType).invoke(null, false) shouldBe 43
+
+            val plainNode = AccessFlagFixtures.trivialClinitClass().toClassNode()
+            plainNode.inlineJsrIfNeeded().shouldBeFalse()
         }
 
         test("FieldNode.isCompileTimeConstant distinguishes ConstantValue fields from dynamic/volatile fields") {

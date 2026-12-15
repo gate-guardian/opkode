@@ -1,4 +1,5 @@
-description = "ASM Tree API analysis, instruction traversal, JSR inlining, and class hierarchy utilities."
+description =
+    "ASM Tree API analysis, instruction traversal, declarative pattern rewriting, and optional JSR inlining for Opkode."
 
 plugins {
     id("opkode.library")
@@ -6,9 +7,11 @@ plugins {
 
 dependencies {
     api(projects.opkodeCore)
+    api(projects.opkodeCommons)
     api(libs.asm.tree)
-    implementation(libs.asm.commons)
+    compileOnly(libs.asm.commons)
 
-    testImplementation(projects.opkodeTest)
+    testImplementation(libs.asm.commons)
+    testImplementation(projects.opkodeUtil)
     testImplementation(projects.opkodeTestFixtures)
 }

@@ -4,21 +4,16 @@
 package dev.gateguardian.opkode.tree
 
 import dev.gateguardian.opkode.ClassBuilder
-import dev.gateguardian.opkode.ClassWriteOptions
-import dev.gateguardian.opkode.EnumBuilder
 import dev.gateguardian.opkode.FieldBuilder
 import dev.gateguardian.opkode.MethodBuilder
-import dev.gateguardian.opkode.ModuleBuilder
-import dev.gateguardian.opkode.RecordBuilder
-import dev.gateguardian.opkode.buildAnnotation
 import dev.gateguardian.opkode.buildClass
-import dev.gateguardian.opkode.buildEnum
 import dev.gateguardian.opkode.buildField
-import dev.gateguardian.opkode.buildInterface
 import dev.gateguardian.opkode.buildMethod
-import dev.gateguardian.opkode.buildModule
-import dev.gateguardian.opkode.buildRecord
+import dev.gateguardian.opkode.classpath.ClassFileSource
+import dev.gateguardian.opkode.classpath.ClassPath
+import dev.gateguardian.opkode.hierarchy.ClassHierarchy
 import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
+import dev.gateguardian.opkode.hierarchy.ClassInfo
 import dev.gateguardian.opkode.hierarchy.HierarchyClassWriter
 import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.ClassVersion
@@ -27,9 +22,9 @@ import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.JvmSignature
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
-import dev.gateguardian.opkode.model.ModuleAccess
 import dev.gateguardian.opkode.model.TypeDescriptor
 import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.FieldNode
 import org.objectweb.asm.tree.MethodNode
@@ -49,40 +44,84 @@ public fun ClassReader.toClassNode(parsingOptions: Int = 0): ClassNode =
     ClassNode().also { node -> accept(node, parsingOptions) }
 
 /**
- * Serializes this [ClassNode] into JVM classfile bytes using [HierarchyClassWriter] configured by
- * [options], automatically registering this node's header for self-referential frame computation.
+ * Extracts lightweight [ClassInfo] metadata from this [ClassNode] without copying members.
  */
-public fun ClassNode.toByteArray(options: ClassWriteOptions = ClassWriteOptions.Default): ByteArray {
-    val selfHeader = toClassHeader()
-    val effectiveResolver =
-        ClassHierarchyResolver { target ->
-            if (target == selfHeader.name) selfHeader else options.resolver.resolve(target)
-        }
-    val writer =
-        HierarchyClassWriter(
-            flags = options.flags,
-            resolver = effectiveResolver,
-            lenient = options.lenientHierarchy,
-        )
-    accept(writer)
-    return writer.toByteArray()
+public fun ClassNode.toClassInfo(): ClassInfo =
+    ClassInfo(
+        name = internalName,
+        access = classAccess,
+        superName = superInternalName,
+        interfaces = interfaceNames,
+    )
+
+/**
+ * Reads and parses the classfile for [name] from this [ClassFileSource] into an ASM [ClassNode],
+ * returning `null` if absent.
+ */
+public fun ClassFileSource.readClassNode(
+    name: InternalName,
+    parsingOptions: Int = 0,
+): ClassNode? = readBytes(name)?.toClassNode(parsingOptions)
+
+/**
+ * Iterates all class entries exposed by this [ClassPath], parsing each into a [ClassNode].
+ */
+public fun ClassPath.forEachClassNode(
+    parsingOptions: Int = 0,
+    action: (ClassNode) -> Unit,
+) {
+    for (entry in entries()) {
+        readClassNode(entry, parsingOptions)?.let(action)
+    }
 }
 
 /**
  * Bridges this collection of [ClassNode]s into a lazy [ClassHierarchyResolver].
  */
-public fun Iterable<ClassNode>.toHierarchyResolver(): ClassHierarchyResolver {
+public fun Iterable<ClassNode>.toClassHierarchyResolver(): ClassHierarchyResolver {
     val map = associateBy { it.internalName }
-    return ClassHierarchyResolver { name -> map[name]?.toClassHeader() }
+    return if (map.isEmpty()) {
+        ClassHierarchyResolver.Empty
+    } else {
+        ClassHierarchyResolver { name -> map[name]?.toClassInfo() }
+    }
 }
 
 /**
  * Bridges this map of [ClassNode]s into a lazy [ClassHierarchyResolver].
  */
-public fun Map<InternalName, ClassNode>.toHierarchyResolver(): ClassHierarchyResolver {
+public fun Map<InternalName, ClassNode>.toClassHierarchyResolver(): ClassHierarchyResolver {
+    if (isEmpty()) {
+        return ClassHierarchyResolver.Empty
+    }
     val snapshot = toMap()
-    return ClassHierarchyResolver { name -> snapshot[name]?.toClassHeader() }
+    return ClassHierarchyResolver { name -> snapshot[name]?.toClassInfo() }
 }
+
+/**
+ * Bridges this collection of [ClassNode]s into a lazy [ClassHierarchy].
+ */
+public fun Iterable<ClassNode>.toClassHierarchy(): ClassHierarchy = toClassHierarchyResolver().toHierarchy()
+
+/**
+ * Bridges this map of [ClassNode]s into a lazy [ClassHierarchy].
+ */
+public fun Map<InternalName, ClassNode>.toClassHierarchy(): ClassHierarchy = toClassHierarchyResolver().toHierarchy()
+
+/**
+ * Serializes this [ClassNode] into JVM classfile bytes using the supplied [writer].
+ */
+public fun ClassNode.toByteArray(writer: ClassWriter): ByteArray {
+    accept(writer)
+    return writer.toByteArray()
+}
+
+/**
+ * Serializes this [ClassNode] into JVM classfile bytes using [HierarchyClassWriter] backed by
+ * [hierarchy] (computing stack-map frames non-reflectively).
+ */
+public fun ClassNode.toByteArray(hierarchy: ClassHierarchy = ClassHierarchy.Default): ByteArray =
+    toByteArray(HierarchyClassWriter(hierarchy, self = toClassInfo()))
 
 /**
  * Constructs a [ClassNode] using `ClassBuilder`.
@@ -104,93 +143,6 @@ public fun buildClassNode(
 }
 
 /**
- * Constructs an interface [ClassNode] using `ClassBuilder`.
- */
-@OptIn(ExperimentalContracts::class)
-public fun buildInterfaceNode(
-    name: InternalName,
-    access: ClassAccess = ClassAccess.Public + ClassAccess.Interface + ClassAccess.Abstract,
-    version: ClassVersion = ClassVersion.Java8,
-    interfaces: List<InternalName> = emptyList(),
-    signature: JvmSignature? = null,
-    block: ClassBuilder.() -> Unit,
-): ClassNode {
-    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    return ClassNode().apply {
-        buildInterface(name, access, version, interfaces, signature, block)
-    }
-}
-
-/**
- * Constructs an `@interface` annotation [ClassNode] using `ClassBuilder`.
- */
-@OptIn(ExperimentalContracts::class)
-public fun buildAnnotationClassNode(
-    name: InternalName,
-    access: ClassAccess = ClassAccess.Public + ClassAccess.Interface + ClassAccess.Abstract + ClassAccess.Annotation,
-    version: ClassVersion = ClassVersion.Java8,
-    block: ClassBuilder.() -> Unit,
-): ClassNode {
-    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    return ClassNode().apply {
-        buildAnnotation(name, access, version, block)
-    }
-}
-
-/**
- * Constructs a Java 16+ record [ClassNode] using `RecordBuilder`.
- */
-@OptIn(ExperimentalContracts::class)
-public fun buildRecordNode(
-    name: InternalName,
-    access: ClassAccess = ClassAccess.Public + ClassAccess.Final + ClassAccess.Super + ClassAccess.Record,
-    version: ClassVersion = ClassVersion.Java17,
-    interfaces: List<InternalName> = emptyList(),
-    signature: JvmSignature? = null,
-    block: RecordBuilder.() -> Unit,
-): ClassNode {
-    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    return ClassNode().apply {
-        buildRecord(name, access, version, interfaces, signature, block)
-    }
-}
-
-/**
- * Constructs a JVM enum [ClassNode] using `EnumBuilder`.
- */
-@OptIn(ExperimentalContracts::class)
-public fun buildEnumNode(
-    name: InternalName,
-    access: ClassAccess = ClassAccess.Public + ClassAccess.Final + ClassAccess.Super + ClassAccess.Enum,
-    version: ClassVersion = ClassVersion.Java8,
-    interfaces: List<InternalName> = emptyList(),
-    signature: JvmSignature? = null,
-    block: EnumBuilder.() -> Unit,
-): ClassNode {
-    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    return ClassNode().apply {
-        buildEnum(name, access, version, interfaces, signature, block)
-    }
-}
-
-/**
- * Constructs a Java 9+ JPMS `module-info` [ClassNode] using `ModuleBuilder`.
- */
-@OptIn(ExperimentalContracts::class)
-public fun buildModuleNode(
-    name: String,
-    access: ModuleAccess = ModuleAccess.None,
-    version: String? = null,
-    classVersion: ClassVersion = ClassVersion.Java9,
-    block: ModuleBuilder.() -> Unit,
-): ClassNode {
-    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    return ClassNode().apply {
-        buildModule(name, access, version, classVersion, block)
-    }
-}
-
-/**
  * Creates, populates via [FieldBuilder], attaches, and returns a new [FieldNode] on this [ClassNode].
  */
 @OptIn(ExperimentalContracts::class)
@@ -202,16 +154,12 @@ public fun ClassNode.addField(
     signature: JvmSignature? = null,
     block: FieldBuilder.() -> Unit = {},
 ): FieldNode {
-    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    require(!type.isVoid) { "Field '$name' cannot have void ('V') type." }
-    val normalizedValue = normalizeTreeFieldConstantValue(name, type, access, value)
-    val node = FieldNode(access.raw, name, type.value, signature?.value, normalizedValue)
-    node.buildField(block)
+    contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
     if (fields == null) {
         fields = ArrayList()
     }
-    fields.add(node)
-    return node
+    buildField(name, type, access, value, signature, block)
+    return fields.last()
 }
 
 /**
@@ -239,70 +187,10 @@ public fun ClassNode.addMethod(
     signature: JvmSignature? = null,
     body: MethodBuilder.() -> Unit,
 ): MethodNode {
-    contract { callsInPlace(body, InvocationKind.EXACTLY_ONCE) }
-    if (name == "<init>") {
-        require(descriptor.returnType.isVoid) {
-            "Constructor descriptor must return 'V', got '${descriptor.value}'."
-        }
-        require(!access.isStatic) {
-            "Constructor '<init>${descriptor.value}' cannot be static."
-        }
-    }
-    require(!access.isAbstract && !access.isNative) {
-        "addMethod creates concrete methods; cannot set Abstract or Native on '$name${descriptor.value}'."
-    }
-    val exceptionArray =
-        if (exceptions.isEmpty()) null else Array(exceptions.size) { index -> exceptions[index].value }
-    val node = MethodNode(access.raw, name, descriptor.value, signature?.value, exceptionArray)
-    node.buildMethod(internalName, access, name, descriptor, body)
+    contract { callsInPlace(body, InvocationKind.AT_MOST_ONCE) }
     if (methods == null) {
         methods = ArrayList()
     }
-    methods.add(node)
-    return node
+    buildMethod(internalName, name, descriptor, access, exceptions, signature, body)
+    return methods.last()
 }
-
-private fun normalizeTreeFieldConstantValue(
-    name: String,
-    type: TypeDescriptor,
-    access: FieldAccess,
-    value: Any?,
-): Any? =
-    value?.let {
-        require(access.isStatic) {
-            "Only static fields may carry a ConstantValue initializer (field '$name')."
-        }
-        normalizeTreeFieldConstant(name, type, it)
-    }
-
-private fun normalizeTreeFieldConstant(
-    name: String,
-    type: TypeDescriptor,
-    value: Any,
-): Any =
-    when (type) {
-        TypeDescriptor.Boolean -> (value as? Boolean)?.let { b -> if (b) 1 else 0 }
-
-        TypeDescriptor.Byte -> (value as? Byte)?.toInt()
-
-        TypeDescriptor.Short -> (value as? Short)?.toInt()
-
-        TypeDescriptor.Char -> (value as? Char)?.code
-
-        TypeDescriptor.Int -> value as? Int
-
-        TypeDescriptor.Long -> value as? Long
-
-        TypeDescriptor.Float -> value as? Float
-
-        TypeDescriptor.Double -> value as? Double
-
-        TypeDescriptor.String -> value as? String
-
-        else -> throw IllegalArgumentException(
-            "Field '$name' of type '${type.value}' cannot have a ConstantValue attribute (JVMS §4.7.2).",
-        )
-    } ?: throw IllegalArgumentException(
-        "ConstantValue of type '${value::class.java.name}' is incompatible " +
-            "with field '$name' of type '${type.value}'.",
-    )

@@ -10,12 +10,14 @@ version = providers.gradleProperty("VERSION_NAME").get()
 
 dependencies {
     dokka(projects.opkodeCore)
+    dokka(projects.opkodeCommons)
     dokka(projects.opkodeTree)
-    dokka(projects.opkodeTest)
+    dokka(projects.opkodeUtil)
 
     kover(projects.opkodeCore)
+    kover(projects.opkodeCommons)
     kover(projects.opkodeTree)
-    kover(projects.opkodeTest)
+    kover(projects.opkodeUtil)
 }
 
 dokka {
@@ -91,8 +93,9 @@ tasks.register("publishToPrivateRepository") {
     if (privateRepoUrl != null) {
         dependsOn(
             ":opkode-core:publishAllPublicationsToPrivateRepository",
+            ":opkode-commons:publishAllPublicationsToPrivateRepository",
             ":opkode-tree:publishAllPublicationsToPrivateRepository",
-            ":opkode-test:publishAllPublicationsToPrivateRepository",
+            ":opkode-util:publishAllPublicationsToPrivateRepository",
             ":opkode-bom:publishAllPublicationsToPrivateRepository",
         )
     } else {

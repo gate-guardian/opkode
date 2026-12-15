@@ -1,9 +1,18 @@
 package dev.gateguardian.opkode
 
+import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.JvmSignature
+import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.model.arrayOf
+import dev.gateguardian.opkode.model.classSignature
+import dev.gateguardian.opkode.model.classType
+import dev.gateguardian.opkode.model.fieldSignature
+import dev.gateguardian.opkode.model.methodSignature
+import dev.gateguardian.opkode.model.primitive
+import dev.gateguardian.opkode.model.typeVariable
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -67,6 +76,32 @@ class SignatureSpec :
             shouldThrow<IllegalArgumentException> { typeVariable("bad;name") }
         }
 
+        test("methodSignature supports full TypeDescriptor parameters/returns and rejects void parameters") {
+            val sig =
+                methodSignature {
+                    parameter(TypeDescriptor.Int)
+                    parameter(TypeDescriptor.String)
+                    parameter(TypeDescriptor("[I"))
+                    parameter(TypeDescriptor("[[Ljava/lang/String;"))
+                    returns(TypeDescriptor("[Ljava/lang/Object;"))
+                }
+            sig.value shouldBe "(ILjava/lang/String;[I[[Ljava/lang/String;)[Ljava/lang/Object;"
+
+            val voidSig =
+                methodSignature {
+                    parameter(TypeDescriptor.String)
+                    returns(TypeDescriptor.Void)
+                }
+            voidSig.value shouldBe "(Ljava/lang/String;)V"
+
+            shouldThrow<IllegalArgumentException> {
+                methodSignature { parameter(TypeDescriptor.Void) }
+            }
+            shouldThrow<IllegalArgumentException> {
+                methodSignature { parameter(primitive(TypeDescriptor.Void)) }
+            }
+        }
+
         test("emitClass writes JvmSignature attribute readable by ASM") {
             val name = InternalName("gen/GenericBox")
             val bytes =
@@ -119,9 +154,27 @@ class SignatureSpec :
         test("attribute escape hatch emits custom attribute readable by ASM") {
             val payload = byteArrayOf(0xDE.toByte(), 0xAD.toByte())
             val bytes =
-                emitClass(InternalName("gen/AttrHolder")) {
+                emitClass(InternalName("gen/AttrHolder"), access = ClassAccess.Public + ClassAccess.Abstract) {
                     attribute("X-Custom-Attribute", payload)
+                    field("f", TypeDescriptor.Int) {
+                        attribute("X-Field-Attribute", payload)
+                    }
+                    method("m", MethodDescriptor.VoidNoArgs) {
+                        attribute("X-Method-Attribute", payload)
+                        returnVoid()
+                    }
+                    abstractMethod("a", MethodDescriptor.VoidNoArgs, MethodAccess.Public + MethodAccess.Abstract) {
+                        attribute("X-Header-Attribute", payload)
+                    }
                 }
+            emitRecord(InternalName("gen/AttrRec")) {
+                component<Int>("x") {
+                    attribute("X-RecordComp-Attribute", payload)
+                }
+            }
+            emitModule("gen.attr.mod") {
+                attribute("X-Module-Attribute", payload)
+            }
             var seen: Attribute? = null
             ClassReader(bytes).accept(
                 object : ClassVisitor(Opcodes.ASM9) {
@@ -137,15 +190,15 @@ class SignatureSpec :
         test("frame DSL emits F_FULL/F_APPEND/F_SAME frame kinds readable by ASM") {
             val name = InternalName("gen/Framed")
             val bytes =
-                emitClass(name, options = ClassWriteOptions { manualFrames() }) {
+                emitClass(name, frameMode = TestFrameMode.Manual) {
                     method("<init>", MethodDescriptor.VoidNoArgs) {
                         parameterInfo("this")
                         maxs(1, 1)
                         loadThis()
                         invokeSpecial(InternalName.Object, "<init>", MethodDescriptor.VoidNoArgs)
                         frame(
-                            locals = arrayOf(FrameValue.ObjectType(name)),
-                            stack = arrayOf(FrameValue.Integer),
+                            locals = listOf(FrameValue.ObjectType(name)),
+                            stack = listOf(FrameValue.Integer),
                         )
                         returnVoid()
                     }

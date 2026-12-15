@@ -1,9 +1,8 @@
 package dev.gateguardian.opkode
 
-import dev.gateguardian.opkode.hierarchy.ClassHeader
 import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
+import dev.gateguardian.opkode.hierarchy.ClassInfo
 import dev.gateguardian.opkode.hierarchy.HierarchyClassWriter
-import dev.gateguardian.opkode.hierarchy.plus
 import dev.gateguardian.opkode.model.BootstrapMethods
 import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.ClassVersion
@@ -15,8 +14,8 @@ import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.SamMethod
 import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.model.constantDynamic
-import dev.gateguardian.opkode.test.BytecodeVerifier
-import dev.gateguardian.opkode.test.InMemoryClassLoader
+import dev.gateguardian.opkode.util.BytecodeVerifier
+import dev.gateguardian.opkode.util.InMemoryClassLoader
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
@@ -87,19 +86,18 @@ class DynamicAndAnnotationsSpec :
                         callSiteName.toTypeDescriptor().value,
                 )
 
-            val selfHeader =
-                ClassHeader(
+            val selfInfo =
+                ClassInfo(
                     name = className,
                     access = ClassAccess.Public + ClassAccess.Super,
                     superName = InternalName.Object,
                     interfaces = emptyList(),
                 )
-            val resolver =
-                ClassHierarchyResolver.fromHeaders(selfHeader) + ClassHierarchyResolver.ofClassLoader()
-            val cw = HierarchyClassWriter(ClassWriter.COMPUTE_FRAMES, resolver)
+            val hierarchy = (ClassHierarchyResolver.of(selfInfo) + ClassHierarchyResolver.Default).toHierarchy()
+            val cw = HierarchyClassWriter(hierarchy)
             cw.visit(
                 Opcodes.V11,
-                selfHeader.access.raw,
+                selfInfo.access.raw,
                 className.value,
                 null,
                 InternalName.Object.value,
@@ -252,7 +250,7 @@ class DynamicAndAnnotationsSpec :
 
             cw.visitEnd()
 
-            val bytes = BytecodeVerifier.verifyBytecode(cw.toByteArray())
+            val bytes = BytecodeVerifier.verify(cw.toByteArray())
             val clazz = InMemoryClassLoader().defineAndVerify(bytes)
             clazz.getMethod("readCondy").invoke(null) shouldBe "answer:condy"
             clazz.getMethod("callDynamic", String::class.java).invoke(null, "opkode") shouldBe "dyn:opkode"
@@ -323,7 +321,7 @@ class DynamicAndAnnotationsSpec :
                     }
                 }
 
-            val verified = BytecodeVerifier.verifyBytecode(bytes)
+            val verified = BytecodeVerifier.verify(bytes)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
 
             @Suppress("UNCHECKED_CAST")
@@ -340,6 +338,26 @@ class DynamicAndAnnotationsSpec :
                     .invoke(null, "ser") as Function<String, String>
             (serFn is Serializable).shouldBeTrue()
             serFn.apply("ok") shouldBe "ser:ok"
+
+            shouldThrow<IllegalArgumentException> {
+                val badSam =
+                    SamMethod(
+                        name = "apply",
+                        erasedDescriptor = MethodDescriptor.of(TypeDescriptor.Object, TypeDescriptor.Object),
+                        instantiatedDescriptor = MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.String),
+                    )
+                emitClass(InternalName("dev/gateguardian/opkode/test/BadLambdaMarker")) {
+                    method("bad", MethodDescriptor.VoidNoArgs, MethodAccess.Public + MethodAccess.Static) {
+                        invokeLambda(
+                            sam = badSam,
+                            factoryDescriptor = MethodDescriptor.of(fnType),
+                            implementation = Handles.invokeStatic(className, "join", implDesc),
+                            markerInterfaces = listOf(InternalName("[I")),
+                        )
+                        returnVoid()
+                    }
+                }
+            }
         }
 
         test("AnnotationBuilder emits visible/invisible scalars, enums, types, nested annotations, and arrays") {
@@ -352,28 +370,29 @@ class DynamicAndAnnotationsSpec :
                 "java/lang/Object",
                 null,
             )
-            cw.emitAnnotation(TypeDescriptor("Lexample/CoreMeta;")) {
-                value("enabled", true)
-                value("count", 7)
-                value("ints", intArrayOf(4, 5))
-                typeValue<String>("target")
-                enumValue("retention", RetentionPolicy.CLASS)
-                enumValue("retention2", EnumConstant.of(RetentionPolicy.RUNTIME))
-                annotation("nested", TypeDescriptor("Lexample/Nested;")) {
-                    value("value", "inner")
+            cw.emitAnnotation(InternalName("example/CoreMeta")) {
+                this["enabled"] = true
+                this["count"] = 7
+                this["ints"] = intArrayOf(4, 5)
+                this["target"] = TypeDescriptor.of<String>()
+                this["retention"] = RetentionPolicy.CLASS
+                this["retention2"] = EnumConstant.of(RetentionPolicy.RUNTIME)
+                annotation("nested", InternalName("example/Nested")) {
+                    this["value"] = "inner"
                 }
                 array("tags") {
                     add("alpha")
                     add("beta")
                 }
                 array("classes") {
-                    addType<Int>()
-                    addType(InternalName.String)
+                    add(TypeDescriptor.of<Int>())
+                    add(InternalName.String)
                 }
+                this["internalClasses"] = arrayOf(InternalName.String, InternalName("[I"))
             }
             val mv = cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "id", "(Ljava/lang/String;)V", null, null)
-            mv.emitParameterAnnotation(0, TypeDescriptor("Lexample/ParamTag;"), visible = false) {
-                value("value", "param0")
+            mv.emitParameterAnnotation(0, InternalName("example/ParamTag"), visible = false) {
+                this["value"] = "param0"
             }
             mv.visitCode()
             mv.visitInsn(Opcodes.RETURN)
@@ -394,6 +413,11 @@ class DynamicAndAnnotationsSpec :
                 listOf("Ljava/lang/annotation/RetentionPolicy;", "RUNTIME")
             map["tags"] shouldBe listOf("alpha", "beta")
             map["classes"] shouldBe listOf(Type.INT_TYPE, Type.getObjectType("java/lang/String"))
+            map["internalClasses"] shouldBe
+                listOf(
+                    Type.getObjectType("java/lang/String"),
+                    Type.getObjectType("[I"),
+                )
 
             val paramAnn =
                 cn.methods

@@ -12,6 +12,7 @@ import dev.gateguardian.opkode.model.MethodRef
 import dev.gateguardian.opkode.model.SamMethod
 import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.model.normalizeBootstrapArgs
+import dev.gateguardian.opkode.model.requireClassName
 import org.objectweb.asm.ConstantDynamic
 import org.objectweb.asm.Handle
 import org.objectweb.asm.Label
@@ -29,6 +30,11 @@ private const val ALT_FLAG_BRIDGES: Int = 4
 
 /**
  * Polymorphic streaming bytecode instruction emitter wrapping an ASM [MethodVisitor].
+ *
+ * Designed for emitting instruction fragments into an ongoing [MethodVisitor] (via
+ * `MethodVisitor.emit`) and as the instruction surface of `MethodBuilder` (which adds slot
+ * allocation and lifecycle management for complete methods via `ClassVisitor.buildMethod` or
+ * `MethodVisitor.buildMethod`).
  */
 @BytecodeDsl
 public interface CodeEmitter {
@@ -112,8 +118,6 @@ public interface CodeEmitter {
 
     public fun push(constantDynamic: ConstantDynamic): Unit = mv.visitLdcInsn(constantDynamic)
 
-    public fun pushConstant(value: Any?): Unit = emitPushConstant(mv, value)
-
     public fun pushDefault(type: TypeDescriptor): Unit = emitPushDefault(mv, type)
 
     public fun load(
@@ -133,7 +137,65 @@ public interface CodeEmitter {
 
     public fun returnVoid(): Unit = mv.visitInsn(Opcodes.RETURN)
 
+    /**
+     * Returns the top reference operand (`ARETURN`).
+     */
+    public fun returnRef(): Unit = mv.visitInsn(Opcodes.ARETURN)
+
     public fun returnValue(type: TypeDescriptor): Unit = mv.visitInsn(returnOpcodeFor(type))
+
+    /**
+     * Pushes `null` (`ACONST_NULL`) and returns it (`ARETURN`).
+     */
+    public fun returnNull() {
+        pushNull()
+        mv.visitInsn(Opcodes.ARETURN)
+    }
+
+    public fun returnConstant(value: Boolean) {
+        push(value)
+        mv.visitInsn(Opcodes.IRETURN)
+    }
+
+    public fun returnConstant(value: Byte) {
+        push(value)
+        mv.visitInsn(Opcodes.IRETURN)
+    }
+
+    public fun returnConstant(value: Short) {
+        push(value)
+        mv.visitInsn(Opcodes.IRETURN)
+    }
+
+    public fun returnConstant(value: Char) {
+        push(value)
+        mv.visitInsn(Opcodes.IRETURN)
+    }
+
+    public fun returnConstant(value: Int) {
+        push(value)
+        mv.visitInsn(Opcodes.IRETURN)
+    }
+
+    public fun returnConstant(value: Long) {
+        push(value)
+        mv.visitInsn(Opcodes.LRETURN)
+    }
+
+    public fun returnConstant(value: Float) {
+        push(value)
+        mv.visitInsn(Opcodes.FRETURN)
+    }
+
+    public fun returnConstant(value: Double) {
+        push(value)
+        mv.visitInsn(Opcodes.DRETURN)
+    }
+
+    public fun returnConstant(value: String) {
+        push(value)
+        mv.visitInsn(Opcodes.ARETURN)
+    }
 
     public fun returnDefault(type: TypeDescriptor) {
         pushDefault(type)
@@ -217,7 +279,17 @@ public interface CodeEmitter {
 
     public fun box(type: TypeDescriptor): Unit = emitBox(mv, type)
 
+    /**
+     * Unboxes the top reference operand into [targetPrimitive] using an exact wrapper `CHECKCAST`
+     * (matching JLS §5.1.8 / `javac`), throwing `ClassCastException` on mismatched wrapper types.
+     */
     public fun unbox(targetPrimitive: TypeDescriptor): Unit = emitUnbox(mv, targetPrimitive)
+
+    /**
+     * Unboxes a `java.lang.Number` (`CHECKCAST java/lang/Number` + `<type>Value()`) into numeric
+     * primitive [targetPrimitive] (`byte`, `short`, `int`, `long`, `float`, `double`).
+     */
+    public fun unboxNumber(targetPrimitive: TypeDescriptor): Unit = emitUnboxNumber(mv, targetPrimitive)
 
     public fun getField(
         owner: InternalName,
@@ -272,9 +344,17 @@ public interface CodeEmitter {
         name: String,
         descriptor: MethodDescriptor,
         isInterface: Boolean = false,
-    ): Unit = mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner.value, name, descriptor.value, isInterface)
+    ) {
+        require(!(owner.isArray && isInterface)) {
+            "Array method owner ('${owner.value}') cannot be invoked as an interface."
+        }
+        mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner.value, name, descriptor.value, isInterface)
+    }
 
-    public fun invokeVirtual(method: MethodRef): Unit =
+    public fun invokeVirtual(method: MethodRef) {
+        require(!(method.owner.isArray && method.isInterface)) {
+            "Array method owner ('${method.owner.value}') cannot be invoked as an interface."
+        }
         mv.visitMethodInsn(
             Opcodes.INVOKEVIRTUAL,
             method.owner.value,
@@ -282,15 +362,20 @@ public interface CodeEmitter {
             method.descriptor.value,
             method.isInterface,
         )
+    }
 
     public fun invokeSpecial(
         owner: InternalName,
         name: String,
         descriptor: MethodDescriptor,
         isInterface: Boolean = false,
-    ): Unit = mv.visitMethodInsn(Opcodes.INVOKESPECIAL, owner.value, name, descriptor.value, isInterface)
+    ) {
+        owner.requireClassName("INVOKESPECIAL owner")
+        mv.visitMethodInsn(Opcodes.INVOKESPECIAL, owner.value, name, descriptor.value, isInterface)
+    }
 
-    public fun invokeSpecial(method: MethodRef): Unit =
+    public fun invokeSpecial(method: MethodRef) {
+        method.owner.requireClassName("INVOKESPECIAL owner")
         mv.visitMethodInsn(
             Opcodes.INVOKESPECIAL,
             method.owner.value,
@@ -298,15 +383,20 @@ public interface CodeEmitter {
             method.descriptor.value,
             method.isInterface,
         )
+    }
 
     public fun invokeStatic(
         owner: InternalName,
         name: String,
         descriptor: MethodDescriptor,
         isInterface: Boolean = false,
-    ): Unit = mv.visitMethodInsn(Opcodes.INVOKESTATIC, owner.value, name, descriptor.value, isInterface)
+    ) {
+        owner.requireClassName("INVOKESTATIC owner")
+        mv.visitMethodInsn(Opcodes.INVOKESTATIC, owner.value, name, descriptor.value, isInterface)
+    }
 
-    public fun invokeStatic(method: MethodRef): Unit =
+    public fun invokeStatic(method: MethodRef) {
+        method.owner.requireClassName("INVOKESTATIC owner")
         mv.visitMethodInsn(
             Opcodes.INVOKESTATIC,
             method.owner.value,
@@ -314,15 +404,21 @@ public interface CodeEmitter {
             method.descriptor.value,
             method.isInterface,
         )
+    }
 
     public fun invokeInterface(
         owner: InternalName,
         name: String,
         descriptor: MethodDescriptor,
-    ): Unit = mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, owner.value, name, descriptor.value, true)
+    ) {
+        owner.requireClassName("INVOKEINTERFACE owner")
+        mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, owner.value, name, descriptor.value, true)
+    }
 
-    public fun invokeInterface(method: MethodRef): Unit =
+    public fun invokeInterface(method: MethodRef) {
+        method.owner.requireClassName("INVOKEINTERFACE owner")
         mv.visitMethodInsn(Opcodes.INVOKEINTERFACE, method.owner.value, method.name, method.descriptor.value, true)
+    }
 
     /**
      * Emits an `INVOKEDYNAMIC` instruction with [bootstrapArgs] list.
@@ -362,6 +458,9 @@ public interface CodeEmitter {
     ) {
         require(factoryDescriptor.returnType.isObject) {
             "Lambda factory descriptor must return the target functional interface, got '${factoryDescriptor.value}'."
+        }
+        for (marker in markerInterfaces) {
+            marker.requireClassName("Lambda marker interface")
         }
         if (flags == 0 && markerInterfaces.isEmpty() && bridges.isEmpty()) {
             mv.visitInvokeDynamicInsn(
@@ -476,8 +575,7 @@ public interface CodeEmitter {
     /**
      * Returns a named [Label] scoped to this emitter, creating it on first access.
      */
-    public fun label(name: String): Label =
-        throw UnsupportedOperationException("Named labels are not supported by ${this::class.java.name}.")
+    public fun label(name: String): Label
 
     /**
      * Visits [label] at the current bytecode position.
@@ -496,6 +594,105 @@ public interface CodeEmitter {
         condition: Condition,
         target: Label,
     ): Unit = mv.visitJumpInsn(condition.opcode, target)
+
+    /**
+     * Compares two `long` operands (`LCMP`) and jumps to [target] when [comparison] holds.
+     */
+    public fun jumpIfLong(
+        comparison: Comparison,
+        target: Label,
+    ) {
+        compareLong()
+        mv.visitJumpInsn(comparison.branchOpcode, target)
+    }
+
+    /**
+     * Compares two `float` operands (`FCMPG`/`FCMPL`) and jumps to [target] when [comparison]
+     * holds. By default [nanGreater] matches Java semantics where `NaN` evaluates `false` for
+     * `<`, `<=`, `>`, `>=`, `==` and `true` for `!=`.
+     */
+    public fun jumpIfFloat(
+        comparison: Comparison,
+        target: Label,
+        nanGreater: Boolean = comparison.defaultNanGreater,
+    ) {
+        compareFloat(nanGreater)
+        mv.visitJumpInsn(comparison.branchOpcode, target)
+    }
+
+    /**
+     * Compares two `double` operands (`DCMPG`/`DCMPL`) and jumps to [target] when [comparison]
+     * holds. By default [nanGreater] matches Java semantics where `NaN` evaluates `false` for
+     * `<`, `<=`, `>`, `>=`, `==` and `true` for `!=`.
+     */
+    public fun jumpIfDouble(
+        comparison: Comparison,
+        target: Label,
+        nanGreater: Boolean = comparison.defaultNanGreater,
+    ) {
+        compareDouble(nanGreater)
+        mv.visitJumpInsn(comparison.branchOpcode, target)
+    }
+
+    /**
+     * Emits a low-level `TABLESWITCH` instruction supporting arbitrary labels and fallthrough.
+     */
+    public fun tableSwitch(
+        min: Int,
+        max: Int,
+        defaultLabel: Label,
+        vararg labels: Label,
+    ) {
+        require(min <= max) { "TABLESWITCH requires min <= max, got min=$min, max=$max." }
+        val expectedSize = max.toLong() - min.toLong() + 1L
+        require(labels.size.toLong() == expectedSize) {
+            "TABLESWITCH for $min..$max requires $expectedSize labels, got ${labels.size}."
+        }
+        mv.visitTableSwitchInsn(min, max, defaultLabel, *labels)
+    }
+
+    /**
+     * Emits a low-level `TABLESWITCH` instruction supporting arbitrary labels and fallthrough.
+     */
+    public fun tableSwitch(
+        min: Int,
+        max: Int,
+        defaultLabel: Label,
+        labels: List<Label>,
+    ): Unit = tableSwitch(min, max, defaultLabel, *labels.toTypedArray())
+
+    /**
+     * Emits a low-level `LOOKUPSWITCH` instruction with strictly ascending [keys] and matching
+     * [labels], supporting arbitrary jump targets and fallthrough.
+     */
+    public fun lookupSwitch(
+        defaultLabel: Label,
+        keys: IntArray,
+        labels: Array<Label>,
+    ) {
+        require(keys.size == labels.size) {
+            "LOOKUPSWITCH requires keys.size == labels.size (${keys.size} vs ${labels.size})."
+        }
+        for (index in 1 until keys.size) {
+            require(keys[index - 1] < keys[index]) {
+                "LOOKUPSWITCH keys must be strictly ascending, found ${keys[index - 1]} before ${keys[index]}."
+            }
+        }
+        mv.visitLookupSwitchInsn(defaultLabel, keys, labels)
+    }
+
+    /**
+     * Emits a low-level `LOOKUPSWITCH` instruction sorted by key from [entries].
+     */
+    public fun lookupSwitch(
+        defaultLabel: Label,
+        entries: Map<Int, Label>,
+    ) {
+        val sorted = entries.entries.sortedBy { it.key }
+        val keys = IntArray(sorted.size) { index -> sorted[index].key }
+        val labels = Array(sorted.size) { index -> sorted[index].value }
+        mv.visitLookupSwitchInsn(defaultLabel, keys, labels)
+    }
 
     /**
      * Creates and marks a fresh label at the current position and records [line] in `LineNumberTable`.
@@ -522,33 +719,10 @@ public interface CodeEmitter {
     public fun insnAnnotation(
         target: AnnotationTarget,
         path: TypePath? = null,
-        type: TypeDescriptor,
-        visible: Boolean = true,
-        block: AnnotationBuilder.() -> Unit = {},
-    ): Unit = mv.emitInsnAnnotation(target, path, type, visible, block)
-
-    /**
-     * Emits an instruction-level type annotation on the most recently emitted instruction
-     * (`visitInsnAnnotation`).
-     */
-    public fun insnAnnotation(
-        target: AnnotationTarget,
-        path: TypePath? = null,
         type: InternalName,
         visible: Boolean = true,
         block: AnnotationBuilder.() -> Unit = {},
     ): Unit = mv.emitInsnAnnotation(target, path, type, visible, block)
-
-    /**
-     * Emits a type annotation on a catch block's exception parameter (`visitTryCatchAnnotation`).
-     */
-    public fun tryCatchAnnotation(
-        target: AnnotationTarget,
-        path: TypePath? = null,
-        type: TypeDescriptor,
-        visible: Boolean = true,
-        block: AnnotationBuilder.() -> Unit = {},
-    ): Unit = mv.emitTryCatchAnnotation(target, path, type, visible, block)
 
     /**
      * Emits a type annotation on a catch block's exception parameter (`visitTryCatchAnnotation`).
@@ -571,38 +745,19 @@ public interface CodeEmitter {
         start: Array<out Label>,
         end: Array<out Label>,
         index: IntArray,
-        type: TypeDescriptor,
-        visible: Boolean = true,
-        block: AnnotationBuilder.() -> Unit = {},
-    ): Unit = mv.emitLocalVariableAnnotation(target, path, start, end, index, type, visible, block)
-
-    /**
-     * Emits a type annotation on local variables occupying [index] slots over the parallel
-     * [start]/[end] label ranges (`visitLocalVariableAnnotation`).
-     */
-    public fun localVariableAnnotation(
-        target: AnnotationTarget,
-        path: TypePath? = null,
-        start: Array<out Label>,
-        end: Array<out Label>,
-        index: IntArray,
         type: InternalName,
         visible: Boolean = true,
         block: AnnotationBuilder.() -> Unit = {},
     ): Unit = mv.emitLocalVariableAnnotation(target, path, start, end, index, type, visible, block)
-}
-
-internal interface ReachabilityAwareEmitter : CodeEmitter {
-    fun markMergeLabel(label: Label)
 }
 
 @PublishedApi
 @JvmSynthetic
 internal fun CodeEmitter.markMergeLabelInternal(label: Label) {
-    if (this is ReachabilityAwareEmitter) {
-        markMergeLabel(label)
-    } else {
-        markLabel(label)
+    when (this) {
+        is MethodBuilder -> markMergeLabel(label)
+        is MethodVisitorCodeEmitter -> markMergeLabel(label)
+        else -> markLabel(label)
     }
 }
 
@@ -675,17 +830,20 @@ private fun requireFieldAccess(
 public fun CodeEmitter(mv: MethodVisitor): CodeEmitter = MethodVisitorCodeEmitter(mv)
 
 /**
- * Opens a [CodeEmitter] DSL scope over this [MethodVisitor].
+ * Opens a [CodeEmitter] DSL scope for emitting instruction fragments into an ongoing [MethodVisitor].
+ *
+ * For generating or replacing a complete method with parameter/local slot allocation and automatic
+ * `visitMaxs`/`visitEnd`, prefer `ClassVisitor.buildMethod` or `MethodVisitor.buildMethod`.
  */
 @OptIn(ExperimentalContracts::class)
-public inline fun MethodVisitor.emit(crossinline block: CodeEmitter.() -> Unit) {
+public inline fun MethodVisitor.emit(block: CodeEmitter.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     CodeEmitter(this).block()
 }
 
 private class MethodVisitorCodeEmitter(
     rawMv: MethodVisitor,
-) : ReachabilityAwareEmitter {
+) : CodeEmitter {
     private val tracker = CodeReachabilityVisitor(rawMv, startLabel = null)
     private val namedLabels by lazy(LazyThreadSafetyMode.NONE) { HashMap<String, Label>() }
 
@@ -697,5 +855,5 @@ private class MethodVisitorCodeEmitter(
 
     override fun label(name: String): Label = namedLabels.getOrPut(name, ::Label)
 
-    override fun markMergeLabel(label: Label): Unit = tracker.visitMergeLabel(label)
+    fun markMergeLabel(label: Label): Unit = tracker.visitMergeLabel(label)
 }

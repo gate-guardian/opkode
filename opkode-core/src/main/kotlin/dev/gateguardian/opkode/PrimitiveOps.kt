@@ -2,14 +2,9 @@
 
 package dev.gateguardian.opkode
 
-import dev.gateguardian.opkode.model.InternalName
-import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
-import org.objectweb.asm.ConstantDynamic
-import org.objectweb.asm.Handle
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
-import org.objectweb.asm.Type
 
 private const val ICONST_THREE: Int = 3
 private const val ICONST_FOUR: Int = 4
@@ -72,20 +67,6 @@ internal fun emitPushDouble(
         else -> mv.visitLdcInsn(value)
     }
 }
-
-internal fun boxedClassInternalName(primitiveOrVoid: Char): String =
-    when (primitiveOrVoid) {
-        'V' -> "java/lang/Void"
-        'Z' -> "java/lang/Boolean"
-        'C' -> "java/lang/Character"
-        'B' -> "java/lang/Byte"
-        'S' -> "java/lang/Short"
-        'I' -> "java/lang/Integer"
-        'F' -> "java/lang/Float"
-        'J' -> "java/lang/Long"
-        'D' -> "java/lang/Double"
-        else -> throw IllegalArgumentException("Not a primitive or void descriptor char: '$primitiveOrVoid'")
-    }
 
 internal fun loadOpcodeFor(type: TypeDescriptor): Int =
     when (type.value[0]) {
@@ -264,47 +245,40 @@ internal fun emitBox(
     type: TypeDescriptor,
 ) {
     require(!type.isVoid) { "Cannot box void ('V')." }
-    if (!type.isPrimitive) {
-        return
-    }
-    val owner = boxedClassInternalName(type.value[0])
-    mv.visitMethodInsn(Opcodes.INVOKESTATIC, owner, "valueOf", "(${type.value})L$owner;", false)
+    val owner = type.boxedInternalNameOrNull() ?: return
+    mv.visitMethodInsn(Opcodes.INVOKESTATIC, owner.value, "valueOf", "(${type.value})L${owner.value};", false)
 }
 
 internal fun emitUnbox(
     mv: MethodVisitor,
     targetPrimitive: TypeDescriptor,
 ) {
-    require(targetPrimitive.isPrimitive) {
-        "Target type for unboxing must be primitive, got '${targetPrimitive.value}'"
-    }
-    when (targetPrimitive.value[0]) {
-        'Z' -> {
-            mv.visitTypeInsn(Opcodes.CHECKCAST, "java/lang/Boolean")
-            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Boolean", "booleanValue", "()Z", false)
+    val owner =
+        requireNotNull(targetPrimitive.boxedInternalNameOrNull()) {
+            "Target type for unboxing must be primitive, got '${targetPrimitive.value}'"
         }
-
-        'C' -> {
-            mv.visitTypeInsn(Opcodes.CHECKCAST, "java/lang/Character")
-            mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Character", "charValue", "()C", false)
-        }
-
-        else -> {
-            val methodName = numberValueMethodName(targetPrimitive.value[0])
-            mv.visitTypeInsn(Opcodes.CHECKCAST, "java/lang/Number")
-            mv.visitMethodInsn(
-                Opcodes.INVOKEVIRTUAL,
-                "java/lang/Number",
-                methodName,
-                "()${targetPrimitive.value}",
-                false,
-            )
-        }
-    }
+    val methodName = unboxMethodName(targetPrimitive.value[0])
+    mv.visitTypeInsn(Opcodes.CHECKCAST, owner.value)
+    mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner.value, methodName, "()${targetPrimitive.value}", false)
 }
 
-private fun numberValueMethodName(primChar: Char): String =
+internal fun emitUnboxNumber(
+    mv: MethodVisitor,
+    targetPrimitive: TypeDescriptor,
+) {
+    require(targetPrimitive.kind.isNumeric && targetPrimitive != TypeDescriptor.Char) {
+        "Target type for Number unboxing must be a numeric Number primitive (B, S, I, J, F, D), " +
+            "got '${targetPrimitive.value}'"
+    }
+    val methodName = unboxMethodName(targetPrimitive.value[0])
+    mv.visitTypeInsn(Opcodes.CHECKCAST, "java/lang/Number")
+    mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/Number", methodName, "()${targetPrimitive.value}", false)
+}
+
+private fun unboxMethodName(primChar: Char): String =
     when (primChar) {
+        'Z' -> "booleanValue"
+        'C' -> "charValue"
         'B' -> "byteValue"
         'S' -> "shortValue"
         'I' -> "intValue"
@@ -331,51 +305,8 @@ internal fun emitPushType(
     if (type.isReference) {
         mv.visitLdcInsn(type.toAsmType())
     } else {
-        mv.visitFieldInsn(Opcodes.GETSTATIC, boxedClassInternalName(type.value[0]), "TYPE", TypeDescriptor.Class.value)
-    }
-}
-
-internal fun emitPushConstant(
-    mv: MethodVisitor,
-    value: Any?,
-) {
-    if (!tryEmitScalarConstant(mv, value)) {
-        emitReferenceConstant(mv, value)
-    }
-}
-
-private fun tryEmitScalarConstant(
-    mv: MethodVisitor,
-    value: Any?,
-): Boolean {
-    var handled = true
-    when (value) {
-        null -> mv.visitInsn(Opcodes.ACONST_NULL)
-        is Boolean -> mv.visitInsn(if (value) Opcodes.ICONST_1 else Opcodes.ICONST_0)
-        is Byte -> emitPushInt(mv, value.toInt())
-        is Char -> emitPushInt(mv, value.code)
-        is Short -> emitPushInt(mv, value.toInt())
-        is Int -> emitPushInt(mv, value)
-        is Long -> emitPushLong(mv, value)
-        is Float -> emitPushFloat(mv, value)
-        is Double -> emitPushDouble(mv, value)
-        else -> handled = false
-    }
-    return handled
-}
-
-private fun emitReferenceConstant(
-    mv: MethodVisitor,
-    value: Any?,
-) {
-    when (value) {
-        is String -> mv.visitLdcInsn(value)
-        is TypeDescriptor -> emitPushType(mv, value)
-        is InternalName -> mv.visitLdcInsn(value.toAsmType())
-        is MethodDescriptor -> mv.visitLdcInsn(value.toAsmType())
-        is Type -> if (value.sort == Type.METHOD) mv.visitLdcInsn(value) else emitPushType(mv, TypeDescriptor.of(value))
-        is Handle, is ConstantDynamic -> mv.visitLdcInsn(value)
-        else -> throw IllegalArgumentException("Unsupported constant pool value: ${value?.let { it::class.java.name }}")
+        val owner = if (type.isVoid) "java/lang/Void" else type.boxedInternalNameOrNull()!!.value
+        mv.visitFieldInsn(Opcodes.GETSTATIC, owner, "TYPE", TypeDescriptor.Class.value)
     }
 }
 
