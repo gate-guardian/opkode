@@ -7,9 +7,8 @@ plugins {
 
 dependencies {
     api(projects.opkodeCore)
-    api(projects.opkodeCommons)
     api(libs.asm.util)
     api(libs.asm.tree)
 
-    testImplementation(projects.opkodeTestFixtures)
+    testImplementation(testFixtures(projects.opkodeCore))
 }

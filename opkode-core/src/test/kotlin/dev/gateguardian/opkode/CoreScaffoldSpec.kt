@@ -1,7 +1,7 @@
 package dev.gateguardian.opkode
 
+import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
 import dev.gateguardian.opkode.util.BytecodeVerifier
-import dev.gateguardian.opkode.util.InMemoryClassLoader
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe

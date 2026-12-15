@@ -4,11 +4,9 @@ package dev.gateguardian.opkode.hierarchy
 
 import dev.gateguardian.opkode.classpath.ClassFileSource
 import dev.gateguardian.opkode.model.InternalName
+import dev.gateguardian.opkode.model.requireClassName
 import java.io.IOException
 import java.io.InputStream
-import java.lang.invoke.MethodHandles
-import java.lang.reflect.InvocationTargetException
-import java.lang.reflect.Method
 
 /**
  * Low-level SPI resolving JVM [ClassInfo] metadata by [InternalName].
@@ -234,42 +232,6 @@ public fun interface ClassHierarchyResolver {
             loader: ClassLoader? =
                 Thread.currentThread().contextClassLoader ?: ClassHierarchyResolver::class.java.classLoader,
         ): ClassHierarchyResolver = ofSource(ClassFileSource.ofClassLoader(loader), "ClassLoader")
-
-        /**
-         * Creates a reflective [ClassHierarchyResolver] using `Class.forName(name, false, loader)`
-         * so classes are resolved without triggering `<clinit>` static initializers.
-         *
-         * Useful for dynamically defined or proxy classes that have no `.class` resource stream.
-         */
-        public fun ofClassLoading(
-            loader: ClassLoader? =
-                Thread.currentThread().contextClassLoader ?: ClassHierarchyResolver::class.java.classLoader,
-        ): ClassHierarchyResolver =
-            ClassHierarchyResolver { name ->
-                if (name.isArray) {
-                    null
-                } else {
-                    loadClassForHierarchy(name, loader)
-                }
-            }
-
-        /**
-         * Creates a reflective [ClassHierarchyResolver] resolving classes in the access context of
-         * [lookup] via `MethodHandles.Lookup.findClass(String)` (Java 9+; throws
-         * [UnsupportedOperationException] on Java 8).
-         */
-        public fun ofClassLoading(lookup: MethodHandles.Lookup): ClassHierarchyResolver {
-            val findClass =
-                lookupFindClassMethod
-                    ?: throw UnsupportedOperationException("MethodHandles.Lookup.findClass requires Java 9 or later.")
-            return ClassHierarchyResolver { name ->
-                if (name.isArray) {
-                    null
-                } else {
-                    findClassViaLookup(lookup, findClass, name)
-                }
-            }
-        }
     }
 }
 
@@ -295,44 +257,6 @@ private fun readFromSource(
     } catch (ex: IndexOutOfBoundsException) {
         throw BadClassFileException(name, sourceDescription = description, cause = ex)
     }
-
-private fun loadClassForHierarchy(
-    name: InternalName,
-    loader: ClassLoader?,
-): ClassInfo? =
-    try {
-        val loaded = Class.forName(name.binaryName, false, loader)
-        if (loaded.isPrimitive || loaded.isArray) null else ClassInfo.of(loaded)
-    } catch (_: ClassNotFoundException) {
-        null
-    } catch (err: LinkageError) {
-        throw BadClassFileException(name, sourceDescription = "ClassLoader($loader)", cause = err)
-    }
-
-@Suppress("SwallowedException")
-private fun findClassViaLookup(
-    lookup: MethodHandles.Lookup,
-    findClass: Method,
-    name: InternalName,
-): ClassInfo? =
-    try {
-        val loaded = findClass.invoke(lookup, name.binaryName) as Class<*>
-        if (loaded.isPrimitive || loaded.isArray) null else ClassInfo.of(loaded)
-    } catch (ex: InvocationTargetException) {
-        when (val target = ex.targetException) {
-            is ClassNotFoundException, is IllegalAccessException -> null
-            is LinkageError -> throw BadClassFileException(name, sourceDescription = "Lookup($lookup)", cause = target)
-            else -> throw target
-        }
-    }
-
-private val lookupFindClassMethod: Method? by lazy(LazyThreadSafetyMode.PUBLICATION) {
-    MethodHandles.Lookup::class.java.methods.firstOrNull { method ->
-        method.name == "findClass" &&
-            method.parameterCount == 1 &&
-            method.parameterTypes[0] == String::class.java
-    }
-}
 
 private object EmptyClassHierarchyResolver : ClassHierarchyResolver {
     override fun resolve(name: InternalName): ClassInfo? = null

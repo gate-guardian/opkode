@@ -7,6 +7,7 @@ import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.model.internalName
+import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import org.objectweb.asm.ClassWriter

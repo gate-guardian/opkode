@@ -13,8 +13,8 @@ import dev.gateguardian.opkode.model.ModulePackageAccess
 import dev.gateguardian.opkode.model.ModuleRequireAccess
 import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.model.typePath
+import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
 import dev.gateguardian.opkode.util.BytecodeVerifier
-import dev.gateguardian.opkode.util.InMemoryClassLoader
 import dev.gateguardian.opkode.util.VerificationOptions
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec

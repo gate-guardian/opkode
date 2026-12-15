@@ -12,8 +12,8 @@ import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.ParameterAccess
 import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
 import dev.gateguardian.opkode.util.BytecodeVerifier
-import dev.gateguardian.opkode.util.InMemoryClassLoader
 import dev.gateguardian.opkode.util.VerificationOptions
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec

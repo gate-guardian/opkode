@@ -25,8 +25,8 @@ tasks.named<JavaCompile>("compileJava") {
     options.compilerArgs.add("-Xlint:-options")
 }
 
-tasks.named<JavaCompile>("compileTestJava") {
-    options.release.set(17)
+tasks.withType<JavaCompile>().configureEach {
+    if (name != "compileJava") options.release.set(17)
 }
 
 kotlin {
@@ -44,9 +44,9 @@ tasks.named<KotlinJvmCompile>("compileKotlin") {
     }
 }
 
-tasks.named<KotlinJvmCompile>("compileTestKotlin") {
+tasks.withType<KotlinJvmCompile>().configureEach {
     compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
+        if (name != "compileKotlin") jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 

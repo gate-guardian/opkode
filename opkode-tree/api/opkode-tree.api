@@ -226,13 +226,6 @@ public final class dev/gateguardian/opkode/tree/InsnPatternBuilder {
 	public static synthetic fun varInsn$default (Ldev/gateguardian/opkode/tree/InsnPatternBuilder;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)V
 }
 
-public final class dev/gateguardian/opkode/tree/JsrInlining {
-	public static final fun hasJsrOrRet (Lorg/objectweb/asm/tree/MethodNode;)Z
-	public static final fun inlineJsrIfNeeded (Lorg/objectweb/asm/tree/ClassNode;Z)Z
-	public static final fun inlineJsrIfNeeded (Lorg/objectweb/asm/tree/MethodNode;)Z
-	public static synthetic fun inlineJsrIfNeeded$default (Lorg/objectweb/asm/tree/ClassNode;ZILjava/lang/Object;)Z
-}
-
 public final class dev/gateguardian/opkode/tree/MatchBoundary : java/lang/Enum {
 	public static final field BasicBlock Ldev/gateguardian/opkode/tree/MatchBoundary;
 	public static final field Label Ldev/gateguardian/opkode/tree/MatchBoundary;

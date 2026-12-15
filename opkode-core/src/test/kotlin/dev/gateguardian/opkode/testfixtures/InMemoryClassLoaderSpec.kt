@@ -1,7 +1,6 @@
-package dev.gateguardian.opkode.util
+package dev.gateguardian.opkode.testfixtures
 
 import dev.gateguardian.opkode.model.InternalName
-import dev.gateguardian.opkode.testfixtures.HierarchyFixtures
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.maps.shouldContainKey
@@ -37,7 +36,7 @@ class InMemoryClassLoaderSpec :
             mv.visitEnd()
             cw.visitEnd()
 
-            val bytes = BytecodeVerifier.verify(cw.toByteArray())
+            val bytes = cw.toByteArray()
             val loader = InMemoryClassLoader()
             loader.register(name, bytes)
             val clazz = loader.load(name)

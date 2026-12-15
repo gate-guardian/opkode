@@ -69,7 +69,7 @@ Required when `PUBLISH_TARGET` is `maven-central` or `both`:
 ### 2.5 GitHub Pages (`github-pages` Environment)
 
 Enable **Settings -> Pages -> Build and deployment -> Source: GitHub Actions**.
-Every automated release builds the aggregated Dokka HTML site (`opkode-core`, `opkode-commons`, `opkode-tree`, `opkode-util`) and deploys it to GitHub Pages.
+Every automated release builds the aggregated Dokka HTML site (`opkode-core`, `opkode-tree`, `opkode-util`) and deploys it to GitHub Pages.
 
 ---
 
@@ -79,7 +79,7 @@ Every automated release builds the aggregated Dokka HTML site (`opkode-core`, `o
 2. **Release PR**: On every push to `main`, `release.yml` (`release-please` job) opens or updates a Release PR updating `.release-please-manifest.json`, `CHANGELOG.md`, `gradle.properties`, and `README.md`.
 3. **Create Release**: Merging the Release PR triggers `release-please` to create the Git tag (`vX.Y.Z`) and GitHub Release.
 4. **Verify**: The `verify` job checks out `refs/tags/vX.Y.Z`, verifies `VERSION_NAME` in `gradle.properties` matches the tag and is not a `-SNAPSHOT`, validates the Gradle wrapper, and runs `./gradlew check`.
-5. **Publish & Docs**: Depending on `vars.PUBLISH_TARGET` (default `private`), `publish-private` and/or `publish-maven-central` publish `opkode-core`, `opkode-commons`, `opkode-tree`, `opkode-util`, and `opkode-bom`. In parallel, `deploy-docs` builds and deploys the aggregated Dokka site to GitHub Pages.
+5. **Publish & Docs**: Depending on `vars.PUBLISH_TARGET` (default `private`), `publish-private` and/or `publish-maven-central` publish `opkode-core`, `opkode-tree`, `opkode-util`, and `opkode-bom`. In parallel, `deploy-docs` builds and deploys the aggregated Dokka site to GitHub Pages.
 
 ---
 

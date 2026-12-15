@@ -35,30 +35,6 @@ public final class dev/gateguardian/opkode/util/ClassAttribute : java/lang/Enum 
 	public static fun values ()[Ldev/gateguardian/opkode/util/ClassAttribute;
 }
 
-public final class dev/gateguardian/opkode/util/Disassemblers {
-	public static final fun disassemble (Lorg/objectweb/asm/tree/ClassNode;)Ljava/lang/String;
-	public static final fun disassemble ([BI)Ljava/lang/String;
-	public static synthetic fun disassemble$default ([BIILjava/lang/Object;)Ljava/lang/String;
-	public static final fun toAsmifierSource (Lorg/objectweb/asm/tree/ClassNode;)Ljava/lang/String;
-	public static final fun toAsmifierSource ([BI)Ljava/lang/String;
-	public static synthetic fun toAsmifierSource$default ([BIILjava/lang/Object;)Ljava/lang/String;
-}
-
-public final class dev/gateguardian/opkode/util/InMemoryClassLoader : java/lang/ClassLoader {
-	public fun <init> ()V
-	public fun <init> (Ljava/lang/ClassLoader;)V
-	public synthetic fun <init> (Ljava/lang/ClassLoader;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun define ([B)Ljava/lang/Class;
-	public final fun defineAndVerify ([B)Ljava/lang/Class;
-	public final fun get-nzZAetg (Ljava/lang/String;)Ljava/lang/Class;
-	public final fun load-nzZAetg (Ljava/lang/String;)Ljava/lang/Class;
-	public final fun loadAll (Ljava/lang/Iterable;)Ljava/util/Map;
-	public final fun loadAll ([[B)Ljava/util/Map;
-	public final fun register ([B)Ljava/lang/String;
-	public final fun register-jQjHgfU (Ljava/lang/String;[B)V
-	public final fun registerAll ([[B)Ljava/util/List;
-}
-
 public final class dev/gateguardian/opkode/util/VerificationDiagnostic {
 	public synthetic fun <init> (Ldev/gateguardian/opkode/util/VerificationPhase;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ldev/gateguardian/opkode/util/VerificationPhase;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V

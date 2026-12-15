@@ -14,8 +14,8 @@ import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.SamMethod
 import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.model.constantDynamic
+import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
 import dev.gateguardian.opkode.util.BytecodeVerifier
-import dev.gateguardian.opkode.util.InMemoryClassLoader
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue

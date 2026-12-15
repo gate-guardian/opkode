@@ -606,6 +606,184 @@ public final class dev/gateguardian/opkode/TryCatchScope {
 	public final fun tryBlock (Lkotlin/jvm/functions/Function1;)V
 }
 
+public abstract interface class dev/gateguardian/opkode/classpath/ClassFileSource {
+	public static final field Companion Ldev/gateguardian/opkode/classpath/ClassFileSource$Companion;
+	public fun openStream-nzZAetg (Ljava/lang/String;)Ljava/io/InputStream;
+	public fun plus (Ldev/gateguardian/opkode/classpath/ClassFileSource;)Ldev/gateguardian/opkode/classpath/ClassFileSource;
+	public abstract fun readBytes-nzZAetg (Ljava/lang/String;)[B
+}
+
+public final class dev/gateguardian/opkode/classpath/ClassFileSource$Companion {
+	public final fun getEmpty ()Ldev/gateguardian/opkode/classpath/ClassFileSource;
+	public final fun ofBytes (Ljava/util/Map;)Ldev/gateguardian/opkode/classpath/ClassFileSource;
+	public final fun ofBytes (Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/classpath/ClassFileSource;
+	public final fun ofClassLoader (Ljava/lang/ClassLoader;)Ldev/gateguardian/opkode/classpath/ClassFileSource;
+	public static synthetic fun ofClassLoader$default (Ldev/gateguardian/opkode/classpath/ClassFileSource$Companion;Ljava/lang/ClassLoader;ILjava/lang/Object;)Ldev/gateguardian/opkode/classpath/ClassFileSource;
+	public final fun ofDirectory (Ljava/nio/file/Path;)Ldev/gateguardian/opkode/classpath/ClassFileSource;
+	public final fun ofStream (Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/classpath/ClassFileSource;
+	public final fun ofZipFile-z1GP8TY (Ljava/util/zip/ZipFile;I)Ldev/gateguardian/opkode/classpath/ClassFileSource;
+	public static synthetic fun ofZipFile-z1GP8TY$default (Ldev/gateguardian/opkode/classpath/ClassFileSource$Companion;Ljava/util/zip/ZipFile;IILjava/lang/Object;)Ldev/gateguardian/opkode/classpath/ClassFileSource;
+}
+
+public abstract interface class dev/gateguardian/opkode/classpath/ClassPath : dev/gateguardian/opkode/classpath/ClassFileSource, java/io/Closeable {
+	public static final field Companion Ldev/gateguardian/opkode/classpath/ClassPath$Companion;
+	public abstract fun close ()V
+	public abstract fun entries ()Ljava/util/Set;
+	public fun plus (Ldev/gateguardian/opkode/classpath/ClassPath;)Ldev/gateguardian/opkode/classpath/ClassPath;
+}
+
+public final class dev/gateguardian/opkode/classpath/ClassPath$Companion {
+	public final fun getEmpty ()Ldev/gateguardian/opkode/classpath/ClassPath;
+	public final fun of-z1GP8TY (Ljava/lang/Iterable;I)Ldev/gateguardian/opkode/classpath/ClassPath;
+	public final fun of-z1GP8TY ([Ljava/nio/file/Path;I)Ldev/gateguardian/opkode/classpath/ClassPath;
+	public static synthetic fun of-z1GP8TY$default (Ldev/gateguardian/opkode/classpath/ClassPath$Companion;Ljava/lang/Iterable;IILjava/lang/Object;)Ldev/gateguardian/opkode/classpath/ClassPath;
+	public static synthetic fun of-z1GP8TY$default (Ldev/gateguardian/opkode/classpath/ClassPath$Companion;[Ljava/nio/file/Path;IILjava/lang/Object;)Ldev/gateguardian/opkode/classpath/ClassPath;
+	public final fun ofDirectory (Ljava/nio/file/Path;)Ldev/gateguardian/opkode/classpath/ClassPath;
+	public final fun ofJar-z1GP8TY (Ljava/nio/file/Path;I)Ldev/gateguardian/opkode/classpath/ClassPath;
+	public static synthetic fun ofJar-z1GP8TY$default (Ldev/gateguardian/opkode/classpath/ClassPath$Companion;Ljava/nio/file/Path;IILjava/lang/Object;)Ldev/gateguardian/opkode/classpath/ClassPath;
+	public final fun ofJdkHome (Ljava/nio/file/Path;)Ldev/gateguardian/opkode/classpath/ClassPath;
+	public final fun ofJdkRelease-ysjCaVY (ILjava/nio/file/Path;)Ldev/gateguardian/opkode/classpath/ClassPath;
+	public static synthetic fun ofJdkRelease-ysjCaVY$default (Ldev/gateguardian/opkode/classpath/ClassPath$Companion;ILjava/nio/file/Path;ILjava/lang/Object;)Ldev/gateguardian/opkode/classpath/ClassPath;
+	public final fun ofJmod (Ljava/nio/file/Path;)Ldev/gateguardian/opkode/classpath/ClassPath;
+	public final fun ofJrt ()Ldev/gateguardian/opkode/classpath/ClassPath;
+}
+
+public final class dev/gateguardian/opkode/hierarchy/BadClassFileException : dev/gateguardian/opkode/hierarchy/ClassResolutionException {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getSourceDescription ()Ljava/lang/String;
+}
+
+public final class dev/gateguardian/opkode/hierarchy/ClassHierarchies {
+	public static final fun toHierarchy (Ldev/gateguardian/opkode/classpath/ClassFileSource;Z)Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+	public static synthetic fun toHierarchy$default (Ldev/gateguardian/opkode/classpath/ClassFileSource;ZILjava/lang/Object;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+	public static final fun toHierarchyResolver (Ldev/gateguardian/opkode/classpath/ClassFileSource;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+}
+
+public final class dev/gateguardian/opkode/hierarchy/ClassHierarchy {
+	public static final field Companion Ldev/gateguardian/opkode/hierarchy/ClassHierarchy$Companion;
+	public final fun allInterfaces-nzZAetg (Ljava/lang/String;)Ljava/util/Set;
+	public final fun commonSuperClass-gsnmgBg (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun get-nzZAetg (Ljava/lang/String;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+	public final fun getResolver ()Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public final fun getSkipBadClassFiles ()Z
+	public final fun isLenient ()Z
+	public final fun isSubTypeOf-KHDu9X4 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun lenient ()Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+	public final fun plus (Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+	public final fun resolve-nzZAetg (Ljava/lang/String;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+	public final fun resolveOrThrow-nzZAetg (Ljava/lang/String;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+	public final fun skipBadClassFiles (Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+	public static synthetic fun skipBadClassFiles$default (Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+	public final fun strict ()Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+	public final fun superClassChain-nzZAetg (Ljava/lang/String;)Ljava/util/List;
+	public final fun superTypes-nzZAetg (Ljava/lang/String;)Ljava/util/Set;
+	public final fun withSelf (Ldev/gateguardian/opkode/hierarchy/ClassInfo;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+}
+
+public final class dev/gateguardian/opkode/hierarchy/ClassHierarchy$Companion {
+	public final fun getDefault ()Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+	public final fun getEmpty ()Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+	public final fun of (Ldev/gateguardian/opkode/classpath/ClassFileSource;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+	public final fun of (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+}
+
+public abstract interface class dev/gateguardian/opkode/hierarchy/ClassHierarchyResolver {
+	public static final field Companion Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver$Companion;
+	public fun cached ()Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public fun cached (I)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public fun cached (Ldev/gateguardian/opkode/hierarchy/HierarchyCache;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public fun get-nzZAetg (Ljava/lang/String;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+	public fun map (Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public fun plus (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public abstract fun resolve-nzZAetg (Ljava/lang/String;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+	public fun toHierarchy (Z)Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+	public static synthetic fun toHierarchy$default (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;ZILjava/lang/Object;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;
+	public fun withSelf (Ldev/gateguardian/opkode/hierarchy/ClassInfo;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+}
+
+public final class dev/gateguardian/opkode/hierarchy/ClassHierarchyResolver$Companion {
+	public final fun getDefault ()Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public final fun getEmpty ()Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public final fun of (Ljava/lang/Iterable;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public final fun of (Ljava/util/Collection;Ljava/util/Map;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public final fun of (Ljava/util/Map;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public final fun of ([Ldev/gateguardian/opkode/hierarchy/ClassInfo;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public final fun ofBytes (Ljava/lang/Iterable;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public final fun ofBytes (Ljava/util/Map;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public final fun ofBytes (Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public final fun ofBytes ([[B)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public final fun ofClassLoader (Ljava/lang/ClassLoader;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public static synthetic fun ofClassLoader$default (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver$Companion;Ljava/lang/ClassLoader;ILjava/lang/Object;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public final fun ofSource (Ldev/gateguardian/opkode/classpath/ClassFileSource;Ljava/lang/String;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public static synthetic fun ofSource$default (Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver$Companion;Ldev/gateguardian/opkode/classpath/ClassFileSource;Ljava/lang/String;ILjava/lang/Object;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+	public final fun ofStream (Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/hierarchy/ClassHierarchyResolver;
+}
+
+public final class dev/gateguardian/opkode/hierarchy/ClassInfo {
+	public static final field Companion Ldev/gateguardian/opkode/hierarchy/ClassInfo$Companion;
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy-_qHhSi0 (Ljava/lang/String;ILjava/lang/String;Ljava/util/List;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+	public static synthetic fun copy-_qHhSi0$default (Ldev/gateguardian/opkode/hierarchy/ClassInfo;Ljava/lang/String;ILjava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAccess-0Z0cays ()I
+	public final fun getInterfaces ()Ljava/util/List;
+	public final fun getName-X-sglzM ()Ljava/lang/String;
+	public final fun getSuperName-iE1hAWI ()Ljava/lang/String;
+	public fun hashCode ()I
+	public final fun isAbstract ()Z
+	public final fun isAnnotation ()Z
+	public final fun isEnum ()Z
+	public final fun isFinal ()Z
+	public final fun isInterface ()Z
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/gateguardian/opkode/hierarchy/ClassInfo$Companion {
+	public final fun of (Ljava/lang/Class;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+	public final fun ofBytes ([B)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+	public final fun ofClass-qPVoSLQ (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+	public static synthetic fun ofClass-qPVoSLQ$default (Ldev/gateguardian/opkode/hierarchy/ClassInfo$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+	public final fun ofInterface-jQjHgfU (Ljava/lang/String;Ljava/util/List;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+	public static synthetic fun ofInterface-jQjHgfU$default (Ldev/gateguardian/opkode/hierarchy/ClassInfo$Companion;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+	public final fun ofReader (Lorg/objectweb/asm/ClassReader;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+}
+
+public class dev/gateguardian/opkode/hierarchy/ClassResolutionException : java/lang/RuntimeException {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getClassName-X-sglzM ()Ljava/lang/String;
+}
+
+public abstract interface class dev/gateguardian/opkode/hierarchy/HierarchyCache {
+	public static final field Companion Ldev/gateguardian/opkode/hierarchy/HierarchyCache$Companion;
+	public abstract fun getOrPut-jQjHgfU (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Ldev/gateguardian/opkode/hierarchy/ClassInfo;
+}
+
+public final class dev/gateguardian/opkode/hierarchy/HierarchyCache$Companion {
+	public final fun lru (I)Ldev/gateguardian/opkode/hierarchy/HierarchyCache;
+	public final fun unbounded ()Ldev/gateguardian/opkode/hierarchy/HierarchyCache;
+}
+
+public class dev/gateguardian/opkode/hierarchy/HierarchyClassWriter : org/objectweb/asm/ClassWriter {
+	public fun <init> (Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;Ldev/gateguardian/opkode/hierarchy/ClassInfo;)V
+	public synthetic fun <init> (Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;Ldev/gateguardian/opkode/hierarchy/ClassInfo;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lorg/objectweb/asm/ClassReader;Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;)V
+	public synthetic fun <init> (Lorg/objectweb/asm/ClassReader;Ldev/gateguardian/opkode/hierarchy/ClassHierarchy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun asSelfRegisteringVisitor ()Lorg/objectweb/asm/ClassVisitor;
+	protected fun getCommonSuperClass (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun registerSelf (Ldev/gateguardian/opkode/hierarchy/ClassInfo;)V
+	public final fun write (Lkotlin/jvm/functions/Function1;)[B
+}
+
+public final class dev/gateguardian/opkode/hierarchy/UnresolvedClassException : dev/gateguardian/opkode/hierarchy/ClassResolutionException {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getResolutionChain ()Ljava/util/List;
+}
+
 public final class dev/gateguardian/opkode/model/AccessVisibility : java/lang/Enum {
 	public static final field PackagePrivate Ldev/gateguardian/opkode/model/AccessVisibility;
 	public static final field Private Ldev/gateguardian/opkode/model/AccessVisibility;

@@ -9,8 +9,8 @@ import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
 import dev.gateguardian.opkode.util.BytecodeVerifier
-import dev.gateguardian.opkode.util.InMemoryClassLoader
 import dev.gateguardian.opkode.util.VerificationOptions
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
@@ -30,7 +30,6 @@ import java.io.ByteArrayInputStream
 import java.io.Serializable
 import java.lang.annotation.Retention
 import java.lang.annotation.RetentionPolicy
-import java.lang.invoke.MethodHandles
 import java.util.concurrent.atomic.AtomicInteger
 
 private class PrivateNestedHelper
@@ -279,7 +278,7 @@ class ClassHierarchySpec :
             closed.shouldBeTrue()
         }
 
-        test("ofClassLoading resolves loaded dynamic classes without triggering <clinit>") {
+        test("fun-interface resolver adapts Class.forName for dynamically defined classes without <clinit>") {
             val sentinelName = InternalName.of<ClinitSentinel>()
             val dynBase = InternalName("example/dyn/DynBase")
             val dynSub = InternalName("example/dyn/DynSub")
@@ -304,16 +303,24 @@ class ClassHierarchySpec :
             // Resource-based resolver cannot see InMemoryClassLoader dynamically defined classes
             ClassHierarchyResolver.ofClassLoader(loader)[dynSub].shouldBeNull()
 
-            val classLoadingHierarchy =
-                (ClassHierarchyResolver.ofClassLoading(loader) + ClassHierarchyResolver.Default).toHierarchy()
+            // Hand-written replacement for the removed reflective ofClassLoading resolver.
+            val classLoadingResolver =
+                ClassHierarchyResolver { name ->
+                    if (name.isArray) {
+                        null
+                    } else {
+                        try {
+                            val loaded = Class.forName(name.binaryName, false, loader)
+                            if (loaded.isPrimitive || loaded.isArray) null else ClassInfo.of(loaded)
+                        } catch (_: ClassNotFoundException) {
+                            null
+                        }
+                    }
+                }
+            val classLoadingHierarchy = (classLoadingResolver + ClassHierarchyResolver.Default).toHierarchy()
             classLoadingHierarchy[dynSub]?.superName shouldBe dynBase
             classLoadingHierarchy.isSubTypeOf(dynSub, dynBase).shouldBeTrue()
             ClinitSentinel.initialized.shouldBeFalse()
-
-            val lookupResolver = ClassHierarchyResolver.ofClassLoading(MethodHandles.lookup())
-            lookupResolver.resolve<ClassHierarchySpec>()?.name shouldBe InternalName.of<ClassHierarchySpec>()
-            lookupResolver[InternalName("does/not/Exist")].shouldBeNull()
-            lookupResolver[InternalName("[I")].shouldBeNull()
         }
 
         test("supports covariant reference arrays, primitive arrays, Cloneable, Serializable, and reified queries") {

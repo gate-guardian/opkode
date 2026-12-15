@@ -1,4 +1,4 @@
-package dev.gateguardian.opkode.util
+package dev.gateguardian.opkode.testfixtures
 
 import dev.gateguardian.opkode.model.InternalName
 import org.objectweb.asm.ClassReader

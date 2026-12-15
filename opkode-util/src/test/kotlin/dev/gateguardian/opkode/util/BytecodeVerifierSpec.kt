@@ -18,6 +18,7 @@ import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.testfixtures.AccessFlagFixtures
 import dev.gateguardian.opkode.testfixtures.HierarchyFixtures
+import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue

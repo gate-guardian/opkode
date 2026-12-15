@@ -16,7 +16,6 @@ mavenPublishing {
 dependencies {
     constraints {
         api(projects.opkodeCore)
-        api(projects.opkodeCommons)
         api(projects.opkodeTree)
         api(projects.opkodeUtil)
     }

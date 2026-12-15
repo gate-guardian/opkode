@@ -23,7 +23,7 @@ import dev.gateguardian.opkode.model.toInternalName
 import dev.gateguardian.opkode.model.toMethodDescriptor
 import dev.gateguardian.opkode.model.toTypeDescriptor
 import dev.gateguardian.opkode.model.typeDescriptor
-import dev.gateguardian.opkode.util.InMemoryClassLoader
+import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
 import dev.gateguardian.opkode.util.verify
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue

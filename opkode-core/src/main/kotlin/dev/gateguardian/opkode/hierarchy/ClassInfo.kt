@@ -2,6 +2,7 @@ package dev.gateguardian.opkode.hierarchy
 
 import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.InternalName
+import dev.gateguardian.opkode.model.requireClassName
 import org.objectweb.asm.ClassReader
 import java.lang.reflect.Modifier
 
@@ -181,8 +182,3 @@ public class ClassInfo(
 /** [java.lang.reflect.Modifier] bits that map 1:1 onto JVMS class `access_flags`. */
 private const val CLASS_MODIFIER_MASK: Int =
     Modifier.PUBLIC or Modifier.FINAL or Modifier.INTERFACE or Modifier.ABSTRACT
-
-internal fun InternalName.requireClassName(context: String): InternalName {
-    require(!isArray) { "$context cannot be an array type ('$value')." }
-    return this
-}
