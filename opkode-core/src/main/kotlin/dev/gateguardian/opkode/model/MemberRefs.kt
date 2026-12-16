@@ -13,9 +13,9 @@ public class FieldRef(
     public val type: TypeDescriptor,
 ) {
     init {
-        require(!owner.isArray) { "Field owner for '$name' cannot be an array type ('${owner.value}')." }
-        require(name.isNotEmpty()) { "Field name must not be empty." }
-        require(!type.isVoid) { "Field '$name' cannot have void ('V') type." }
+        require(!owner.isArray) { "Field owner for '$name' cannot be an array type ('${owner.value}')" }
+        require(name.isNotEmpty()) { "Field name must not be empty" }
+        require(!type.isVoid) { "Field '$name' cannot have void ('V') type" }
     }
 
     override fun equals(other: Any?): Boolean =
@@ -67,13 +67,13 @@ public class MethodRef(
     public val isInterface: Boolean = false,
 ) {
     init {
-        require(name.isNotEmpty()) { "Method name must not be empty." }
-        require(!(owner.isArray && isInterface)) { "Array method owner ('${owner.value}') cannot be an interface." }
+        require(name.isNotEmpty()) { "Method name must not be empty" }
+        require(!(owner.isArray && isInterface)) { "Array method owner ('${owner.value}') cannot be an interface" }
         if (name == "<init>") {
             require(descriptor.returnType.isVoid) {
-                "Constructor descriptor must return 'V', got '${descriptor.value}'."
+                "Constructor descriptor must return 'V', got '${descriptor.value}'"
             }
-            require(!owner.isArray) { "Constructor owner cannot be an array type ('${owner.value}')." }
+            require(!owner.isArray) { "Constructor owner cannot be an array type ('${owner.value}')" }
         }
     }
 

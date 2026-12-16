@@ -35,7 +35,10 @@ import java.nio.ByteBuffer
 
 class ModernClassFeaturesSpec :
     FunSpec({
-        test("emitAnnotation, AnnotationDefaultBuilder defaultValue, outerClass, and typeAnnotation work end-to-end") {
+        test(
+            "emitAnnotation, AnnotationDefaultBuilder defaultValue, " +
+                "outerClass, and typeAnnotation work end-to-end",
+        ) {
             val annName = InternalName("dev/gateguardian/opkode/dsl/test/Marker")
             val retentionName = InternalName("java/lang/annotation/Retention")
             val typeUseAnn = InternalName("dev/gateguardian/opkode/dsl/test/NonNullType")
@@ -122,11 +125,11 @@ class ModernClassFeaturesSpec :
                                 type = typeUseAnn,
                                 visible = false,
                             )
-                            parameterInfo("input")
-                            parameterAnnotation(0, annName) {
+                            paramInfo("input")
+                            paramAnnotation(0, annName) {
                                 this["tag"] = "on-param"
                             }
-                            loadParameter(0)
+                            loadParam(0)
                             returnValue(TypeDescriptor.String)
                         }
                     },
@@ -195,15 +198,6 @@ class ModernClassFeaturesSpec :
 
             val paramAnn = echoMethod.parameterAnnotations[0].single { annClass.isInstance(it) }
             tagMethod.invoke(paramAnn) shouldBe "on-param"
-
-            shouldThrow<IllegalStateException> {
-                emitClass(InternalName("dev/gateguardian/opkode/dsl/test/InvalidAnnOrder")) {
-                    method("bad", MethodDescriptor.VoidNoArgs, MethodAccess.Public + MethodAccess.Static) {
-                        returnVoid()
-                        annotation(annName)
-                    }
-                }
-            }
         }
 
         test("emitEnum synthesizes simple and parameterized enums with values(), valueOf(), and user clinit") {
@@ -231,11 +225,11 @@ class ModernClassFeaturesSpec :
 
                         constructor(ctorDesc) {
                             loadThis()
-                            loadParameter(0)
-                            loadParameter(1)
+                            loadParam(0)
+                            loadParam(1)
                             invokeSpecial(InternalName.Enum, "<init>", DefaultEnumCtorDescriptor)
                             loadThis()
-                            loadParameter(2)
+                            loadParam(2)
                             putField(paramEnumName, "code", TypeDescriptor.Int)
                             returnVoid()
                         }
@@ -361,7 +355,7 @@ class ModernClassFeaturesSpec :
                         name = "readSecret",
                         descriptor = MethodDescriptor.of(TypeDescriptor.String, hostName.toTypeDescriptor()),
                     ) {
-                        loadParameter(0)
+                        loadParam(0)
                         invokeVirtual(hostName, "secret", stringDesc)
                         returnValue(TypeDescriptor.String)
                     }
@@ -667,7 +661,7 @@ class ModernClassFeaturesSpec :
                                     TypeDescriptor.of(Object::class.java),
                                 ),
                         ) {
-                            loadParameter(0)
+                            loadParam(0)
                             instanceOf(InternalName("java/lang/String"))
                             insnAnnotation(AnnotationTarget.instanceof(), type = typeUseAnn)
                             returnValue(TypeDescriptor.Boolean)
@@ -730,7 +724,7 @@ class ModernClassFeaturesSpec :
                 listOf(String::class.java, Int::class.javaPrimitiveType)
         }
 
-        test("buildModule emits valid JPMS module-info directly on ClassWriter") {
+        test("emitModule emits valid JPMS module-info directly on ClassWriter") {
             val bytes =
                 emitModule("dev.gateguardian.commons.mod", version = "2.0.0") {
                     requires("java.base", ModuleRequireAccess.Mandated)

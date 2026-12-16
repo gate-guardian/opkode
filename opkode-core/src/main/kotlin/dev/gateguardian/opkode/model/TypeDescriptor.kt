@@ -73,7 +73,7 @@ public value class TypeDescriptor(
      * Returns the immediate component type of an array descriptor (stripping one `'['`).
      */
     public fun componentType(): TypeDescriptor {
-        require(isArray) { "Descriptor '$value' is not an array type." }
+        require(isArray) { "Descriptor '$value' is not an array type" }
         return TypeDescriptor(value.substring(1))
     }
 
@@ -81,7 +81,7 @@ public value class TypeDescriptor(
      * Returns the innermost element type of an array descriptor (stripping all leading `'['`).
      */
     public fun elementType(): TypeDescriptor {
-        require(isArray) { "Descriptor '$value' is not an array type." }
+        require(isArray) { "Descriptor '$value' is not an array type" }
         return TypeDescriptor(value.substring(arrayDimensions))
     }
 
@@ -89,13 +89,13 @@ public value class TypeDescriptor(
      * Wraps this non-void type descriptor in [dimensions] array dimensions.
      */
     public fun arrayOf(dimensions: Int = 1): TypeDescriptor {
-        require(!isVoid) { "Cannot form an array of void ('V')." }
+        require(!isVoid) { "Cannot form an array of void ('V')" }
         require(dimensions in 1..MAX_ARRAY_DIMENSIONS) {
-            "Array dimensions must be in 1..$MAX_ARRAY_DIMENSIONS, got $dimensions."
+            "Array dimensions must be in 1..$MAX_ARRAY_DIMENSIONS, got $dimensions"
         }
         val existing = arrayDimensions
         require(dimensions <= MAX_ARRAY_DIMENSIONS - existing) {
-            "Total array dimensions must not exceed $MAX_ARRAY_DIMENSIONS, got ${existing + dimensions}."
+            "Total array dimensions must not exceed $MAX_ARRAY_DIMENSIONS, got ${existing + dimensions}"
         }
         return TypeDescriptor("[".repeat(dimensions) + value)
     }
@@ -107,7 +107,7 @@ public value class TypeDescriptor(
         when (value[0]) {
             'L' -> InternalName(value.substring(1, value.length - 1))
             '[' -> InternalName(value)
-            else -> throw IllegalArgumentException("Descriptor '$value' does not represent a reference type.")
+            else -> throw IllegalArgumentException("Descriptor '$value' does not represent a reference type")
         }
 
     /**
@@ -228,7 +228,7 @@ public value class TypeDescriptor(
          */
         public fun of(asmType: Type): TypeDescriptor {
             require(asmType.sort != Type.METHOD) {
-                "ASM Type '${asmType.descriptor}' is a method descriptor; use MethodDescriptor.of(...) instead."
+                "ASM Type '${asmType.descriptor}' is a method descriptor; use MethodDescriptor.of(...) instead"
             }
             return TypeDescriptor(asmType.descriptor)
         }

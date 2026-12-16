@@ -19,7 +19,7 @@ public class TypePathBuilder internal constructor() {
     /** Steps into the [index]-th type argument (`Map<K, @A V>` → `argument(1)`). */
     public fun argument(index: Int) {
         require(index in 0..UByte.MAX_VALUE.toInt()) {
-            "Type path argument index out of u1 range, got $index."
+            "Type path argument index out of u1 range, got $index"
         }
         path.append(index).append(';')
     }

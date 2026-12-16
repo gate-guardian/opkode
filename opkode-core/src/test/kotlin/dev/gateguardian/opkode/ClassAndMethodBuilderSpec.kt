@@ -8,6 +8,7 @@ import dev.gateguardian.opkode.model.ClassVersion
 import dev.gateguardian.opkode.model.FieldAccess
 import dev.gateguardian.opkode.model.InnerClassAccess
 import dev.gateguardian.opkode.model.InternalName
+import dev.gateguardian.opkode.model.JvmSignature
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.ParameterAccess
@@ -58,11 +59,11 @@ class ClassAndMethodBuilderSpec :
                     }
 
                     constructor(MethodDescriptor.of(TypeDescriptor.Void, TypeDescriptor.Int)) {
-                        parameterInfo("initial", ParameterAccess.Final)
+                        paramInfo("initial", ParameterAccess.Final)
                         loadThis()
                         invokeSpecial(InternalName.Object, "<init>", MethodDescriptor.VoidNoArgs)
                         loadThis()
-                        loadParameter(0)
+                        loadParam(0)
                         putField(className, "value", TypeDescriptor.Int)
                         returnVoid()
                     }
@@ -71,7 +72,7 @@ class ClassAndMethodBuilderSpec :
                         loadThis()
                         dup()
                         getField(className, "value", TypeDescriptor.Int)
-                        loadParameter(0)
+                        loadParam(0)
                         add(TypeDescriptor.Int)
                         dupX1()
                         putField(className, "value", TypeDescriptor.Int)
@@ -135,7 +136,7 @@ class ClassAndMethodBuilderSpec :
             implClass.getMethod("greet").invoke(instance) shouldBe "Hello, World"
         }
 
-        test("MethodBuilder allocates double-width slots, supports withLocal slot reuse, and buildMethod") {
+        test("MethodBuilder allocates double-width slots, supports withLocal slot reuse, and emitMethod") {
             val className = InternalName("dev/gateguardian/opkode/dsl/test/SlotsSample")
             val desc =
                 MethodDescriptor.of(
@@ -148,9 +149,9 @@ class ClassAndMethodBuilderSpec :
                 emitClass(className) {
                     defaultConstructor()
                     method("compute", desc) {
-                        val pInt = parameter(0, "count")
-                        val pLong = parameter(1, "factor")
-                        val pDouble = parameter(2, "bias")
+                        val pInt = param(0, "count")
+                        val pLong = param(1, "factor")
+                        val pDouble = param(2, "bias")
                         val tempLong = newLocal(TypeDescriptor.Long, "scaled")
                         val tempInt = newLocal(TypeDescriptor.Int, "adjusted")
 
@@ -190,14 +191,14 @@ class ClassAndMethodBuilderSpec :
                         var longSlot = -1
                         withLocal(TypeDescriptor.Int, "first") { x ->
                             firstSlot = x.slot
-                            loadParameter(0)
+                            loadParam(0)
                             push(1)
                             add(TypeDescriptor.Int)
                             store(x)
                         }
                         withLocal(TypeDescriptor.Int, "second") { y ->
                             secondSlot = y.slot
-                            loadParameter(0)
+                            loadParam(0)
                             push(2)
                             add(TypeDescriptor.Int)
                             store(y)
@@ -222,7 +223,7 @@ class ClassAndMethodBuilderSpec :
                         MethodAccess.Public + MethodAccess.Static,
                     ) {
                         shouldThrow<IllegalStateException> { thisLocal }
-                        loadAllParameters()
+                        loadAllParams()
                         returnValue(TypeDescriptor.Int)
                     }
                 }
@@ -255,18 +256,18 @@ class ClassAndMethodBuilderSpec :
             clazz.getMethod("staticNoThis", Int::class.javaPrimitiveType).invoke(null, 9) shouldBe 9
         }
 
-        test("MethodVisitor.buildMethod populates standalone MethodVisitor") {
+        test("MethodVisitor.emitCode populates standalone MethodVisitor") {
             val owner = InternalName("dev/gateguardian/opkode/dsl/test/StandaloneMv")
             val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES)
             cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, owner.value, null, "java/lang/Object", null)
             val desc = MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int)
-            cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "inc", desc.value, null, null).buildMethod(
+            cw.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "inc", desc.value, null, null).emitCode(
                 owner = owner,
                 access = MethodAccess.Public + MethodAccess.Static,
                 name = "inc",
                 descriptor = desc,
             ) {
-                val p = parameter(0, "x")
+                val p = param(0, "x")
                 load(p)
                 push(1)
                 add(TypeDescriptor.Int)
@@ -278,7 +279,7 @@ class ClassAndMethodBuilderSpec :
             clazz.getMethod("inc", Int::class.javaPrimitiveType).invoke(null, 41) shouldBe 42
         }
 
-        test("ClassVisitor.buildMethod and buildField append members in visitEnd, and emit allows non-local return") {
+        test("ClassVisitor.emitMethod and emitField append members in visitEnd, and emit allows non-local return") {
             val baseBytes =
                 emitClass(InternalName("dev/gateguardian/opkode/dsl/test/StreamingTarget")) {
                     defaultConstructor()
@@ -290,19 +291,19 @@ class ClassAndMethodBuilderSpec :
             cr.accept(
                 object : ClassVisitor(Opcodes.ASM9, cw) {
                     override fun visitEnd() {
-                        buildField<Int>(
+                        emitField<Int>(
                             "ADDED_CONST",
                             FieldAccess.Public + FieldAccess.Static + FieldAccess.Final,
                             value = 7,
                         )
-                        buildMethod(
+                        emitMethod(
                             owner = targetName,
                             name = "compute",
                             descriptor = MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
                             access = MethodAccess.Public + MethodAccess.Static,
                         ) {
                             val x by param(0)
-                            val doubled by local<Int>()
+                            val doubled by newLocal<Int>()
                             load(x)
                             push(2)
                             mul(TypeDescriptor.Int)
@@ -387,9 +388,9 @@ class ClassAndMethodBuilderSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Boolean),
                         MethodAccess.Public + MethodAccess.Static,
                     ) {
-                        loadParameter(0)
+                        loadParam(0)
                         ifThenElse(
-                            Condition.IsTrue,
+                            Comparison.IsTrue,
                             thenBlock = { construct(leftName) },
                             elseBlock = { construct(rightName) },
                         )
@@ -464,7 +465,7 @@ class ClassAndMethodBuilderSpec :
                     method("selfType", MethodDescriptor.of(classType), MethodAccess.Public + MethodAccess.Static) {
                         ownerType shouldBe hostName.toTypeDescriptor()
                         pushNull()
-                        returnRef()
+                        returnValue()
                     }
                 }
             BytecodeVerifier.verify(bytes)
@@ -503,11 +504,11 @@ class ClassAndMethodBuilderSpec :
             val cw = ClassWriter(0)
             cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "example/BadBuildMethodOwner", null, "java/lang/Object", null)
             shouldThrow<IllegalArgumentException> {
-                cw.buildMethod(arrName, "m", MethodDescriptor.VoidNoArgs) { returnVoid() }
+                cw.emitMethod(arrName, "m", MethodDescriptor.VoidNoArgs) { returnVoid() }
             }
             val mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "m", "()V", null, null)
             shouldThrow<IllegalArgumentException> {
-                mv.buildMethod(arrName, "m", MethodDescriptor.VoidNoArgs) { returnVoid() }
+                mv.emitCode(arrName, "m", MethodDescriptor.VoidNoArgs) { returnVoid() }
             }
         }
 
@@ -534,6 +535,146 @@ class ClassAndMethodBuilderSpec :
                     provides(InternalName("com/example/Spi"), listOf(arrName))
                 }
             }
+        }
+
+        test("invokeSuperConstructor emits aload_0, arguments, and invokespecial inside <init>") {
+            val className = InternalName("dev/gateguardian/opkode/dsl/test/SuperCtor")
+            val superName = InternalName("dev/gateguardian/opkode/dsl/test/SuperBase")
+            val superBytes =
+                emitClass(superName) {
+                    constructor(MethodDescriptor.of(TypeDescriptor.Void, TypeDescriptor.Int)) {
+                        invokeSuperConstructor(InternalName.Object)
+                        loadThis()
+                        loadParam(0)
+                        putField(superName, "base", TypeDescriptor.Int)
+                        returnVoid()
+                    }
+                    field("base", TypeDescriptor.Int, FieldAccess.Public)
+                }
+            val bytes =
+                emitClass(className, superName = superName) {
+                    field("value", TypeDescriptor.Int, FieldAccess.Public)
+                    constructor(MethodDescriptor.of(TypeDescriptor.Void, TypeDescriptor.Int)) {
+                        invokeSuperConstructor(
+                            superName,
+                            MethodDescriptor.of(TypeDescriptor.Void, TypeDescriptor.Int),
+                        ) {
+                            push(7)
+                        }
+                        loadThis()
+                        loadParam(0)
+                        putField(className, "value", TypeDescriptor.Int)
+                        returnVoid()
+                    }
+                }
+
+            val loader = InMemoryClassLoader()
+            loader.defineAndVerify(BytecodeVerifier.verify(superBytes))
+            val clazz = loader.defineAndVerify(BytecodeVerifier.verify(bytes))
+
+            val instance = clazz.getConstructor(Int::class.javaPrimitiveType).newInstance(5)
+            clazz.getDeclaredField("value").getInt(instance) shouldBe 5
+            instance.javaClass.superclass
+                .getDeclaredField("base")
+                .getInt(instance) shouldBe 7
+
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("dev/gateguardian/opkode/dsl/test/BadSuperCtorCall")) {
+                    method("notCtor", MethodDescriptor.VoidNoArgs) {
+                        invokeSuperConstructor(InternalName.Object)
+                        returnVoid()
+                    }
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("dev/gateguardian/opkode/dsl/test/BadSuperCtorDesc")) {
+                    constructor {
+                        invokeSuperConstructor(
+                            InternalName.Object,
+                            MethodDescriptor.of(TypeDescriptor.Int),
+                        )
+                        returnVoid()
+                    }
+                }
+            }
+        }
+
+        test("version-gated attributes reject classfile versions below their introduction") {
+            val host = InternalName("dev/gateguardian/opkode/dsl/test/Host")
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("dev/gateguardian/opkode/dsl/test/LowNestHost"), version = ClassVersion.Java8) {
+                    nestHost(host)
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(
+                    InternalName("dev/gateguardian/opkode/dsl/test/LowNestMember"),
+                    version = ClassVersion.Java10,
+                ) {
+                    nestMember(host)
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("dev/gateguardian/opkode/dsl/test/LowPermits"), version = ClassVersion.Java14) {
+                    permittedSubclass(host)
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(InternalName("dev/gateguardian/opkode/dsl/test/LowRecComp"), version = ClassVersion.Java15) {
+                    recordComponent("x", TypeDescriptor.Int)
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitRecord(InternalName("dev/gateguardian/opkode/dsl/test/LowRecord"), version = ClassVersion.Java15) {}
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitEnum(InternalName("dev/gateguardian/opkode/dsl/test/LowEnum"), version = ClassVersion.ofJava(4)) {}
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitAnnotation(
+                    InternalName("dev/gateguardian/opkode/dsl/test/LowAnno"),
+                    version = ClassVersion.ofJava(4),
+                ) {}
+            }
+            shouldThrow<IllegalArgumentException> {
+                emitClass(
+                    InternalName("dev/gateguardian/opkode/dsl/test/LowSig"),
+                    version = ClassVersion.ofJava(4),
+                    signature = JvmSignature("<T:Ljava/lang/Object;>Ljava/lang/Object;"),
+                ) {}
+            }
+        }
+
+        test("interface fields are normalized to public static final") {
+            val ifaceName = InternalName("dev/gateguardian/opkode/dsl/test/ConstIface")
+            val bytes =
+                emitInterface(ifaceName) {
+                    field("PLAIN", TypeDescriptor.Int, FieldAccess.Private, value = 42)
+                    field(
+                        "ALREADY",
+                        TypeDescriptor.Int,
+                        FieldAccess.Public + FieldAccess.Static + FieldAccess.Final,
+                        value = 7,
+                    )
+                }
+
+            val verified = BytecodeVerifier.verify(bytes)
+            val clazz = InMemoryClassLoader().defineAndVerify(verified)
+            clazz.isInterface.shouldBeTrue()
+
+            val plain = clazz.getField("PLAIN")
+            java.lang.reflect.Modifier
+                .isPublic(plain.modifiers)
+                .shouldBeTrue()
+            java.lang.reflect.Modifier
+                .isStatic(plain.modifiers)
+                .shouldBeTrue()
+            java.lang.reflect.Modifier
+                .isFinal(plain.modifiers)
+                .shouldBeTrue()
+            plain.get(null) shouldBe 42
+
+            clazz.getField("ALREADY").get(null) shouldBe 7
         }
     })
 

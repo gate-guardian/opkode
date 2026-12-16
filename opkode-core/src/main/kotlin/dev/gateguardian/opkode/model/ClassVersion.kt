@@ -19,7 +19,7 @@ public value class ClassVersion(
     init {
         val majorVersion = raw and MAJOR_MASK
         require(majorVersion >= MIN_MAJOR_VERSION) {
-            "Classfile major version must be >= $MIN_MAJOR_VERSION (Java 1.1), got $majorVersion (raw $raw)."
+            "Classfile major version must be >= $MIN_MAJOR_VERSION (Java 1.1), got $majorVersion (raw $raw)"
         }
     }
 
@@ -109,10 +109,10 @@ public value class ClassVersion(
             minor: Int = 0,
         ): ClassVersion {
             require(major in MIN_MAJOR_VERSION..MAJOR_MASK) {
-                "Classfile major version must be in $MIN_MAJOR_VERSION..$MAJOR_MASK, got $major."
+                "Classfile major version must be in $MIN_MAJOR_VERSION..$MAJOR_MASK, got $major"
             }
             require(minor in 0..MAJOR_MASK) {
-                "Classfile minor version must be in 0..$MAJOR_MASK, got $minor."
+                "Classfile minor version must be in 0..$MAJOR_MASK, got $minor"
             }
             return ClassVersion(major or (minor shl MINOR_SHIFT))
         }
@@ -121,7 +121,7 @@ public value class ClassVersion(
          * Creates a [ClassVersion] for the given Java release (`ofJava(21)` → major `65`).
          */
         public fun ofJava(release: Int): ClassVersion {
-            require(release >= 1) { "Java release must be >= 1, got $release." }
+            require(release >= 1) { "Java release must be >= 1, got $release" }
             return ClassVersion(release + JAVA_MAJOR_OFFSET)
         }
 

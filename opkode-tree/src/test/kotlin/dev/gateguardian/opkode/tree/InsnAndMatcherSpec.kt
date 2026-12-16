@@ -1,9 +1,10 @@
 package dev.gateguardian.opkode.tree
 
-import dev.gateguardian.opkode.Condition
+import dev.gateguardian.opkode.Comparison
 import dev.gateguardian.opkode.emit
 import dev.gateguardian.opkode.ifThenElse
 import dev.gateguardian.opkode.model.ClassAccess
+import dev.gateguardian.opkode.model.FieldRef
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
@@ -11,6 +12,7 @@ import dev.gateguardian.opkode.model.MethodRef
 import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.testfixtures.AccessFlagFixtures
 import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
+import dev.gateguardian.opkode.tryCatch
 import dev.gateguardian.opkode.util.BytecodeVerifier
 import dev.gateguardian.opkode.whileLoop
 import io.kotest.assertions.throwables.shouldThrow
@@ -21,10 +23,16 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Handle
 import org.objectweb.asm.Label
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
+import org.objectweb.asm.tree.FieldInsnNode
+import org.objectweb.asm.tree.FieldNode
 import org.objectweb.asm.tree.FrameNode
+import org.objectweb.asm.tree.InsnList
+import org.objectweb.asm.tree.InsnNode
+import org.objectweb.asm.tree.IntInsnNode
 import org.objectweb.asm.tree.JumpInsnNode
 import org.objectweb.asm.tree.LabelNode
 import org.objectweb.asm.tree.LdcInsnNode
@@ -101,7 +109,8 @@ class InsnAndMatcherSpec :
                     push(1)
                     store(2, TypeDescriptor.Int)
                     whileLoop(
-                        condition = Condition.IntLe,
+                        comparison = Comparison.Le,
+                        type = TypeDescriptor.Int,
                         pushCondition = {
                             load(2, TypeDescriptor.Int)
                             load(0, TypeDescriptor.Int)
@@ -115,7 +124,7 @@ class InsnAndMatcherSpec :
                     }
                     load(1, TypeDescriptor.Int)
                     ifThenElse(
-                        Condition.GtZero,
+                        Comparison.Gt,
                         thenBlock = {
                             load(1, TypeDescriptor.Int)
                             returnValue(TypeDescriptor.Int)
@@ -371,5 +380,118 @@ class InsnAndMatcherSpec :
                 }
             tryMn.findFirstMatch(pushPop).shouldBeNull()
             tryMn.findFirstMatch(pushPop, boundary = MatchBoundary.Unrestricted).shouldNotBeNull()
+        }
+
+        test("InsnList and MethodNode mutations merge declared try/catch blocks") {
+            val tcbs = mutableListOf<TryCatchBlockNode>()
+            val insns =
+                InsnList().apply {
+                    add { push(0) }
+                    add(tcbs) {
+                        tryCatch<java.io.IOException>({ pop() }, { pop() })
+                    }
+                    add { returnVoid() }
+                }
+            tcbs shouldHaveSize 1
+            tcbs[0].type shouldBe "java/io/IOException"
+            insns.realInsnCount shouldBe 5
+
+            val mn = MethodNode(Opcodes.ACC_PUBLIC, "guarded", "()V", null, null)
+            mn.addInsns { push(0) }
+            mn.insertInsnsBefore(mn.instructions.first) { nop() }
+            mn.instructions.first.opcode shouldBe Opcodes.NOP
+
+            mn.replaceInsn(mn.instructions.last) {
+                tryCatch<IllegalStateException>({ pop() }, { pop() })
+            }
+            mn.tryCatchBlocks shouldHaveSize 1
+            mn.tryCatchBlocks[0].type shouldBe "java/lang/IllegalStateException"
+
+            shouldThrow<IllegalArgumentException> {
+                buildInsnList {
+                    tryCatch<java.io.IOException>({ pop() }, { pop() })
+                }
+            }
+            shouldThrow<IllegalArgumentException> {
+                InsnList().add {
+                    tryCatch<java.io.IOException>({ pop() }, { pop() })
+                }
+            }
+        }
+
+        test("emit(node) splices prebuilt nodes and InsnLists into emit streams") {
+            val fragment =
+                buildInsnList {
+                    push(7)
+                    pop()
+                }
+            val mn = MethodNode(Opcodes.ACC_PUBLIC, "m", "()V", null, null)
+            mn.emit {
+                push(1)
+                emit(LdcInsnNode("spliced"))
+                emit(fragment)
+                push(2)
+            }
+
+            mn.instructions.map { it.opcode } shouldBe
+                listOf(
+                    Opcodes.ICONST_1,
+                    Opcodes.LDC,
+                    Opcodes.BIPUSH,
+                    Opcodes.POP,
+                    Opcodes.ICONST_2,
+                )
+            (mn.instructions[1] as LdcInsnNode).cst shouldBe "spliced"
+            fragment.size() shouldBe 2
+        }
+
+        test("labelNode bridges visitor labels to their inserted LabelNode") {
+            val mn = MethodNode(Opcodes.ACC_PUBLIC, "m", "()V", null, null)
+            val target = Label()
+            mn.emit {
+                goto(target)
+                markLabel(target)
+                returnVoid()
+            }
+
+            target.labelNode shouldBe mn.instructions[1]
+            target.labelNode shouldBe target.labelNode
+
+            val fresh = Label()
+            fresh.labelNode.label shouldBe fresh
+        }
+
+        test("methodRef/fieldRef lift member nodes and toHandle dispatches on opcode") {
+            val cn = ClassNode().apply { name = "a/B" }
+            val fn = FieldNode(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "COUNT", "I", null, null)
+            val mn = MethodNode(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "total", "()I", null, null)
+
+            fn.fieldRef(cn) shouldBe FieldRef(InternalName("a/B"), "COUNT", TypeDescriptor.Int)
+            mn.methodRef(cn) shouldBe MethodRef(InternalName("a/B"), "total", MethodDescriptor("()I"))
+
+            MethodInsnNode(Opcodes.INVOKEVIRTUAL, "a/B", "m", "()V", false).toHandle() shouldBe
+                Handle(Opcodes.H_INVOKEVIRTUAL, "a/B", "m", "()V", false)
+            MethodInsnNode(Opcodes.INVOKESPECIAL, "a/B", "<init>", "()V", false).toHandle() shouldBe
+                Handle(Opcodes.H_NEWINVOKESPECIAL, "a/B", "<init>", "()V", false)
+            FieldInsnNode(Opcodes.GETSTATIC, "a/B", "COUNT", "I").toHandle() shouldBe
+                Handle(Opcodes.H_GETSTATIC, "a/B", "COUNT", "I", false)
+
+            shouldThrow<IllegalArgumentException> {
+                MethodInsnNode(Opcodes.NOP, "a/B", "m", "()V", false).toHandle()
+            }
+        }
+
+        test("pushInsn picks the most compact constant encoding") {
+            (pushInsn(-1) as InsnNode).opcode shouldBe Opcodes.ICONST_M1
+            (pushInsn(5) as InsnNode).opcode shouldBe Opcodes.ICONST_5
+            (pushInsn(127) as IntInsnNode).opcode shouldBe Opcodes.BIPUSH
+            (pushInsn(128) as IntInsnNode).opcode shouldBe Opcodes.SIPUSH
+            (pushInsn(40000) as LdcInsnNode).cst shouldBe 40000
+            (pushInsn(0L) as InsnNode).opcode shouldBe Opcodes.LCONST_0
+            (pushInsn(1L) as InsnNode).opcode shouldBe Opcodes.LCONST_1
+            (pushInsn(2f) as InsnNode).opcode shouldBe Opcodes.FCONST_2
+            (pushInsn(-0.0f) as LdcInsnNode).cst shouldBe -0.0f
+            (pushInsn(0.0) as InsnNode).opcode shouldBe Opcodes.DCONST_0
+            (pushInsn(-0.0) as LdcInsnNode).cst shouldBe -0.0
         }
     })

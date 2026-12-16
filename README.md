@@ -23,7 +23,7 @@
 ## Why opkode
 
 - **Zero-Overhead Value Types** — Validated `InternalName`, `TypeDescriptor`, `MethodDescriptor`, and JVMS-isolated access flag sets (`ClassAccess`, `MethodAccess`, `FieldAccess`) compile down to inline values, preventing descriptor typos and flag collisions (`ACC_VOLATILE` vs `ACC_BRIDGE`) at compile time.
-- **Structured Bytecode & Class DSL** — Generate classes, interfaces, records, enums, annotations, and modules with `by param` / `by local` slot delegates, `reified` instruction overloads, and structured `ifThenElse`, `whileLoop`, `intSwitch`, and `tryCatch` blocks backed by Kotlin `callsInPlace` contracts.
+- **Structured Bytecode & Class DSL** — Generate classes, interfaces, records, enums, annotations, and modules with `by param` / `by newLocal` slot delegates, `reified` instruction overloads, and structured `ifThenElse`, `whileLoop`, `intSwitch`, and `tryCatch` blocks backed by Kotlin `callsInPlace` contracts.
 - **Non-Reflective Frame Resolution** — `ClassHierarchy` and `HierarchyClassWriter` compute stack map frames directly from class headers, byte streams, directories, and ZIP/JAR archives, avoiding `ClassWriter.getCommonSuperClass`'s `Class.forName` failures on unloaded or cross-loader hierarchies.
 - **Declarative Tree Pattern Matching** — `opkode-tree` layers mutation-safe traversal, `RangePreservation`-aware range rewriting, and `InsnMatcher` 2.0 (named captures + basic-block boundaries) over `asm-tree`.
 
@@ -31,7 +31,7 @@
 | :--- | :--- | :--- | :--- |
 | **Minimum Runtime JDK** | Java 8+ | Java 24+ | **Java 8+** |
 | **Descriptors & Access Flags** | Raw `String` & `Int` bitmasks | Strongly typed JDK interfaces | **Inline Kotlin `value class`es & isolated flag sets** |
-| **Control Flow & Local Slots** | Manual `Label`s & `J`/`D` slot math | `CodeBuilder` block helpers | **Inline DSL (`ifThenElse`, `whileLoop`, `intSwitch`, `tryCatch`) + `by param` / `by local`** |
+| **Control Flow & Local Slots** | Manual `Label`s & `J`/`D` slot math | `CodeBuilder` block helpers | **Inline DSL (`ifThenElse`, `whileLoop`, `intSwitch`, `tryCatch`) + `by param` / `by newLocal`** |
 | **Offline Frame Computation** | Reflective `Class.forName` by default | Built-in `ClassHierarchyResolver` | **Non-reflective `ClassHierarchy` & `HierarchyClassWriter`** |
 | **Multi-Insn Pattern Rewriting** | Manual `AbstractInsnNode` cursor loops | Stream transforms (single-element) | **Declarative `InsnMatcher` 2.0 with named captures & `MatchBoundary`** |
 | **ASM Ecosystem Interop** | Native | Separate object model | **1:1 zero-copy (`ClassVisitor`, `MethodVisitor`, `ClassNode`, `InsnList`)** |
@@ -86,7 +86,7 @@ opkode-util = { module = "dev.gateguardian.opkode:opkode-util" }
 Emit a class implementing `IntUnaryOperator`, verify its stack map frames offline, load it in memory, and invoke it:
 
 ```kotlin
-import dev.gateguardian.opkode.Condition
+import dev.gateguardian.opkode.Comparison
 import dev.gateguardian.opkode.buildClass
 import dev.gateguardian.opkode.ifThenElse
 import dev.gateguardian.opkode.model.InternalName
@@ -96,33 +96,31 @@ import dev.gateguardian.opkode.model.internalName
 import dev.gateguardian.opkode.mul
 import dev.gateguardian.opkode.returnValue
 import dev.gateguardian.opkode.util.verify
-import org.objectweb.asm.ClassWriter
 import java.util.function.IntUnaryOperator
 
-val writer = ClassWriter(ClassWriter.COMPUTE_FRAMES)
-writer.buildClass(
-    name = InternalName("example/ClampAndSquare"),
-    interfaces = listOf(IntUnaryOperator::class.internalName),
-) {
-    defaultConstructor()
+val bytecode =
+    buildClass(
+        name = InternalName("example/ClampAndSquare"),
+        interfaces = listOf(IntUnaryOperator::class.internalName),
+    ) {
+        defaultConstructor()
 
-    method("applyAsInt", MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int)) {
-        val x by param(0)
+        method("applyAsInt", MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int)) {
+            val x by param(0)
 
-        load(x)
-        ifThenElse(
-            condition = Condition.LtZero,
-            thenBlock = { push(0) },
-            elseBlock = {
-                load(x)
-                load(x)
-                mul<Int>()
-            },
-        )
-        returnValue<Int>()
-    }
-}
-val bytecode = writer.toByteArray().verify()
+            load(x)
+            ifThenElse(
+                comparison = Comparison.Lt,
+                thenBlock = { push(0) },
+                elseBlock = {
+                    load(x)
+                    load(x)
+                    mul<Int>()
+                },
+            )
+            returnValue<Int>()
+        }
+    }.verify()
 
 // opkode does not load generated classes; use any ClassLoader to run them
 val loader = object : ClassLoader() {
@@ -137,11 +135,11 @@ check(fn.applyAsInt(7) == 49)
 
 ### 1. Build & Emit — Streaming Classes, Hierarchy, and Control Flow (`opkode-core`)
 
-`opkode-core` keeps zero-copy `ClassVisitor.build*` / `MethodVisitor.buildMethod` / `FieldVisitor.buildField` streaming builders and `CodeEmitter` in the root package (`dev.gateguardian.opkode`), with typed JVMS models, `methodDescriptor`, `typePath`, and generic `Signatures` builders in `dev.gateguardian.opkode.model`; `ClassFileSource` and `ClassPath` (directories, JAR / Multi-Release JAR, `.jmod`, `jrt:/`, JDK homes, `ct.sym`) in `dev.gateguardian.opkode.classpath`, plus `ClassHierarchyResolver`, `HierarchyCache`, `ClassHierarchy`, `ClassInfo`, `ClassResolutionException` / `UnresolvedClassException` / `BadClassFileException`, and `HierarchyClassWriter` in `dev.gateguardian.opkode.hierarchy`.
+`opkode-core` keeps zero-copy `ClassVisitor.emit*` / `MethodVisitor.emitCode` / `FieldVisitor.emitField` streaming builders and `CodeEmitter` in the root package (`dev.gateguardian.opkode`), with typed JVMS models, `methodDescriptor`, `typePath`, and generic `Signatures` builders in `dev.gateguardian.opkode.model`; `ClassFileSource` and `ClassPath` (directories, JAR / Multi-Release JAR, `.jmod`, `jrt:/`, JDK homes, `ct.sym`) in `dev.gateguardian.opkode.classpath`, plus `ClassHierarchyResolver`, `HierarchyCache`, `ClassHierarchy`, `ClassInfo`, `ClassResolutionException` / `UnresolvedClassException` / `BadClassFileException`, and `HierarchyClassWriter` in `dev.gateguardian.opkode.hierarchy`.
 
 ```kotlin
 import dev.gateguardian.opkode.add
-import dev.gateguardian.opkode.buildRecord
+import dev.gateguardian.opkode.emitRecord
 import dev.gateguardian.opkode.dup
 import dev.gateguardian.opkode.intSwitch
 import dev.gateguardian.opkode.model.InternalName
@@ -154,7 +152,7 @@ import org.objectweb.asm.ClassWriter
 
 // Synthesizes canonical constructor, x()/y() accessors, and invokedynamic equals/hashCode/toString
 val writer = ClassWriter(ClassWriter.COMPUTE_FRAMES)
-writer.buildRecord(InternalName("example/Point")) {
+writer.emitRecord(InternalName("example/Point")) {
     component<Int>("x")
     component<Int>("y")
 
@@ -186,11 +184,11 @@ val pointBytes = writer.toByteArray()
 | :--- | :--- |
 | **Descriptors & Versions** | `InternalName`, `TypeDescriptor`, `MethodDescriptor` (`methodDescriptor { param<Int>(); returns<String>() }`, `MethodDescriptor.of<R>()`, `void(...)`), `ClassValue`-cached `of(...)`, bidirectional primitive/wrapper mapping (`boxedInternalNameOrNull`, `boxedTypeOrNull`, `unboxedTypeOrNull`), `TypeKind` (`isSubword`, `wrapperInternalName`), `ClassVersion` (with preview bit support), destructurable `FieldRef` & `MethodRef`, and pure `remap` / `remapConstant` helpers. |
 | **Isolated Access Flags** | Location-specific `ClassAccess`, `InnerClassAccess`, `FieldAccess`, `MethodAccess`, `ParameterAccess`, `ModuleAccess`, `ModuleRequireAccess`, and `ModulePackageAccess` sets with scope DSL (`MethodAccess { Public + Static }`). |
-| **Class & Member DSL** | Streaming `ClassVisitor.build*` / `buildMethod` / `buildField` adapters and `MethodVisitor.buildMethod` (`dev.gateguardian.opkode`). |
-| **Structured `CodeEmitter`** | `MethodVisitor.emit` fragment emitter, `by param(i)` / `by local<T>()` LVT-aware delegates, scoped `withLocal`, `reified` ops (`add<T>()`, `convertPrimitive<From, To>()`, `box<T>()`, exact `unbox<T>()` vs `unboxNumber<T>()`, `construct<T>()`, `invokeVirtual<Owner>()`), `returnConstant` / `returnNull`, `ifThen` / `ifThenElse`, `jumpIfLong` / `jumpIfFloat` / `jumpIfDouble` (`Comparison`), `whileLoop` / `doWhileLoop` / `loop`, `intSwitch`, low-level `tableSwitch` / `lookupSwitch`, single-block `tryCatch`, and explicit `frame(listOf(...))` / `appendFrame` / `chopFrame` / `sameFrame` helpers. |
-| **Dynamic & Annotations** | Typed `Handles`, `BootstrapMethods`, `invokeDynamic`, `invokeLambda`, `stringConcat`, `constantDynamic`, unified `AnnotationBuilder` (`this["k"] = v`, `annotation<A>`, `array(...)`, type & parameter annotations), and `typePath` (`dev.gateguardian.opkode.model`). |
+| **Class & Member DSL** | Streaming `ClassVisitor.emit*` / `emitMethod` / `emitField` adapters and `MethodVisitor.emitCode`, plus `ByteArray`-returning `buildClass` / `buildInterface` / `buildEnum` / `buildRecord` / `buildAnnotation` / `buildModule` entries (auto `COMPUTE_FRAMES` + self-registration) and `buildClasses(hierarchy) { declare; build* }` batch emission, with classfile-version gating for version-locked attributes (`nestHost`/`nestMember`, `permittedSubclass`, `recordComponent`, generic signatures, enums, annotations) and JVMS-normalized interface fields (`dev.gateguardian.opkode`). |
+| **Structured `CodeEmitter`** | `MethodVisitor.emit` fragment emitter, `by param(i)` / `by newLocal<T>()` LVT-aware delegates, scoped `withLocal`, `reified` ops (`add<T>()`, `convertPrimitive<From, To>()`, `box<T>()`, exact `unbox<T>()` vs `unboxNumber<T>()`, `construct<T>()`, `invokeVirtual<Owner>()`), `returnValue()` / `returnNull` / `returnDefault`, `invokeSuperConstructor`, `ifThen` / `ifThenElse`, `jumpIfCompare` (`Comparison`), `Any`-keyed `label`/`markLabel`, raw `localVariable` LVT escape hatch, plus legacy `jsr`/`ret`, `whileLoop` / `doWhileLoop` / `loop`, escapable `block { exit -> }`, `intSwitch`, low-level `tableSwitch` / `lookupSwitch`, single-block `tryCatch` (with multi-type `catch(listOf(...))` shared handlers and javac-style duplicated `finally`), and explicit `frame(listOf(...))` / `appendFrame` / `chopFrame` / `sameFrame` helpers. |
+| **Dynamic & Annotations** | Typed `Handles`, `BootstrapMethods`, `invokeDynamic`, `lambda`, `stringConcat`, `constantDynamic`, unified `AnnotationBuilder` (`this["k"] = v`, `annotation<A>`, `array(...)`, type & parameter annotations), and `typePath` (`dev.gateguardian.opkode.model`). |
 | **Classpath (`opkode-core`)** | `ClassFileSource` and `Closeable` `ClassPath` (`of`, `ofDirectory`, `ofJar` with Multi-Release JAR support, `ofJmod`, `ofJrt`, `ofJdkHome`, `ofJdkRelease` for `ct.sym`, `entries()`) (`dev.gateguardian.opkode.classpath`). |
-| **Hierarchy Resolution (`opkode-core`)** | Layered `ClassHierarchyResolver` (`Empty`, `Default`, `of`, `of(interfaces, superClasses)`, `ofSource`, `ofBytes`, `ofStream`, `ofClassLoader`, `+`, `withSelf`, `map`, `cached()`, `cached(maxEntries)`, `cached(HierarchyCache)`), `ClassHierarchy` (`lenient()`, `strict()`, `skipBadClassFiles()`, `isSubTypeOf`, `commonSuperClass`, `superClassChain`, `allInterfaces`, `superTypes`), `ClassInfo`, and `HierarchyClassWriter` (`write`, `asSelfRegisteringVisitor()`, `ClassReader`) (`dev.gateguardian.opkode.hierarchy`). |
+| **Hierarchy Resolution (`opkode-core`)** | Layered `ClassHierarchyResolver` (`Empty`, `Default`, `of`, `of(interfaces, superClasses)`, `ofSource`, `ofBytes`, `ofStream`, `ofClassLoader`, `+`, `withSelf`, `map`, `cached()`, `cached(maxEntries)`, `cached(HierarchyCache)`), `ClassHierarchy` (`lenient()`, `strict()`, `skipBadClassFiles()`, `isSubtypeOf`, `commonSuperClass`, `superclassChain`, `allInterfaces`, `superTypes`), `ClassInfo`, and `HierarchyClassWriter` (`write`, `asSelfRegisteringVisitor()`, `ClassReader`) (`dev.gateguardian.opkode.hierarchy`). |
 
 ### 2. Match and Rewrite — Declarative Tree Transformations (`opkode-tree`)
 
@@ -230,7 +228,7 @@ val transformedBytes = classNode.toByteArray()
 | :--- | :--- |
 | **Node I/O & Interop** | `ByteArray.toClassNode()`, `ClassFileSource.readClassNode()`, `ClassPath.forEachClassNode()`, `ClassNode.toClassInfo()`, `Iterable/Map<ClassNode>.toClassHierarchyResolver()` / `toClassHierarchy()`, `ClassNode.toByteArray(hierarchy)` / `toByteArray(writer)`, `buildClassNode`, `ClassNode.addField<T>()`, and `ClassNode.addMethod()`. |
 | **Safe Traversal** | Mutation-safe `forEachRealInsn` and `forEachInsnOfType<T>`, `realInsnsOfType<T>()`, and constant extractors (`intConstantOrNull`, `longConstantOrNull`, `stringConstantOrNull`, `constantValueOrNull`). |
-| **Range-Aware Mutation** | `buildInsnList` with full `CodeEmitter` control flow, single-node `replace` / `insertBefore`, and `RangePreservation`-aware `replaceRange` / `removeRange` (accepting `InsnMatch` directly). |
+| **Range-Aware Mutation** | `buildInsnList` with full `CodeEmitter` control flow, single-node `replace` / `insertBefore`, `RangePreservation`-aware `replaceRange` / `removeRange` (accepting `InsnMatch` directly), and `try`/`catch`-block-merging `InsnList`/`MethodNode` variants (`addInsns`, `insertInsnsBefore`, `replaceInsn`, `replaceInsnRange`). Prebuilt-node splicing via `emit(node)`/`emit(insns)`, `Label.labelNode` bridging, `methodRef`/`fieldRef`/`toHandle` member lifting, and `pushInsn` compact-constant factories round out tree-side work. |
 | **`InsnMatcher` 2.0** | `insnPattern` and inline `findFirstMatch` / `findMatches`, `reified` node steps (`insn<T>`, `typeInsn<T>`, `fieldInsn<Owner, Type>`, `methodInsn<Owner>`, `ldc<T>`), named `capture(...)` slices (`match["name"]`, `captureNodes<T>()`), `MatchBoundary` (`BasicBlock`, `Label`, `Unrestricted`), `replaceAllMatches`, and `rewriteAllMatches`. |
 | **Annotations & Legacy** | Reified `findAnnotation<A>()`, `addAnnotation<A>`, `ann.getTyped<T>()`, `ann.getTypedList<T>()`, `ann["k"] = v`, and unboxed primitive array handling. |
 
@@ -239,8 +237,8 @@ val transformedBytes = classNode.toByteArray()
 `opkode-util` validates generated or transformed classes structurally and via data-flow analysis using `ClassHierarchy`—even when none of the target classes exist in a `ClassLoader`.
 
 ```kotlin
-import dev.gateguardian.opkode.Condition
-import dev.gateguardian.opkode.buildClass
+import dev.gateguardian.opkode.Comparison
+import dev.gateguardian.opkode.emitClass
 import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
 import dev.gateguardian.opkode.hierarchy.HierarchyClassWriter
 import dev.gateguardian.opkode.construct
@@ -259,11 +257,11 @@ val hierarchy =
 
 val callerBytes =
     HierarchyClassWriter(hierarchy).write {
-        buildClass(name = InternalName("example/Dispatcher")) {
+        emitClass(name = InternalName("example/Dispatcher")) {
             method("pick", MethodDescriptor.of(baseName.toTypeDescriptor(), TypeDescriptor.Boolean)) {
-                loadParameter(0)
+                loadParam(0)
                 ifThenElse(
-                    condition = Condition.IsTrue,
+                    comparison = Comparison.IsTrue,
                     thenBlock = { construct(subAName) }, // merges to `Base` without loading classes
                     elseBlock = { construct(subBName) },
                 )
@@ -279,14 +277,15 @@ val verified = BytecodeVerifier.verify(callerBytes, VerificationOptions(hierarch
 | Area | Key Capabilities |
 | :--- | :--- |
 | **Offline Verification** | `BytecodeVerifier` (`verify`, multi-error `diagnose`, and `ByteArray` / `ClassNode` extension shortcuts) with `VerificationOptions` (`minVersion` / `maxVersion`, `allowedLegacyAttributes` for `NestMate` / `Record` / `PermittedSubclasses`) combining `CheckClassAdapter`, `HierarchyClassWriter`, and `ClassHierarchy`-backed data-flow verification. |
+| **Debug Rendering** | `toText()` on `AbstractInsnNode`, `InsnList`, `MethodNode`, and `ClassNode` — one-call `javap`-style `Textifier` output for inspecting generated trees without wiring up visitors. |
 
 ## Modules
 
 | Module | Coordinates | Transitive API | Purpose |
 | :--- | :--- | :--- | :--- |
-| `opkode-core` | `dev.gateguardian.opkode:opkode-core` | `org.ow2.asm:asm` | Value-typed descriptors, generic signatures, type paths & access flags (`dev.gateguardian.opkode.model`), streaming `ClassVisitor.build*` / `MethodVisitor.buildMethod` / `FieldVisitor.buildField` adapters, `CodeEmitter`, and structured control flow (`dev.gateguardian.opkode`); `ClassFileSource`/`ClassPath` (`dev.gateguardian.opkode.classpath`) and `ClassHierarchyResolver`/`ClassHierarchy`/`HierarchyClassWriter` (`dev.gateguardian.opkode.hierarchy`). |
+| `opkode-core` | `dev.gateguardian.opkode:opkode-core` | `org.ow2.asm:asm` | Value-typed descriptors, generic signatures, type paths & access flags (`dev.gateguardian.opkode.model`), streaming `ClassVisitor.emit*` / `MethodVisitor.emitCode` / `FieldVisitor.emitField` adapters, `CodeEmitter`, and structured control flow (`dev.gateguardian.opkode`); `ClassFileSource`/`ClassPath` (`dev.gateguardian.opkode.classpath`) and `ClassHierarchyResolver`/`ClassHierarchy`/`HierarchyClassWriter` (`dev.gateguardian.opkode.hierarchy`). |
 | `opkode-tree` | `dev.gateguardian.opkode:opkode-tree` | `opkode-core`, `org.ow2.asm:asm-tree` | `ClassNode` I/O, `ClassFileSource`/`ClassPath` interop, mutation-safe traversal, range-preserving edits, `InsnMatcher` 2.0, and `AnnotationNode` extensions (`dev.gateguardian.opkode.tree`). |
-| `opkode-util` | `dev.gateguardian.opkode:opkode-util` | `opkode-core`, `asm-tree`, `asm-util` | Non-reflective `BytecodeVerifier` (`verify` & multi-error `diagnose`) (`dev.gateguardian.opkode.util`). |
+| `opkode-util` | `dev.gateguardian.opkode:opkode-util` | `opkode-core`, `asm-tree`, `asm-util` | Non-reflective `BytecodeVerifier` (`verify` & multi-error `diagnose`) and `toText()` debug rendering (`dev.gateguardian.opkode.util`). |
 | `opkode-bom` | `dev.gateguardian.opkode:opkode-bom` | *(platform constraints)* | Maven BOM / Gradle Java Platform aligning all published `opkode-*` versions. |
 | `opkode-core` `testFixtures` | *(internal)* | `opkode-core`, `asm`, `asm-tree` | Unpublished `JSR`/`RET`, hierarchy, and access-flag bytecode fixtures plus `InMemoryClassLoader` for internal test suites (`dev.gateguardian.opkode.testfixtures`). |
 

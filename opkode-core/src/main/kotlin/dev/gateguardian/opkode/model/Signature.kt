@@ -23,7 +23,7 @@ public sealed interface TypeSignature {
     ) : TypeSignature {
         init {
             require(descriptor.isPrimitive || descriptor.isVoid) {
-                "Signature base type requires a primitive or void descriptor, got '${descriptor.value}'."
+                "Signature base type requires a primitive or void descriptor, got '${descriptor.value}'"
             }
         }
     }
@@ -33,9 +33,9 @@ public sealed interface TypeSignature {
         public val name: String,
     ) : TypeSignature {
         init {
-            require(name.isNotEmpty()) { "Type variable name must not be empty." }
+            require(name.isNotEmpty()) { "Type variable name must not be empty" }
             require(name.none { it in ".;[/<>:" }) {
-                "Type variable name '$name' contains illegal signature character."
+                "Type variable name '$name' contains illegal signature character"
             }
         }
     }
@@ -55,7 +55,7 @@ public sealed interface TypeSignature {
         public val suffixes: List<Suffix> = emptyList(),
     ) : TypeSignature {
         init {
-            require(!owner.isArray) { "Class type signature requires a class name, got '${owner.value}'." }
+            require(!owner.isArray) { "Class type signature requires a class name, got '${owner.value}'" }
         }
 
         /** An inner-class `SimpleClassTypeSignature` segment. */
@@ -103,7 +103,7 @@ private fun requireReference(
     type: TypeSignature,
     context: String,
 ) {
-    require(type !is TypeSignature.Primitive) { "$context must be a reference type signature." }
+    require(type !is TypeSignature.Primitive) { "$context must be a reference type signature" }
 }
 
 internal fun TypeSignature.emitTo(out: StringBuilder) {

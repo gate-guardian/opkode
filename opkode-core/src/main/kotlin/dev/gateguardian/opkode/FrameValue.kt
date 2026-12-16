@@ -82,7 +82,7 @@ public fun CodeEmitter.appendFrame(locals: List<FrameValue>) {
  * Emits a `chop_frame` (`F_CHOP`) dropping the last [count] locals.
  */
 public fun CodeEmitter.chopFrame(count: Int) {
-    require(count in 1..MAX_CHOP_LOCALS) { "F_CHOP frame count must be 1..$MAX_CHOP_LOCALS, got $count." }
+    require(count in 1..MAX_CHOP_LOCALS) { "F_CHOP frame count must be 1..$MAX_CHOP_LOCALS, got $count" }
     mv.visitFrame(Opcodes.F_CHOP, count, null, 0, null)
 }
 

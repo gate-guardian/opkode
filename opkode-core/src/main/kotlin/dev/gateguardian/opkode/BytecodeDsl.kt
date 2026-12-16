@@ -5,5 +5,5 @@ package dev.gateguardian.opkode
  * scopes), preventing implicit access to outer receivers inside nested DSL lambdas.
  */
 @DslMarker
-@Target(kotlin.annotation.AnnotationTarget.CLASS, kotlin.annotation.AnnotationTarget.TYPE)
+@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPE)
 public annotation class BytecodeDsl

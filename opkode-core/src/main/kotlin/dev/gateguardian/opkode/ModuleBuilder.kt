@@ -31,7 +31,7 @@ public class ModuleBuilder internal constructor(
         type: InternalName,
         visible: Boolean,
         block: AnnotationBuilder.() -> Unit,
-    ): Unit = cv.emitAnnotation(type, visible, block)
+    ): Unit = cv.annotate(type, visible, block)
 
     /**
      * Emits a custom `module-info` `attribute_info` entry (JVMS §4.7) not modeled by the DSL.
@@ -45,7 +45,7 @@ public class ModuleBuilder internal constructor(
      * Records the `ModuleMainClass` attribute (`visitMainClass`).
      */
     public fun mainClass(mainClass: InternalName) {
-        require(!mainClass.isArray) { "Module main class cannot be an array type ('${mainClass.value}')." }
+        require(!mainClass.isArray) { "Module main class cannot be an array type ('${mainClass.value}')" }
         actions.add { mv -> mv.visitMainClass(mainClass.value) }
     }
 
@@ -71,7 +71,7 @@ public class ModuleBuilder internal constructor(
         access: ModuleRequireAccess = ModuleRequireAccess.None,
         version: String? = null,
     ) {
-        require(module.isNotEmpty()) { "Required module name must not be empty." }
+        require(module.isNotEmpty()) { "Required module name must not be empty" }
         actions.add { mv -> mv.visitRequire(module, access.raw, version) }
     }
 
@@ -107,7 +107,7 @@ public class ModuleBuilder internal constructor(
      * Declares a `uses` service dependency (`visitUse`).
      */
     public fun uses(service: InternalName) {
-        require(!service.isArray) { "Module service interface cannot be an array type ('${service.value}')." }
+        require(!service.isArray) { "Module service interface cannot be an array type ('${service.value}')" }
         actions.add { mv -> mv.visitUse(service.value) }
     }
 
@@ -123,8 +123,8 @@ public class ModuleBuilder internal constructor(
         service: InternalName,
         implementations: List<InternalName>,
     ) {
-        require(!service.isArray) { "Module service interface cannot be an array type ('${service.value}')." }
-        require(implementations.isNotEmpty()) { "provides('${service.value}') requires at least one implementation." }
+        require(!service.isArray) { "Module service interface cannot be an array type ('${service.value}')" }
+        require(implementations.isNotEmpty()) { "provides('${service.value}') requires at least one implementation" }
         val implNames =
             Array(implementations.size) { index ->
                 implementations[index].requireClassName("Module service implementation").value
@@ -156,7 +156,7 @@ public class ModuleBuilder internal constructor(
 }
 
 private fun normalizePackageName(packageName: String): String {
-    require(packageName.isNotEmpty()) { "Module package name must not be empty." }
+    require(packageName.isNotEmpty()) { "Module package name must not be empty" }
     val internal = packageName.replace('.', '/')
     require(!internal.startsWith('/') && !internal.endsWith('/') && !internal.contains("//")) {
         "Invalid module package name: '$packageName'"

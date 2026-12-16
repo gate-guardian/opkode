@@ -72,14 +72,14 @@ public value class InternalName(
      */
     public fun arrayOf(dimensions: Int = 1): InternalName {
         require(dimensions in 1..MAX_ARRAY_DIMENSIONS) {
-            "Array dimensions must be in 1..$MAX_ARRAY_DIMENSIONS, got $dimensions."
+            "Array dimensions must be in 1..$MAX_ARRAY_DIMENSIONS, got $dimensions"
         }
         var existing = 0
         while (existing < value.length && value[existing] == '[') {
             existing++
         }
         require(dimensions <= MAX_ARRAY_DIMENSIONS - existing) {
-            "Total array dimensions must not exceed $MAX_ARRAY_DIMENSIONS, got ${existing + dimensions}."
+            "Total array dimensions must not exceed $MAX_ARRAY_DIMENSIONS, got ${existing + dimensions}"
         }
         val prefix = "[".repeat(dimensions)
         return if (isArray) InternalName("$prefix$value") else InternalName("${prefix}L$value;")
@@ -136,7 +136,7 @@ public value class InternalName(
          */
         public fun of(clazz: Class<*>): InternalName {
             require(!clazz.isPrimitive) {
-                "Primitive class '${clazz.name}' has no InternalName; use TypeDescriptor.of(...) instead."
+                "Primitive class '${clazz.name}' has no InternalName; use TypeDescriptor.of(...) instead"
             }
             return classInternalNameCache.get(clazz)
         }
@@ -157,7 +157,7 @@ public value class InternalName(
          */
         public fun of(asmType: Type): InternalName {
             require(asmType.sort == Type.OBJECT || asmType.sort == Type.ARRAY) {
-                "ASM Type '${asmType.descriptor}' is not an object or array type."
+                "ASM Type '${asmType.descriptor}' is not an object or array type"
             }
             return InternalName(asmType.internalName)
         }
@@ -175,8 +175,9 @@ public val KClass<*>.internalName: InternalName
  */
 public fun Type.toInternalName(): InternalName = InternalName.of(this)
 
+@PublishedApi
 internal fun InternalName.requireClassName(context: String): InternalName {
-    require(!isArray) { "$context cannot be an array type ('$value')." }
+    require(!isArray) { "$context cannot be an array type ('$value')" }
     return this
 }
 

@@ -259,7 +259,7 @@ class DynamicAndAnnotationsSpec :
                 .invoke(null, "ver", 10) shouldBe "[ver#10]"
         }
 
-        test("invokeLambda synthesizes metafactory and Serializable altMetafactory lambdas") {
+        test("lambda synthesizes metafactory and Serializable altMetafactory lambdas") {
             val className = InternalName("dev/gateguardian/opkode/test/LambdaHost")
             val implDesc = MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.String, TypeDescriptor.String)
             val fnType = TypeDescriptor.of(Function::class.java)
@@ -267,14 +267,14 @@ class DynamicAndAnnotationsSpec :
             val bytes =
                 emitClass(className, version = ClassVersion.Java8) {
                     method("join", implDesc, MethodAccess.Private + MethodAccess.Static) {
-                        loadParameter(0)
+                        loadParam(0)
                         push(":")
                         invokeVirtual(
                             InternalName.String,
                             "concat",
                             MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.String),
                         )
-                        loadParameter(1)
+                        loadParam(1)
                         invokeVirtual(
                             InternalName.String,
                             "concat",
@@ -295,8 +295,8 @@ class DynamicAndAnnotationsSpec :
                         MethodDescriptor.of(fnType, TypeDescriptor.String),
                         MethodAccess.Public + MethodAccess.Static,
                     ) {
-                        loadParameter(0)
-                        invokeLambda(
+                        loadParam(0)
+                        lambda(
                             sam = sam,
                             factoryDescriptor = MethodDescriptor.of(fnType, TypeDescriptor.String),
                             implementation = Handles.invokeStatic(className, "join", implDesc),
@@ -309,8 +309,8 @@ class DynamicAndAnnotationsSpec :
                         MethodDescriptor.of(fnType, TypeDescriptor.String),
                         MethodAccess.Public + MethodAccess.Static,
                     ) {
-                        loadParameter(0)
-                        invokeLambda(
+                        loadParam(0)
+                        lambda(
                             sam = sam,
                             factoryDescriptor = MethodDescriptor.of(fnType, TypeDescriptor.String),
                             implementation = Handles.invokeStatic(className, "join", implDesc),
@@ -348,7 +348,7 @@ class DynamicAndAnnotationsSpec :
                     )
                 emitClass(InternalName("dev/gateguardian/opkode/test/BadLambdaMarker")) {
                     method("bad", MethodDescriptor.VoidNoArgs, MethodAccess.Public + MethodAccess.Static) {
-                        invokeLambda(
+                        lambda(
                             sam = badSam,
                             factoryDescriptor = MethodDescriptor.of(fnType),
                             implementation = Handles.invokeStatic(className, "join", implDesc),
@@ -370,7 +370,7 @@ class DynamicAndAnnotationsSpec :
                 "java/lang/Object",
                 null,
             )
-            cw.emitAnnotation(InternalName("example/CoreMeta")) {
+            cw.annotate(InternalName("example/CoreMeta")) {
                 this["enabled"] = true
                 this["count"] = 7
                 this["ints"] = intArrayOf(4, 5)
@@ -426,5 +426,33 @@ class DynamicAndAnnotationsSpec :
                     .single()
             paramAnn.desc shouldBe "Lexample/ParamTag;"
             paramAnn.values.shouldContainExactly("value", "param0")
+        }
+
+        test("element values outside the closed universe, nested arrays, and null elements are rejected") {
+            val cw = ClassWriter(0)
+
+            cw.annotate(InternalName("example/Meta")) {
+                this["ok"] = 1
+            }
+
+            shouldThrow<IllegalArgumentException> {
+                cw.annotate(InternalName("example/Meta")) {
+                    this["bad"] = Any()
+                }
+            }.message shouldBe
+                "Annotation element value must be a primitive, String, TypeDescriptor, InternalName, " +
+                "EnumConstant, Enum, or a one-dimensional array thereof, got java.lang.Object"
+
+            shouldThrow<IllegalArgumentException> {
+                cw.annotate(InternalName("example/Meta")) {
+                    this["nested"] = arrayOf(intArrayOf(1))
+                }
+            }.message shouldBe "Annotation element arrays must be one-dimensional"
+
+            shouldThrow<IllegalArgumentException> {
+                cw.annotate(InternalName("example/Meta")) {
+                    this["withNull"] = arrayOf("a", null)
+                }
+            }.message shouldBe "Annotation array elements cannot be null"
         }
     })

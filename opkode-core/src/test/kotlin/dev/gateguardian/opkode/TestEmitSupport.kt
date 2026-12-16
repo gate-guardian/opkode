@@ -3,7 +3,6 @@
 package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.hierarchy.ClassHierarchy
-import dev.gateguardian.opkode.hierarchy.HierarchyClassWriter
 import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.ClassVersion
 import dev.gateguardian.opkode.model.InternalName
@@ -20,16 +19,13 @@ internal enum class TestFrameMode(
     Manual(0),
 }
 
+// `ComputeFrames` delegates to the public `build*` entry points (HierarchyClassWriter-backed);
+// the other modes exercise raw `ClassWriter` + `emit*` paths the public API intentionally
+// does not expose.
 private inline fun writeTestClass(
     frameMode: TestFrameMode,
-    hierarchy: ClassHierarchy?,
     block: ClassVisitor.() -> Unit,
-): ByteArray =
-    if (frameMode == TestFrameMode.ComputeFrames && hierarchy != null) {
-        HierarchyClassWriter(hierarchy).write(block)
-    } else {
-        ClassWriter(frameMode.asmFlags).apply(block).toByteArray()
-    }
+): ByteArray = ClassWriter(frameMode.asmFlags).apply(block).toByteArray()
 
 internal fun emitClass(
     name: InternalName,
@@ -42,8 +38,12 @@ internal fun emitClass(
     hierarchy: ClassHierarchy? = null,
     block: ClassBuilder.() -> Unit,
 ): ByteArray =
-    writeTestClass(frameMode, hierarchy) {
-        buildClass(name, access, version, superName, interfaces, signature, block)
+    if (frameMode == TestFrameMode.ComputeFrames) {
+        buildClass(name, access, version, superName, interfaces, signature, hierarchy ?: ClassHierarchy.Default, block)
+    } else {
+        writeTestClass(frameMode) {
+            emitClass(name, access, version, superName, interfaces, signature, block)
+        }
     }
 
 internal fun emitInterface(
@@ -56,8 +56,12 @@ internal fun emitInterface(
     hierarchy: ClassHierarchy? = null,
     block: ClassBuilder.() -> Unit,
 ): ByteArray =
-    writeTestClass(frameMode, hierarchy) {
-        buildInterface(name, access, version, interfaces, signature, block)
+    if (frameMode == TestFrameMode.ComputeFrames) {
+        buildInterface(name, access, version, interfaces, signature, hierarchy ?: ClassHierarchy.Default, block)
+    } else {
+        writeTestClass(frameMode) {
+            emitInterface(name, access, version, interfaces, signature, block)
+        }
     }
 
 internal fun emitAnnotation(
@@ -68,8 +72,12 @@ internal fun emitAnnotation(
     hierarchy: ClassHierarchy? = null,
     block: ClassBuilder.() -> Unit,
 ): ByteArray =
-    writeTestClass(frameMode, hierarchy) {
-        buildAnnotation(name, access, version, block)
+    if (frameMode == TestFrameMode.ComputeFrames) {
+        buildAnnotation(name, access, version, hierarchy ?: ClassHierarchy.Default, block)
+    } else {
+        writeTestClass(frameMode) {
+            emitAnnotation(name, access, version, block)
+        }
     }
 
 internal fun emitEnum(
@@ -82,8 +90,12 @@ internal fun emitEnum(
     hierarchy: ClassHierarchy? = null,
     block: EnumBuilder.() -> Unit,
 ): ByteArray =
-    writeTestClass(frameMode, hierarchy) {
-        buildEnum(name, access, version, interfaces, signature, block)
+    if (frameMode == TestFrameMode.ComputeFrames) {
+        buildEnum(name, access, version, interfaces, signature, hierarchy ?: ClassHierarchy.Default, block)
+    } else {
+        writeTestClass(frameMode) {
+            emitEnum(name, access, version, interfaces, signature, block)
+        }
     }
 
 internal fun emitRecord(
@@ -96,8 +108,12 @@ internal fun emitRecord(
     hierarchy: ClassHierarchy? = null,
     block: RecordBuilder.() -> Unit,
 ): ByteArray =
-    writeTestClass(frameMode, hierarchy) {
-        buildRecord(name, access, version, interfaces, signature, block)
+    if (frameMode == TestFrameMode.ComputeFrames) {
+        buildRecord(name, access, version, interfaces, signature, hierarchy ?: ClassHierarchy.Default, block)
+    } else {
+        writeTestClass(frameMode) {
+            emitRecord(name, access, version, interfaces, signature, block)
+        }
     }
 
 internal fun emitModule(
@@ -106,8 +122,4 @@ internal fun emitModule(
     version: String? = null,
     classVersion: ClassVersion = ClassVersion.Java9,
     block: ModuleBuilder.() -> Unit,
-): ByteArray =
-    ClassWriter(0)
-        .apply {
-            buildModule(name, access, version, classVersion, block)
-        }.toByteArray()
+): ByteArray = buildModule(name, access, version, classVersion, block)

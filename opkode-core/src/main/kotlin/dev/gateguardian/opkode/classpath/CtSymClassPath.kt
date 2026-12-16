@@ -25,7 +25,7 @@ internal fun openJdkReleaseClassPath(
     val effectiveHome = resolveEffectiveJdkHome(rawHome) ?: rawHome.toAbsolutePath().normalize()
     val ctSymFile = effectiveHome.resolve("lib/ct.sym")
     require(Files.isRegularFile(ctSymFile)) {
-        "Historical JDK symbol archive 'lib/ct.sym' not found under '$effectiveHome'."
+        "Historical JDK symbol archive 'lib/ct.sym' not found under '$effectiveHome'"
     }
     val zipFile = ZipFile(ctSymFile.toFile())
     val index =
@@ -49,7 +49,7 @@ internal fun openJdkReleaseClassPath(
 
 private fun encodeCtSymReleaseChar(release: Int): Char {
     require(release in MIN_CT_SYM_RELEASE..MAX_CT_SYM_RELEASE) {
-        "ct.sym release must be in $MIN_CT_SYM_RELEASE..$MAX_CT_SYM_RELEASE, got $release."
+        "ct.sym release must be in $MIN_CT_SYM_RELEASE..$MAX_CT_SYM_RELEASE, got $release"
     }
     return if (release < DECIMAL_RADIX) {
         ('0'.code + release).toChar()

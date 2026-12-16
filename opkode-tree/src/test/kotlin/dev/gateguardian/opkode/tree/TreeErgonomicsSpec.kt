@@ -55,7 +55,7 @@ class TreeErgonomicsSpec :
                     MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.String),
                     MethodAccess.Public + MethodAccess.Static,
                 ) {
-                    loadParameter(0)
+                    loadParam(0)
                     returnValue<String>()
                 }
             mn.addParameterAnnotation<TreeTestMeta>(0) {
@@ -103,7 +103,7 @@ class TreeErgonomicsSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
                         MethodAccess.Public + MethodAccess.Static,
                     ) {
-                        loadParameter(0)
+                        loadParam(0)
                         push(1)
                         add<Int>()
                         push(2)

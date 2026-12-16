@@ -63,8 +63,8 @@ public inline fun <reified T> CodeEmitter.newArray(): Unit = newArray(TypeDescri
 /**
  * Emits `MULTIANEWARRAY` allocating [dimensions] dimensions of reified array type [T].
  */
-public inline fun <reified T> CodeEmitter.multiANewArray(dimensions: Int): Unit =
-    multiANewArray(TypeDescriptor.of<T>(), dimensions)
+public inline fun <reified T> CodeEmitter.newMultiArray(dimensions: Int): Unit =
+    newMultiArray(TypeDescriptor.of<T>(), dimensions)
 
 /**
  * Loads an element from an array whose element type is reified [T].
@@ -99,6 +99,16 @@ public inline fun <reified T> CodeEmitter.bitAnd(): Unit = bitAnd(TypeDescriptor
 public inline fun <reified T> CodeEmitter.bitOr(): Unit = bitOr(TypeDescriptor.of<T>())
 
 public inline fun <reified T> CodeEmitter.bitXor(): Unit = bitXor(TypeDescriptor.of<T>())
+
+/**
+ * Compares two numeric operands of reified type [T] and jumps to [target] when the relational
+ * [comparison] holds. See [CodeEmitter.jumpIfCompare].
+ */
+public inline fun <reified T> CodeEmitter.jumpIfCompare(
+    comparison: Comparison,
+    target: Label,
+    nanGreater: Boolean = comparison.defaultNanGreater,
+): Unit = jumpIfCompare(comparison, TypeDescriptor.of<T>(), target, nanGreater)
 
 /**
  * Emits a primitive widening/narrowing conversion from [From] to [To].

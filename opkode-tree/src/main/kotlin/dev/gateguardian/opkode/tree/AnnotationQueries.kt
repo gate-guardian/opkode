@@ -4,7 +4,7 @@
 package dev.gateguardian.opkode.tree
 
 import dev.gateguardian.opkode.AnnotationBuilder
-import dev.gateguardian.opkode.buildAnnotation
+import dev.gateguardian.opkode.emitAnnotation
 import dev.gateguardian.opkode.model.InternalName
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
@@ -18,7 +18,7 @@ import kotlin.contracts.contract
 import kotlin.reflect.KMutableProperty0
 
 private fun InternalName.requireAnnotationDescriptor(): String {
-    require(!isArray) { "Annotation requires class or interface internal name, got '$value'." }
+    require(!isArray) { "Annotation requires class or interface internal name, got '$value'" }
     return toTypeDescriptor().value
 }
 
@@ -251,7 +251,7 @@ public fun buildAnnotationNode(
     block: AnnotationBuilder.() -> Unit = {},
 ): AnnotationNode {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    return AnnotationNode(type.requireAnnotationDescriptor()).apply { buildAnnotation(block) }
+    return AnnotationNode(type.requireAnnotationDescriptor()).apply { emitAnnotation(block) }
 }
 
 /**
@@ -391,7 +391,7 @@ private fun ensureParamAnnotationSlots(
 private fun MethodNode.checkMethodParameterIndex(parameterIndex: Int): Int {
     val count = methodDescriptor.parameterCount
     require(parameterIndex in 0 until count) {
-        "Parameter index $parameterIndex out of bounds for '$name$desc' ($count parameters)."
+        "Parameter index $parameterIndex out of bounds for '$name$desc' ($count parameters)"
     }
     return count
 }

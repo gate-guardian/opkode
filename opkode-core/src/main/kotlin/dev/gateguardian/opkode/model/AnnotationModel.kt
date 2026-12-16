@@ -14,8 +14,8 @@ public data class EnumConstant(
     public val name: String,
 ) {
     init {
-        require(type.isObject) { "Enum constant requires an object type descriptor, got '${type.value}'." }
-        require(name.isNotEmpty()) { "Enum constant name must not be empty." }
+        require(type.isObject) { "Enum constant requires an object type descriptor, got '${type.value}'" }
+        require(name.isNotEmpty()) { "Enum constant name must not be empty" }
     }
 
     override fun toString(): String = "${type.toInternalName().value}.$name"

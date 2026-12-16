@@ -4,6 +4,7 @@ package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.model.AnnotationTarget
 import dev.gateguardian.opkode.model.ClassAccess
+import dev.gateguardian.opkode.model.ClassVersion
 import dev.gateguardian.opkode.model.FieldAccess
 import dev.gateguardian.opkode.model.InnerClassAccess
 import dev.gateguardian.opkode.model.InternalName
@@ -27,6 +28,7 @@ import kotlin.contracts.contract
 public sealed class ClassDeclarationBuilder protected constructor(
     public val cv: ClassVisitor,
     public val className: InternalName,
+    public val version: ClassVersion,
 ) : AnnotatableBuilder {
     init {
         className.requireClassName("Class name")
@@ -53,7 +55,7 @@ public sealed class ClassDeclarationBuilder protected constructor(
         type: InternalName,
         visible: Boolean,
         block: AnnotationBuilder.() -> Unit,
-    ): Unit = cv.emitAnnotation(type, visible, block)
+    ): Unit = cv.annotate(type, visible, block)
 
     /**
      * Emits a class-level type annotation (`visitTypeAnnotation`).
@@ -94,7 +96,7 @@ public sealed class ClassDeclarationBuilder protected constructor(
     ) {
         owner.requireClassName("Outer class owner")
         require((name == null) == (descriptor == null)) {
-            "outerClass enclosing method name and descriptor must either both be null or both be non-null."
+            "outerClass enclosing method name and descriptor must either both be null or both be non-null"
         }
         cv.visitOuterClass(owner.value, name, descriptor?.value)
     }
@@ -102,7 +104,10 @@ public sealed class ClassDeclarationBuilder protected constructor(
     /**
      * Declares a Java 11+ `NestHost` attribute on this class.
      */
-    public fun nestHost(host: InternalName): Unit = cv.visitNestHost(host.requireClassName("Nest host").value)
+    public fun nestHost(host: InternalName): Unit =
+        cv.visitNestHost(
+            host.requireClassName("Nest host").also { requireVersion(ClassVersion.Java11, "NestHost") }.value,
+        )
 
     /**
      * Declares a Java 11+ `NestHost` attribute using reified type [T].
@@ -112,7 +117,10 @@ public sealed class ClassDeclarationBuilder protected constructor(
     /**
      * Declares a Java 11+ `NestMembers` entry on this class.
      */
-    public fun nestMember(member: InternalName): Unit = cv.visitNestMember(member.requireClassName("Nest member").value)
+    public fun nestMember(member: InternalName): Unit =
+        cv.visitNestMember(
+            member.requireClassName("Nest member").also { requireVersion(ClassVersion.Java11, "NestMembers") }.value,
+        )
 
     /**
      * Declares a Java 11+ `NestMembers` entry using reified type [T].
@@ -134,6 +142,15 @@ public sealed class ClassDeclarationBuilder protected constructor(
             innerName,
             access.raw,
         )
+
+    internal fun requireVersion(
+        minimum: ClassVersion,
+        feature: String,
+    ) {
+        require(version >= minimum) {
+            "$feature requires classfile major version >= ${minimum.major}, got ${version.major}"
+        }
+    }
 }
 
 /**
@@ -143,26 +160,30 @@ public sealed class ClassDeclarationBuilder protected constructor(
 public class ClassBuilder internal constructor(
     cv: ClassVisitor,
     className: InternalName,
+    version: ClassVersion,
     public val classAccess: ClassAccess,
     public val superName: InternalName?,
-) : ClassDeclarationBuilder(cv, className) {
+) : ClassDeclarationBuilder(cv, className, version) {
     init {
         superName?.requireClassName("Superclass name")
     }
 
     /**
-     * Declares a Java 17+ `PermittedSubclasses` entry for a `sealed` class or interface.
+     * Declares a Java 15+ `PermittedSubclasses` entry for a `sealed` class or interface.
      */
-    public fun permittedSubclass(subclass: InternalName): Unit =
+    public fun permittedSubclass(subclass: InternalName) {
+        requireVersion(ClassVersion.Java15, "PermittedSubclasses")
         cv.visitPermittedSubclass(subclass.requireClassName("Permitted subclass").value)
+    }
 
     /**
-     * Declares a Java 17+ `PermittedSubclasses` entry using reified type [T].
+     * Declares a Java 15+ `PermittedSubclasses` entry using reified type [T].
      */
     public inline fun <reified T : Any> permittedSubclass(): Unit = permittedSubclass(InternalName.of<T>())
 
     /**
-     * Declares a Java 16+ `Record` component metadata entry with optional annotations.
+     * Declares a raw Java 16+ `Record` component metadata entry with optional annotations.
+     * For full component declaration with backing field synthesis use `RecordBuilder.component`.
      */
     @OptIn(ExperimentalContracts::class)
     public fun recordComponent(
@@ -172,8 +193,9 @@ public class ClassBuilder internal constructor(
         block: RecordComponentBuilder.() -> Unit = {},
     ) {
         contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
+        requireVersion(ClassVersion.Java16, "Record components")
         requireValidRecordComponentName(name)
-        require(!type.isVoid) { "Record component '$name' cannot have void ('V') type." }
+        require(!type.isVoid) { "Record component '$name' cannot have void ('V') type" }
         val rcv = cv.visitRecordComponent(name, type.value, signature?.value) ?: return
         RecordComponentBuilder(rcv).block()
         rcv.visitEnd()
@@ -201,7 +223,16 @@ public class ClassBuilder internal constructor(
         block: FieldBuilder.() -> Unit = {},
     ) {
         contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
-        cv.buildField(name, type, access, value, signature, block)
+        // JVMS 4.5: interface fields are implicitly `public static final`; normalize rather
+        // than fail so `field { }` reads identically in both class and interface scopes.
+        val effectiveAccess =
+            if (classAccess.isInterface) {
+                access - FieldAccess.Private - FieldAccess.Protected +
+                    FieldAccess.Public + FieldAccess.Static + FieldAccess.Final
+            } else {
+                access
+            }
+        cv.emitField(name, type, effectiveAccess, value, signature, block)
     }
 
     /**
@@ -229,7 +260,7 @@ public class ClassBuilder internal constructor(
         body: MethodBuilder.() -> Unit,
     ) {
         contract { callsInPlace(body, InvocationKind.AT_MOST_ONCE) }
-        cv.buildMethod(className, name, descriptor, access, exceptions, signature, body)
+        cv.emitMethod(className, name, descriptor, access, exceptions, signature, body)
     }
 
     /**
@@ -246,7 +277,7 @@ public class ClassBuilder internal constructor(
     ) {
         contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
         require(access.isAbstract) {
-            "abstractMethod requires MethodAccess.Abstract (method '$name${descriptor.value}')."
+            "abstractMethod requires MethodAccess.Abstract (method '$name${descriptor.value}')"
         }
         val exceptionArray = exceptions.toInternalNameArray("Method exception")
         val mv = cv.visitMethod(access.raw, name, descriptor.value, signature?.value, exceptionArray) ?: return
@@ -268,7 +299,7 @@ public class ClassBuilder internal constructor(
     ) {
         contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
         require(access.isNative) {
-            "nativeMethod requires MethodAccess.Native (method '$name${descriptor.value}')."
+            "nativeMethod requires MethodAccess.Native (method '$name${descriptor.value}')"
         }
         val exceptionArray = exceptions.toInternalNameArray("Method exception")
         val mv = cv.visitMethod(access.raw, name, descriptor.value, signature?.value, exceptionArray) ?: return
@@ -295,7 +326,7 @@ public class ClassBuilder internal constructor(
      * Generates a no-argument constructor delegating directly to `super.<init>()V`.
      */
     public fun defaultConstructor(access: MethodAccess = MethodAccess.Public) {
-        val parent = checkNotNull(superName) { "Cannot generate default constructor without a superclass." }
+        val parent = checkNotNull(superName) { "Cannot generate default constructor without a superclass" }
         constructor(MethodDescriptor.VoidNoArgs, access) {
             loadThis()
             invokeSpecial(parent, "<init>", MethodDescriptor.VoidNoArgs)

@@ -113,7 +113,7 @@ public class ClassInfo(
          */
         public fun of(clazz: Class<*>): ClassInfo {
             require(!clazz.isPrimitive && !clazz.isArray) {
-                "ClassInfo requires a class or interface, got '${clazz.name}'."
+                "ClassInfo requires a class or interface, got '${clazz.name}'"
             }
             val modifiers = clazz.modifiers
             var access = ClassAccess(modifiers and CLASS_MODIFIER_MASK)

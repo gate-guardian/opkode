@@ -21,7 +21,7 @@ import kotlin.contracts.contract
 @BytecodeDsl
 public class EnumBuilder internal constructor(
     internal val classBuilder: ClassBuilder,
-) : ClassDeclarationBuilder(classBuilder.cv, classBuilder.className) {
+) : ClassDeclarationBuilder(classBuilder.cv, classBuilder.className, classBuilder.version) {
     private class ConstantSpec(
         val name: String,
         val constructorDescriptor: MethodDescriptor,
@@ -60,10 +60,10 @@ public class EnumBuilder internal constructor(
     ) {
         val params = constructorDescriptor.parameterTypes
         require(constructorDescriptor.returnType.isVoid) {
-            "Enum constructor descriptor must return 'V', got '${constructorDescriptor.value}'."
+            "Enum constructor descriptor must return 'V', got '${constructorDescriptor.value}'"
         }
         require(params.size >= 2 && params[0] == TypeDescriptor.String && params[1] == TypeDescriptor.Int) {
-            "Enum constructor descriptor must start with '(Ljava/lang/String;I', got '${constructorDescriptor.value}'."
+            "Enum constructor descriptor must start with '(Ljava/lang/String;I', got '${constructorDescriptor.value}'"
         }
         registerConstant(name, constructorDescriptor, annotations, pushExtraArgs)
     }
@@ -113,7 +113,7 @@ public class EnumBuilder internal constructor(
     ) {
         contract { callsInPlace(body, InvocationKind.AT_MOST_ONCE) }
         require(!access.isPublic && !access.isProtected) {
-            "Enum constructor '<init>${descriptor.value}' cannot be public or protected."
+            "Enum constructor '<init>${descriptor.value}' cannot be public or protected"
         }
         declaredConstructors.add(descriptor)
         classBuilder.constructor(descriptor, access, exceptions, signature, body)
@@ -133,8 +133,8 @@ public class EnumBuilder internal constructor(
         annotations: FieldBuilder.() -> Unit,
         pushExtraArgs: (CodeEmitter.() -> Unit)?,
     ) {
-        require(name.isNotEmpty()) { "Enum constant name must not be empty." }
-        require(constantNames.add(name)) { "Duplicate enum constant '$name' in '${className.value}'." }
+        require(name.isNotEmpty()) { "Enum constant name must not be empty" }
+        require(constantNames.add(name)) { "Duplicate enum constant '$name' in '${className.value}'" }
         val enumFieldAccess = FieldAccess.Public + FieldAccess.Static + FieldAccess.Final + FieldAccess.Enum
         classBuilder.field(name, classType, enumFieldAccess, block = annotations)
         constants.add(ConstantSpec(name, constructorDescriptor, pushExtraArgs))
@@ -152,11 +152,11 @@ public class EnumBuilder internal constructor(
             return
         }
         classBuilder.constructor(DefaultEnumCtorDescriptor, MethodAccess.Private) {
-            parameterInfo("\$enum\$name")
-            parameterInfo("\$enum\$ordinal")
+            paramInfo("\$enum\$name")
+            paramInfo("\$enum\$ordinal")
             loadThis()
-            loadParameter(0)
-            loadParameter(1)
+            loadParam(0)
+            loadParam(1)
             invokeSpecial(InternalName.Enum, "<init>", DefaultEnumCtorDescriptor)
             returnVoid()
         }
@@ -227,9 +227,9 @@ public class EnumBuilder internal constructor(
             return
         }
         classBuilder.method("valueOf", descriptor, MethodAccess.Public + MethodAccess.Static) {
-            parameterInfo("name")
+            paramInfo("name")
             push(ownerName)
-            loadParameter(0)
+            loadParam(0)
             invokeStatic(
                 InternalName.Enum,
                 "valueOf",

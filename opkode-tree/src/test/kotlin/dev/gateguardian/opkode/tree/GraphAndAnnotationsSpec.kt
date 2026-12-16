@@ -1,10 +1,10 @@
 package dev.gateguardian.opkode.tree
 
-import dev.gateguardian.opkode.Condition
-import dev.gateguardian.opkode.buildRecord
+import dev.gateguardian.opkode.Comparison
 import dev.gateguardian.opkode.classpath.ClassFileSource
 import dev.gateguardian.opkode.classpath.ClassPath
 import dev.gateguardian.opkode.construct
+import dev.gateguardian.opkode.emitRecord
 import dev.gateguardian.opkode.hierarchy.ClassHierarchy
 import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
 import dev.gateguardian.opkode.ifThenElse
@@ -122,9 +122,9 @@ class GraphAndAnnotationsSpec :
                     descriptor = MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.Boolean),
                     access = MethodAccess.Public + MethodAccess.Static,
                 ) {
-                    loadParameter(0)
+                    loadParam(0)
                     ifThenElse(
-                        Condition.IsTrue,
+                        Comparison.IsTrue,
                         thenBlock = { construct(dogName) },
                         elseBlock = { construct(catName) },
                     )
@@ -221,7 +221,7 @@ class GraphAndAnnotationsSpec :
                         annotation(InternalName("example/InvisibleTag"), visible = false) {
                             this["value"] = "hidden"
                         }
-                        parameterAnnotation(0, InternalName("example/ParamAnn")) {
+                        paramAnnotation(0, InternalName("example/ParamAnn")) {
                             this["value"] = "p0"
                         }
                         returnVoid()
@@ -288,7 +288,7 @@ class GraphAndAnnotationsSpec :
 
             val cn =
                 ClassNode().apply {
-                    buildRecord(InternalName("dev/gateguardian/opkode/tree/test/AnnotatedRecordNode")) {
+                    emitRecord(InternalName("dev/gateguardian/opkode/tree/test/AnnotatedRecordNode")) {
                         annotation(tagAnn) {
                             this["name"] = "root"
                         }

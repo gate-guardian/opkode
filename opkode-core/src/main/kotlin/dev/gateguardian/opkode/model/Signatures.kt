@@ -43,10 +43,10 @@ public class ClassTypeSignatureBuilder {
         name: String,
         block: ClassTypeSignatureBuilder.() -> Unit = {},
     ) {
-        require(name.isNotEmpty()) { "Inner class segment name must not be empty." }
+        require(name.isNotEmpty()) { "Inner class segment name must not be empty" }
         val b = ClassTypeSignatureBuilder()
         b.block()
-        require(b.suffixes.isEmpty()) { "Inner class segment cannot have its own suffixes." }
+        require(b.suffixes.isEmpty()) { "Inner class segment cannot have its own suffixes" }
         suffixes += TypeSignature.ClassType.Suffix(name, b.arguments.toList())
     }
 }
@@ -178,15 +178,15 @@ public class MethodSignatureBuilder {
     }
 
     /** A parameter type — primitive or reference. */
-    public fun parameter(type: TypeSignature) {
+    public fun param(type: TypeSignature) {
         require(type !is TypeSignature.Primitive || !type.descriptor.isVoid) {
-            "Method signature parameter cannot have void ('V') type."
+            "Method signature parameter cannot have void ('V') type"
         }
         parameters += type
     }
 
     /** A parameter type as a class reference. */
-    public fun parameter(
+    public fun param(
         name: InternalName,
         block: ClassTypeSignatureBuilder.() -> Unit = {},
     ) {
@@ -194,8 +194,8 @@ public class MethodSignatureBuilder {
     }
 
     /** A parameter type from a [TypeDescriptor] (primitive, object, or array; rejects `void`). */
-    public fun parameter(descriptor: TypeDescriptor) {
-        require(!descriptor.isVoid) { "Method signature parameter cannot have void ('V') type." }
+    public fun param(descriptor: TypeDescriptor) {
+        require(!descriptor.isVoid) { "Method signature parameter cannot have void ('V') type" }
         parameters += descriptor.toTypeSignature()
     }
 
@@ -245,7 +245,7 @@ public class MethodSignatureBuilder {
 }
 
 /**
- * Builds a `ClassSignature` for `signature` parameters of `emitClass`/`buildClass`/field/method
+ * Builds a `ClassSignature` for `signature` parameters of `emitClass`/`emitClass`/field/method
  * DSL functions.
  *
  * ```
@@ -279,7 +279,7 @@ public fun methodSignature(block: MethodSignatureBuilder.() -> Unit): JvmSignatu
  * field DSL functions.
  */
 public fun fieldSignature(type: TypeSignature): JvmSignature {
-    require(type !is TypeSignature.Primitive) { "Field signatures must be a reference type." }
+    require(type !is TypeSignature.Primitive) { "Field signatures must be a reference type" }
     val out = StringBuilder()
     type.emitTo(out)
     return JvmSignature(out.toString())
@@ -323,5 +323,5 @@ private fun requireReference(
     type: TypeSignature,
     context: String,
 ) {
-    require(type !is TypeSignature.Primitive) { "$context must be a reference type signature." }
+    require(type !is TypeSignature.Primitive) { "$context must be a reference type signature" }
 }

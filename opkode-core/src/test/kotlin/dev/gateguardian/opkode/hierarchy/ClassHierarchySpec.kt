@@ -1,9 +1,9 @@
 package dev.gateguardian.opkode.hierarchy
 
-import dev.gateguardian.opkode.buildClass
 import dev.gateguardian.opkode.classpath.ClassFileSource
 import dev.gateguardian.opkode.construct
 import dev.gateguardian.opkode.emit
+import dev.gateguardian.opkode.emitClass
 import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodAccess
@@ -68,14 +68,14 @@ class ClassHierarchySpec :
 
             hierarchy[subA]?.name shouldBe subA
             hierarchy.resolveOrThrow(subA).name shouldBe subA
-            hierarchy.isSubTypeOf(subA, iface).shouldBeTrue()
-            hierarchy.isSubTypeOf(subB, base).shouldBeTrue()
-            hierarchy.isSubTypeOf(subB, subA).shouldBeFalse()
+            hierarchy.isSubtypeOf(subA, iface).shouldBeTrue()
+            hierarchy.isSubtypeOf(subB, base).shouldBeTrue()
+            hierarchy.isSubtypeOf(subB, subA).shouldBeFalse()
             hierarchy.commonSuperClass(subA, subB) shouldBe base
             hierarchy.commonSuperClass(subA, iface) shouldBe iface
 
-            hierarchy.superClassChain(subA).shouldContainExactly(base, InternalName.Object)
-            hierarchy.superClassChain(InternalName.Object) shouldBe emptyList()
+            hierarchy.superclassChain(subA).shouldContainExactly(base, InternalName.Object)
+            hierarchy.superclassChain(InternalName.Object) shouldBe emptyList()
             hierarchy.allInterfaces(subA).shouldContainExactlyInAnyOrder(subIface, iface)
             hierarchy.superTypes(subA).shouldContainExactlyInAnyOrder(base, InternalName.Object, subIface, iface)
         }
@@ -217,8 +217,8 @@ class ClassHierarchySpec :
                     ) + ClassHierarchyResolver.Default
                 ).toHierarchy()
             declHierarchy[ifaceA]?.isInterface shouldBe true
-            declHierarchy.isSubTypeOf(subA, baseA).shouldBeTrue()
-            declHierarchy.superClassChain(subA).shouldContainExactly(baseA, InternalName.Object)
+            declHierarchy.isSubtypeOf(subA, baseA).shouldBeTrue()
+            declHierarchy.superclassChain(subA).shouldContainExactly(baseA, InternalName.Object)
             shouldThrow<IllegalArgumentException> {
                 ClassHierarchyResolver.of(
                     interfaces = listOf(ifaceA),
@@ -286,7 +286,7 @@ class ClassHierarchySpec :
             val dynBaseBytes = generateEmptyType(dynBase, ClassAccess.Public + ClassAccess.Super)
             val dynSubBytes =
                 ClassWriter(ClassWriter.COMPUTE_FRAMES).run {
-                    buildClass(dynSub, superName = dynBase) {
+                    emitClass(dynSub, superName = dynBase) {
                         defaultConstructor()
                         clinit {
                             push(true)
@@ -319,7 +319,7 @@ class ClassHierarchySpec :
                 }
             val classLoadingHierarchy = (classLoadingResolver + ClassHierarchyResolver.Default).toHierarchy()
             classLoadingHierarchy[dynSub]?.superName shouldBe dynBase
-            classLoadingHierarchy.isSubTypeOf(dynSub, dynBase).shouldBeTrue()
+            classLoadingHierarchy.isSubtypeOf(dynSub, dynBase).shouldBeTrue()
             ClinitSentinel.initialized.shouldBeFalse()
         }
 
@@ -343,15 +343,15 @@ class ClassHierarchySpec :
 
             ClassHierarchy.Empty.allInterfaces(intArray).shouldContainExactlyInAnyOrder(cloneableName, serializableName)
 
-            hierarchy.isSubTypeOf(intArray, cloneableName).shouldBeTrue()
-            hierarchy.isSubTypeOf(intArray, serializableName).shouldBeTrue()
-            hierarchy.isSubTypeOf(intObjArray, numObjArray).shouldBeTrue()
-            hierarchy.isSubTypeOf(int2dArray, objArray).shouldBeTrue()
-            hierarchy.isSubTypeOf(int2dArray, obj2dArray).shouldBeFalse()
-            hierarchy.isSubTypeOf(str2dArray, obj2dArray).shouldBeTrue()
+            hierarchy.isSubtypeOf(intArray, cloneableName).shouldBeTrue()
+            hierarchy.isSubtypeOf(intArray, serializableName).shouldBeTrue()
+            hierarchy.isSubtypeOf(intObjArray, numObjArray).shouldBeTrue()
+            hierarchy.isSubtypeOf(int2dArray, objArray).shouldBeTrue()
+            hierarchy.isSubtypeOf(int2dArray, obj2dArray).shouldBeFalse()
+            hierarchy.isSubtypeOf(str2dArray, obj2dArray).shouldBeTrue()
 
-            hierarchy.isSubTypeOf<ArrayList<*>, List<*>>().shouldBeTrue()
-            hierarchy.isSubTypeOf<String, Integer>().shouldBeFalse()
+            hierarchy.isSubtypeOf<ArrayList<*>, List<*>>().shouldBeTrue()
+            hierarchy.isSubtypeOf<String, Integer>().shouldBeFalse()
             hierarchy.commonSuperClass<Integer, Double>() shouldBe InternalName.of<Number>()
             hierarchy.resolveOrThrow<String>().name shouldBe InternalName.String
 
@@ -456,9 +456,9 @@ class ClassHierarchySpec :
                 } + ClassHierarchyResolver.Default
             val hierarchy = baseResolver.cached().toHierarchy()
 
-            hierarchy.isSubTypeOf(cat, base).shouldBeTrue()
-            hierarchy.isSubTypeOf(cat, missingOptionalIface).shouldBeTrue()
-            hierarchy.isSubTypeOf(dog, cat).shouldBeFalse()
+            hierarchy.isSubtypeOf(cat, base).shouldBeTrue()
+            hierarchy.isSubtypeOf(cat, missingOptionalIface).shouldBeTrue()
+            hierarchy.isSubtypeOf(dog, cat).shouldBeFalse()
             hierarchy.commonSuperClass(dog, cat) shouldBe base
 
             val beforeMissing = lookupCalls
@@ -513,7 +513,7 @@ class ClassHierarchySpec :
             normalized[selfName] shouldBe selfInfo
             normalized[recName]?.superName shouldBe InternalName.Object
             normalized[hiddenName].shouldBeNull()
-            normalized.superClassChain(recName).shouldContainExactly(InternalName.Object)
+            normalized.superclassChain(recName).shouldContainExactly(InternalName.Object)
             ClassHierarchy.Empty.withSelf(selfInfo)[selfName] shouldBe selfInfo
 
             val arrName = InternalName("[I")

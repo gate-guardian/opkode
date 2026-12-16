@@ -26,10 +26,12 @@ public class Local public constructor(
     public val slot: Int,
     public val type: TypeDescriptor,
     public val name: String? = null,
-) {
+) : PropertyDelegateProvider<Any?, Local> {
+    internal var registrar: ((String) -> Local)? = null
+
     init {
         require(slot >= 0) { "Local variable slot must be >= 0, got $slot" }
-        require(!type.isVoid) { "Local variable cannot have void ('V') type." }
+        require(!type.isVoid) { "Local variable cannot have void ('V') type" }
     }
 
     /**
@@ -56,6 +58,15 @@ public class Local public constructor(
     public operator fun component2(): TypeDescriptor = type
 
     public operator fun component3(): String? = name
+
+    /**
+     * Names this variable after the delegated property and registers it in the LVT when the
+     * owning builder wired a registrar; returns the (possibly re-created) named [Local].
+     */
+    override fun provideDelegate(
+        thisRef: Any?,
+        property: KProperty<*>,
+    ): Local = registrar?.invoke(property.name) ?: this
 
     public operator fun getValue(
         thisRef: Any?,
@@ -102,9 +113,11 @@ public class MethodBuilder internal constructor(
         get() = tracker
 
     private var nextLocalSlot: Int = descriptor.totalParameterSlots(access.isStatic)
+    private var ended: Boolean = false
+    private val headerEvents = ArrayList<() -> Unit>()
     private var requestedMaxs: Pair<Int, Int>? = null
     private val freeScopedSlots = TreeSet<Int>()
-    private val namedLabels = HashMap<String, Label>()
+    private val namedLabels = HashMap<Any, Label>()
     private val permanentLocals = LinkedHashMap<Int, Local>()
     private val scopedLvtEntries = ArrayList<LvtEntry>()
 
@@ -120,12 +133,15 @@ public class MethodBuilder internal constructor(
     override val isReachable: Boolean
         get() = tracker.isReachable
 
+    override val emittedInsnCount: Int
+        get() = tracker.emittedInsnCount
+
     /**
      * Strongly typed handle to slot `0` (`this`) for instance methods and constructors.
      */
     public val thisLocal: Local
         get() {
-            check(!isStatic) { "Static method '$name${descriptor.value}' has no 'this' receiver." }
+            check(!isStatic) { "Static method '$name${descriptor.value}' has no 'this' receiver" }
             return Local(0, ownerType, "this")
         }
 
@@ -136,14 +152,17 @@ public class MethodBuilder internal constructor(
 
     /**
      * Returns a typed [Local] for parameter [index], optionally registering [name] in the LVT.
+     * The result is its own delegate provider: `val x by param(0)` names the variable after
+     * the property automatically.
      */
-    public fun parameter(
+    public fun param(
         index: Int,
         name: String? = null,
     ): Local {
         val slot = descriptor.parameterSlotOffset(index, isStatic)
         val type = parameterTypes[index]
         val local = Local(slot, type, name)
+        local.registrar = { propertyName -> param(index, propertyName) }
         if (name != null) {
             permanentLocals[slot] = local
         }
@@ -153,19 +172,27 @@ public class MethodBuilder internal constructor(
     /**
      * Loads parameter [index] onto the operand stack.
      */
-    public fun loadParameter(index: Int): Unit = load(parameter(index))
+    public fun loadParam(index: Int): Unit = load(param(index))
 
     /**
      * Loads all declared method parameters onto the operand stack in order.
      */
-    public fun loadAllParameters() {
+    public fun loadAllParams() {
         for (index in parameterTypes.indices) {
-            loadParameter(index)
+            loadParam(index)
         }
     }
 
     /**
+     * Returns the top operand using the return instruction matching this method's declared
+     * [descriptor] return type.
+     */
+    public fun returnValue(): Unit = returnValue(descriptor.returnType)
+
+    /**
      * Allocates a fresh method-wide local variable slot of [type] (advancing by `2` for `J`/`D`).
+     * The result is its own delegate provider: `val x by newLocal(type)` names the variable
+     * after the property automatically.
      */
     public fun newLocal(
         type: TypeDescriptor,
@@ -174,6 +201,11 @@ public class MethodBuilder internal constructor(
         val slot = nextLocalSlot
         val local = Local(slot, type, name)
         nextLocalSlot += local.slotSize
+        local.registrar = { propertyName ->
+            val named = Local(slot, type, propertyName)
+            permanentLocals[slot] = named
+            named
+        }
         if (name != null) {
             permanentLocals[slot] = local
         }
@@ -184,26 +216,6 @@ public class MethodBuilder internal constructor(
      * Allocates a fresh method-wide local variable slot of reified type [T].
      */
     public inline fun <reified T> newLocal(name: String? = null): Local = newLocal(TypeDescriptor.of<T>(), name)
-
-    /**
-     * Declares a method-wide [Local] property delegate of [type], automatically using the property's
-     * name for `LocalVariableTable` metadata.
-     */
-    public fun local(type: TypeDescriptor): PropertyDelegateProvider<Any?, Local> =
-        PropertyDelegateProvider { _, property -> newLocal(type, property.name) }
-
-    /**
-     * Declares a method-wide [Local] property delegate of reified type [T], automatically using the
-     * property's name for `LocalVariableTable` metadata.
-     */
-    public inline fun <reified T> local(): PropertyDelegateProvider<Any?, Local> = local(TypeDescriptor.of<T>())
-
-    /**
-     * Declares a parameter [Local] property delegate for [index], automatically using the property's
-     * name for `LocalVariableTable` metadata.
-     */
-    public fun param(index: Int): PropertyDelegateProvider<Any?, Local> =
-        PropertyDelegateProvider { _, property -> parameter(index, property.name) }
 
     /**
      * Allocates a block-scoped local variable [Local] of [type], executes [block] returning [R],
@@ -272,48 +284,52 @@ public class MethodBuilder internal constructor(
         iinc(local.slot, increment)
     }
 
-    override fun label(name: String): Label = namedLabels.getOrPut(name, ::Label)
+    override fun label(key: Any): Label = namedLabels.getOrPut(key, ::Label)
 
     internal fun markMergeLabel(label: Label): Unit = tracker.visitMergeLabel(label)
 
     /**
-     * Emits an annotation onto this method before emitting any code instructions.
+     * Emits an annotation onto this method. Header events are buffered and flushed when the
+     * method closes, so annotations can be declared at any point inside the method block,
+     * even interleaved with instructions.
      */
     override fun annotation(
         type: InternalName,
         visible: Boolean,
         block: AnnotationBuilder.() -> Unit,
     ) {
-        ensureBeforeCode("Method annotations")
-        mv.emitAnnotation(type, visible, block)
+        ensureOpen("Method annotations")
+        headerEvents.add { mv.annotate(type, visible, block) }
     }
 
     /**
-     * Emits an annotation onto parameter [parameterIndex] before emitting any code instructions.
+     * Emits an annotation onto parameter [parameterIndex]. Buffered like [annotation]; can be
+     * declared at any point inside the method block.
      */
-    public fun parameterAnnotation(
+    public fun paramAnnotation(
         parameterIndex: Int,
         type: InternalName,
         visible: Boolean = true,
         block: AnnotationBuilder.() -> Unit = {},
     ) {
-        ensureBeforeCode("Parameter annotations")
+        ensureOpen("Parameter annotations")
         checkParameterIndex(parameterIndex)
-        mv.emitParameterAnnotation(parameterIndex, type, visible, block)
+        headerEvents.add { mv.emitParameterAnnotation(parameterIndex, type, visible, block) }
     }
 
     /**
      * Emits a reified parameter annotation of annotation class [A] onto [parameterIndex].
      */
-    public inline fun <reified A : Annotation> parameterAnnotation(
+    public inline fun <reified A : Annotation> paramAnnotation(
         parameterIndex: Int,
         visible: Boolean = true,
         noinline block: AnnotationBuilder.() -> Unit = {},
-    ): Unit = parameterAnnotation(parameterIndex, InternalName.of<A>(), visible, block)
+    ): Unit = paramAnnotation(parameterIndex, InternalName.of<A>(), visible, block)
 
     /**
-     * Emits a type annotation on this method's signature/return/receiver/parameter/throws before
-     * emitting code (`visitTypeAnnotation`).
+     * Emits a type annotation on this method's signature/return/receiver/parameter/throws
+     * (`visitTypeAnnotation`). Buffered like [annotation]; can be declared at any point inside
+     * the method block.
      */
     public fun typeAnnotation(
         target: AnnotationTarget,
@@ -322,12 +338,12 @@ public class MethodBuilder internal constructor(
         visible: Boolean = true,
         block: AnnotationBuilder.() -> Unit = {},
     ) {
-        ensureBeforeCode("Method type annotations")
-        mv.emitTypeAnnotation(target, path, type, visible, block)
+        ensureOpen("Method type annotations")
+        headerEvents.add { mv.emitTypeAnnotation(target, path, type, visible, block) }
     }
 
     /**
-     * Emits a reified type annotation of annotation class [A] on this method before emitting code.
+     * Emits a reified type annotation of annotation class [A] on this method, buffered like [annotation].
      */
     public inline fun <reified A : Annotation> typeAnnotation(
         target: AnnotationTarget,
@@ -338,11 +354,15 @@ public class MethodBuilder internal constructor(
 
     /**
      * Emits a custom method-level `attribute_info` entry (JVMS §4.7) not modeled by the DSL.
+     * Buffered like [annotation]; can be declared at any point inside the method block.
      */
     public fun attribute(
         name: String,
         data: ByteArray,
-    ): Unit = mv.visitAttribute(rawAttribute(name, data))
+    ) {
+        ensureOpen("Method attributes")
+        headerEvents.add { mv.visitAttribute(rawAttribute(name, data)) }
+    }
 
     /**
      * Requests explicit `maxStack`/`maxLocals` written by [endCode] instead of the default `0, 0`,
@@ -383,14 +403,50 @@ public class MethodBuilder internal constructor(
     }
 
     /**
-     * Records a `MethodParameters` entry (`visitParameter`) before emitting any code instructions.
+     * Emits the mandatory superclass constructor call inside a `<init>` method:
+     * `ALOAD 0`, [pushArguments], `INVOKESPECIAL <superName>.<init>`.
+     *
+     * Must be invoked inside a `constructor { }` (or `<init>` method) body before this object's
+     * fields are touched; the JVM verifier requires every constructor to delegate before
+     * returning.
      */
-    public fun parameterInfo(
+    @OptIn(ExperimentalContracts::class)
+    public fun invokeSuperConstructor(
+        superName: InternalName,
+        descriptor: MethodDescriptor = MethodDescriptor.VoidNoArgs,
+        pushArguments: MethodBuilder.() -> Unit = {},
+    ) {
+        contract { callsInPlace(pushArguments, InvocationKind.EXACTLY_ONCE) }
+        require(name == "<init>") {
+            "invokeSuperConstructor can only be emitted inside a constructor ('<init>'), found '$name'"
+        }
+        require(descriptor.returnType.isVoid) {
+            "Superclass constructor descriptor must return 'V', got '${descriptor.value}'"
+        }
+        loadThis()
+        pushArguments()
+        invokeSpecial(superName, "<init>", descriptor)
+    }
+
+    /**
+     * Emits the mandatory superclass constructor call inside a `<init>` method for reified
+     * superclass [T] (`ALOAD 0`, [pushArguments], `INVOKESPECIAL T.<init>`).
+     */
+    public inline fun <reified T : Any> invokeSuperConstructor(
+        descriptor: MethodDescriptor = MethodDescriptor.VoidNoArgs,
+        noinline pushArguments: MethodBuilder.() -> Unit = {},
+    ): Unit = invokeSuperConstructor(InternalName.of<T>(), descriptor, pushArguments)
+
+    /**
+     * Records a `MethodParameters` entry (`visitParameter`). Buffered like [annotation]; can be
+     * declared at any point inside the method block.
+     */
+    public fun paramInfo(
         name: String?,
         access: ParameterAccess = ParameterAccess.None,
     ) {
-        ensureBeforeCode("Method parameter metadata")
-        mv.visitParameter(name, access.raw)
+        ensureOpen("Method parameter metadata")
+        headerEvents.add { mv.visitParameter(name, access.raw) }
     }
 
     private fun acquireScopedSlot(size: Int): Int {
@@ -420,18 +476,22 @@ public class MethodBuilder internal constructor(
         }
     }
 
-    private fun ensureBeforeCode(feature: String) {
-        check(!tracker.codeStarted) { "$feature must be declared before emitting method bytecode instructions." }
+    private fun ensureOpen(feature: String) {
+        check(!ended) { "$feature must be declared before method '$name${descriptor.value}' is closed" }
     }
 
     private fun checkParameterIndex(parameterIndex: Int) {
         val count = descriptor.parameterCount
         require(parameterIndex in 0 until count) {
-            "Parameter index $parameterIndex out of bounds for method '$name${descriptor.value}' ($count parameters)."
+            "Parameter index $parameterIndex out of bounds for method '$name${descriptor.value}' ($count parameters)"
         }
     }
 
     internal fun endCode() {
+        ended = true
+        for (event in headerEvents) {
+            event()
+        }
         tracker.ensureCodeStarted()
         tracker.visitMergeLabel(methodEndLabel)
         for (local in permanentLocals.values) {

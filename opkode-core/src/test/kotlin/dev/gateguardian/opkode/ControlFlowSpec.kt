@@ -29,16 +29,17 @@ class ControlFlowSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int, TypeDescriptor.Int),
                         staticPublic,
                     ) {
-                        loadParameter(0)
-                        loadParameter(1)
+                        loadParam(0)
+                        loadParam(1)
                         ifThenElse(
-                            Condition.IntGt,
+                            Comparison.Gt,
+                            TypeDescriptor.Int,
                             thenBlock = {
-                                loadParameter(0)
+                                loadParam(0)
                                 returnValue(TypeDescriptor.Int)
                             },
                             elseBlock = {
-                                loadParameter(1)
+                                loadParam(1)
                                 returnValue(TypeDescriptor.Int)
                             },
                         )
@@ -49,10 +50,10 @@ class ControlFlowSpec :
                         MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.String),
                         staticPublic,
                     ) {
-                        loadParameter(0)
+                        loadParam(0)
                         ifThenElse(
-                            !Condition.IsNull,
-                            thenBlock = { loadParameter(0) },
+                            !Comparison.IsNull,
+                            thenBlock = { loadParam(0) },
                             elseBlock = { push("default") },
                         )
                         returnValue(TypeDescriptor.String)
@@ -63,9 +64,9 @@ class ControlFlowSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
                         staticPublic,
                     ) {
-                        val x = parameter(0)
+                        val x = param(0)
                         load(x)
-                        ifThen(Condition.LtZero) {
+                        ifThen(Comparison.Lt) {
                             push(0)
                             store(x)
                         }
@@ -78,11 +79,11 @@ class ControlFlowSpec :
                         MethodDescriptor.of(TypeDescriptor.Boolean, TypeDescriptor.Double),
                         staticPublic,
                     ) {
-                        loadParameter(0)
+                        loadParam(0)
                         push(0.0)
                         compareDouble(nanGreater = false)
                         ifThenElse(
-                            Condition.GtZero,
+                            Comparison.Gt,
                             thenBlock = { push(true) },
                             elseBlock = { push(false) },
                         )
@@ -94,8 +95,8 @@ class ControlFlowSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Long, TypeDescriptor.Long),
                         staticPublic,
                     ) {
-                        loadParameter(0)
-                        loadParameter(1)
+                        loadParam(0)
+                        loadParam(1)
                         compareLong()
                         returnValue(TypeDescriptor.Int)
                     }
@@ -128,143 +129,6 @@ class ControlFlowSpec :
             cmpLongs.invoke(null, 10L, 50L) shouldBe -1
         }
 
-        test("tryCatch (stack-top) and tryCatchLocal / catchLocal handle single, multi-handler, and uncaught") {
-            val className = InternalName("dev/gateguardian/opkode/dsl/test/TryCatchSample")
-            val staticPublic = MethodAccess.Public + MethodAccess.Static
-            val iae = InternalName("java/lang/IllegalArgumentException")
-            val ise = InternalName("java/lang/IllegalStateException")
-
-            val bytes =
-                emitClass(className) {
-                    method("classify", MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.Int), staticPublic) {
-                        val result = newLocal(TypeDescriptor.String)
-                        tryCatch {
-                            tryBlock {
-                                loadParameter(0)
-                                intSwitch {
-                                    case(1) {
-                                        construct(iae)
-                                        throwException()
-                                    }
-                                    case(2) {
-                                        construct(ise)
-                                        throwException()
-                                    }
-                                    case(3) {
-                                        construct(InternalName.of<UnsupportedOperationException>())
-                                        throwException()
-                                    }
-                                    default {
-                                        push("ok")
-                                        store(result)
-                                    }
-                                }
-                            }
-                            catch(iae) {
-                                pop()
-                                push("caught-iae")
-                                store(result)
-                            }
-                            catchLocal(ise, "iseEx") { _ ->
-                                push("caught-ise")
-                                store(result)
-                            }
-                            catchAllLocal("anyEx") { ex ->
-                                load(ex)
-                                invokeVirtual(
-                                    InternalName.Object,
-                                    "getClass",
-                                    MethodDescriptor.of(TypeDescriptor.Class),
-                                )
-                                invokeVirtual(
-                                    InternalName.Class,
-                                    "getSimpleName",
-                                    MethodDescriptor.of(TypeDescriptor.String),
-                                )
-                                store(result)
-                            }
-                        }
-                        load(result)
-                        returnValue(TypeDescriptor.String)
-                    }
-
-                    method("uncaughtPassesThrough", MethodDescriptor.of(TypeDescriptor.Int), staticPublic) {
-                        tryCatch {
-                            tryBlock {
-                                construct(ise)
-                                throwException()
-                            }
-                            catchLocal(iae) { _ ->
-                                push(1)
-                                returnValue(TypeDescriptor.Int)
-                            }
-                        }
-                        push(0)
-                        returnValue(TypeDescriptor.Int)
-                    }
-
-                    method("stackTopSingleCatch", MethodDescriptor.of(TypeDescriptor.String), staticPublic) {
-                        tryCatch(
-                            exceptionType = ise,
-                            tryBlock = {
-                                construct(ise, MethodDescriptor.void(listOf(TypeDescriptor.String))) {
-                                    push("stack-msg")
-                                }
-                                throwException()
-                            },
-                            catchBlock = {
-                                // Caught exception is directly on top of the stack
-                                invokeVirtual(
-                                    InternalName.Throwable,
-                                    "getMessage",
-                                    MethodDescriptor.of(TypeDescriptor.String),
-                                )
-                                returnValue(TypeDescriptor.String)
-                            },
-                        )
-                        push("none")
-                        returnValue(TypeDescriptor.String)
-                    }
-                }
-
-            val verified = BytecodeVerifier.verify(bytes)
-            val clazz = InMemoryClassLoader().defineAndVerify(verified)
-
-            val classify = clazz.getMethod("classify", Int::class.javaPrimitiveType)
-            classify.invoke(null, 0) shouldBe "ok"
-            classify.invoke(null, 1) shouldBe "caught-iae"
-            classify.invoke(null, 2) shouldBe "caught-ise"
-            classify.invoke(null, 3) shouldBe "UnsupportedOperationException"
-
-            val uncaught = clazz.getMethod("uncaughtPassesThrough")
-            val thrown = shouldThrow<java.lang.reflect.InvocationTargetException> { uncaught.invoke(null) }
-            (thrown.cause is IllegalStateException) shouldBe true
-
-            clazz.getMethod("stackTopSingleCatch").invoke(null) shouldBe "stack-msg"
-
-            shouldThrow<IllegalArgumentException> {
-                emitClass(InternalName("dev/gateguardian/opkode/dsl/test/BadCatchArray1")) {
-                    method("bad", MethodDescriptor.VoidNoArgs, staticPublic) {
-                        tryCatch {
-                            tryBlock { returnVoid() }
-                            catch(InternalName("[I")) { pop() }
-                        }
-                    }
-                }
-            }
-            shouldThrow<IllegalArgumentException> {
-                emitClass(InternalName("dev/gateguardian/opkode/dsl/test/BadCatchArray2")) {
-                    method("bad", MethodDescriptor.VoidNoArgs, staticPublic) {
-                        tryCatch(
-                            exceptionType = InternalName("[Ljava/lang/Exception;"),
-                            tryBlock = { returnVoid() },
-                            catchBlock = { pop() },
-                        )
-                    }
-                }
-            }
-        }
-
         test("loop, whileLoop, and doWhileLoop support break and continue") {
             val className = InternalName("dev/gateguardian/opkode/dsl/test/LoopSample")
             val staticPublic = MethodAccess.Public + MethodAccess.Static
@@ -276,7 +140,7 @@ class ControlFlowSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
                         staticPublic,
                     ) {
-                        val limit = parameter(0)
+                        val limit = param(0)
                         val i = newLocal(TypeDescriptor.Int)
                         val sum = newLocal(TypeDescriptor.Int)
                         push(0)
@@ -288,12 +152,12 @@ class ControlFlowSpec :
                             iinc(i, 1)
                             load(i)
                             load(limit)
-                            loop.breakIf(Condition.IntGt)
+                            loop.breakIf(Comparison.Gt, TypeDescriptor.Int)
 
                             load(i)
                             push(1)
                             bitAnd(TypeDescriptor.Int)
-                            loop.continueIf(Condition.EqZero)
+                            loop.continueIf(Comparison.Eq)
 
                             load(sum)
                             load(i)
@@ -310,13 +174,13 @@ class ControlFlowSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
                         staticPublic,
                     ) {
-                        val n = parameter(0)
+                        val n = param(0)
                         val acc = newLocal(TypeDescriptor.Int)
                         push(1)
                         store(acc)
 
                         whileLoop(
-                            condition = Condition.GtZero,
+                            comparison = Comparison.Gt,
                             pushCondition = { load(n) },
                         ) { _ ->
                             load(acc)
@@ -335,18 +199,48 @@ class ControlFlowSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
                         staticPublic,
                     ) {
-                        val cur = parameter(0)
+                        val cur = param(0)
                         val steps = newLocal(TypeDescriptor.Int)
                         push(0)
                         store(steps)
 
                         doWhileLoop(
-                            condition = Condition.LtZero,
+                            comparison = Comparison.Lt,
                             body = { _ ->
                                 iinc(steps, 1)
                                 iinc(cur, 1)
                             },
                             pushCondition = { load(cur) },
+                        )
+
+                        load(steps)
+                        returnValue(TypeDescriptor.Int)
+                    }
+
+                    method(
+                        "countdownSteps",
+                        MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
+                        staticPublic,
+                    ) {
+                        val n = param(0)
+                        val i = newLocal(TypeDescriptor.Int)
+                        val steps = newLocal(TypeDescriptor.Int)
+                        push(0)
+                        store(i)
+                        push(0)
+                        store(steps)
+
+                        doWhileLoop(
+                            comparison = Comparison.Lt,
+                            type = TypeDescriptor.Int,
+                            body = { _ ->
+                                iinc(i, 1)
+                                iinc(steps, 1)
+                            },
+                            pushCondition = {
+                                load(i)
+                                load(n)
+                            },
                         )
 
                         load(steps)
@@ -364,6 +258,10 @@ class ControlFlowSpec :
             val count = clazz.getMethod("countAtLeastOnce", Int::class.javaPrimitiveType)
             count.invoke(null, 5) shouldBe 1
             count.invoke(null, -3) shouldBe 3
+
+            val countdown = clazz.getMethod("countdownSteps", Int::class.javaPrimitiveType)
+            countdown.invoke(null, 5) shouldBe 5
+            countdown.invoke(null, 0) shouldBe 1
         }
 
         test("intSwitch selects TABLESWITCH vs LOOKUPSWITCH, handles multi-keys, empty, and no-default") {
@@ -377,7 +275,7 @@ class ControlFlowSpec :
                         push(-1)
                         store(out)
 
-                        loadParameter(0)
+                        loadParam(0)
                         intSwitch {
                             case(0) {
                                 push(10)
@@ -402,7 +300,7 @@ class ControlFlowSpec :
                         MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.Int),
                         staticPublic,
                     ) {
-                        loadParameter(0)
+                        loadParam(0)
                         intSwitch {
                             case(Int.MIN_VALUE) {
                                 push("min")
@@ -424,7 +322,7 @@ class ControlFlowSpec :
                     }
 
                     method("emptySwitch", MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int), staticPublic) {
-                        loadParameter(0)
+                        loadParam(0)
                         intSwitch {
                             default { push(99) }
                         }
@@ -469,7 +367,7 @@ class ControlFlowSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
                         MethodAccess.Public + MethodAccess.Static,
                     ) {
-                        val limit = parameter(0)
+                        val limit = param(0)
                         val i = newLocal(TypeDescriptor.Int)
                         val sum = newLocal(TypeDescriptor.Int)
                         val testLabel = newLabel()
@@ -486,7 +384,7 @@ class ControlFlowSpec :
                         push(1)
                         bitAnd(TypeDescriptor.Int)
                         ifThenElse(
-                            Condition.NeZero,
+                            Comparison.Ne,
                             thenBlock = {
                                 load(sum)
                                 push(10)
@@ -505,7 +403,7 @@ class ControlFlowSpec :
                         markLabel(testLabel)
                         load(i)
                         load(limit)
-                        jumpIf(Condition.IntLt, bodyLabel)
+                        jumpIfCompare(Comparison.Lt, TypeDescriptor.Int, bodyLabel)
 
                         load(sum)
                         returnValue(TypeDescriptor.Int)
@@ -515,6 +413,34 @@ class ControlFlowSpec :
             val verified = BytecodeVerifier.verify(bytes)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
             clazz.getMethod("accumulate", Int::class.javaPrimitiveType).invoke(null, 4) shouldBe 22
+        }
+
+        test("block emits an escapable region exited via goto(exit)") {
+            val className = InternalName("dev/gateguardian/opkode/dsl/test/BlockExitSample")
+            val staticPublic = MethodAccess.Public + MethodAccess.Static
+
+            val bytes =
+                emitClass(className) {
+                    method("pick", MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int), staticPublic) {
+                        val result = newLocal(TypeDescriptor.Int)
+                        push(0)
+                        store(result)
+                        block { exit ->
+                            loadParam(0)
+                            jumpIf(Comparison.Ne, exit)
+                            push(1)
+                            store(result)
+                        }
+                        load(result)
+                        returnValue(TypeDescriptor.Int)
+                    }
+                }
+
+            val verified = BytecodeVerifier.verify(bytes)
+            val clazz = InMemoryClassLoader().defineAndVerify(verified)
+            val pick = clazz.getMethod("pick", Int::class.javaPrimitiveType)
+            pick.invoke(null, 0) shouldBe 1
+            pick.invoke(null, 5) shouldBe 0
         }
     })
 

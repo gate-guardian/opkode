@@ -25,7 +25,7 @@ public class FieldBuilder internal constructor(
         type: InternalName,
         visible: Boolean,
         block: AnnotationBuilder.() -> Unit,
-    ): Unit = fv.emitAnnotation(type, visible, block)
+    ): Unit = fv.annotate(type, visible, block)
 
     /**
      * Emits a field-level type annotation (`visitTypeAnnotation`).
@@ -69,7 +69,7 @@ public class RecordComponentBuilder internal constructor(
         type: InternalName,
         visible: Boolean,
         block: AnnotationBuilder.() -> Unit,
-    ): Unit = rcv.emitAnnotation(type, visible, block)
+    ): Unit = rcv.annotate(type, visible, block)
 
     /**
      * Emits a record-component type annotation (`visitTypeAnnotation`).
@@ -114,12 +114,12 @@ public class MethodHeaderBuilder internal constructor(
         type: InternalName,
         visible: Boolean,
         block: AnnotationBuilder.() -> Unit,
-    ): Unit = mv.emitAnnotation(type, visible, block)
+    ): Unit = mv.annotate(type, visible, block)
 
     /**
      * Emits an annotation onto parameter [parameterIndex].
      */
-    public fun parameterAnnotation(
+    public fun paramAnnotation(
         parameterIndex: Int,
         type: InternalName,
         visible: Boolean = true,
@@ -132,11 +132,11 @@ public class MethodHeaderBuilder internal constructor(
     /**
      * Emits a reified annotation of annotation class [A] onto parameter [parameterIndex].
      */
-    public inline fun <reified A : Annotation> parameterAnnotation(
+    public inline fun <reified A : Annotation> paramAnnotation(
         parameterIndex: Int,
         visible: Boolean = true,
         noinline block: AnnotationBuilder.() -> Unit = {},
-    ): Unit = parameterAnnotation(parameterIndex, InternalName.of<A>(), visible, block)
+    ): Unit = paramAnnotation(parameterIndex, InternalName.of<A>(), visible, block)
 
     /**
      * Emits a method-level type annotation (`visitTypeAnnotation`).
@@ -162,7 +162,7 @@ public class MethodHeaderBuilder internal constructor(
     /**
      * Records a `MethodParameters` entry (`visitParameter`).
      */
-    public fun parameterInfo(
+    public fun paramInfo(
         name: String?,
         access: ParameterAccess = ParameterAccess.None,
     ): Unit = mv.visitParameter(name, access.raw)
@@ -191,7 +191,7 @@ public class MethodHeaderBuilder internal constructor(
     private fun checkParameterIndex(parameterIndex: Int) {
         val count = descriptor.parameterCount
         require(parameterIndex in 0 until count) {
-            "Parameter index $parameterIndex out of bounds for '${descriptor.value}' ($count parameters)."
+            "Parameter index $parameterIndex out of bounds for '${descriptor.value}' ($count parameters)"
         }
     }
 }

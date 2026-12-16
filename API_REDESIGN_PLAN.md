@@ -16,7 +16,7 @@
 
 ### 生成新类
 
-现有调用需要创建 `ClassWriter`、选择计算标志、调用 `writer.buildClass`，最后取出字节数组。目标入口直接返回 `ByteArray`。
+现有调用需要创建 `ClassWriter`、选择计算标志、调用 `writer.emitClass`，最后取出字节数组。目标入口直接返回 `ByteArray`。
 
 ```kotlin
 val bytes = buildClass(InternalName("example/Math")) {
@@ -31,7 +31,7 @@ val bytes = buildClass(InternalName("example/Math")) {
 }
 ```
 
-`buildClass` 默认自动计算栈帧和最大栈深度，允许传入 `hierarchy`。已有 ASM 管线继续使用 `visitor.buildClass`，由调用方控制写出方式。`MethodBuilder.returnValue()` 根据声明的返回类型选择指令，独立 `CodeEmitter` 仍接受显式类型。操作数栈是否匹配由验证器检查。
+`buildClass` 默认自动计算栈帧和最大栈深度，允许传入 `hierarchy`。已有 ASM 管线继续使用 `visitor.emitClass`，由调用方控制写出方式。`MethodBuilder.returnValue()` 根据声明的返回类型选择指令，独立 `CodeEmitter` 仍接受显式类型。操作数栈是否匹配由验证器检查。
 
 **验收**　按第 3 节选定的模块方案，只声明一个生成依赖即可编译示例。生成类通过验证，调用 `square(7)` 得到 `49`。另测 `void`、引用、`long`、`double` 返回和宽参数槽位。
 
@@ -81,7 +81,7 @@ val classes = buildClasses(hierarchy) {
 | --- | --- | --- |
 | 类型模型 | `TypeDescriptor` → `TypeDesc`，`MethodDescriptor` → `MethodDesc`，同步调整 `methodDesc {}`、`toTypeDesc()`、`toMethodDesc()` | 保留名称、描述符、泛型签名之间的区别 |
 | 方法声明 | 固定签名用 `MethodDesc.of`，动态参数列表保留集合入口和 `methodDesc {}` | 覆盖手写 DSL 和编译器生成，避免再增加一组按参数个数区分的 `method<T>` |
-| 方法体 | 增加按声明返回的 `returnValue()`，保留独立指令片段的显式返回类型 | 减少重复类型信息 |
+| 方法体 | 增加按声明返回的 `returnValue()`（`MethodBuilder` 成员已落地，2026-12-16），保留独立指令片段的显式返回类型 | 减少重复类型信息 |
 | 类型层级 | 保留 `ClassInfo`、可插拔解析器、严格查询和非反射写出。统一从解析器到 `toHierarchy()` 的推荐路径 | 生成、改写、验证共用同一份依赖信息 |
 | 指令变换 | 增加 `transform` 和 `removeMatches`，保留带捕获的改写与直接节点操作 | 区分删除、替换和跳过。`replaceAllMatches` 的回调返回 `null` 表示跳过，空指令列表表示删除 |
 | 验证与调试 | 以 `verify()`、`diagnose()`、`disassemble()` 为主要入口 | 区分返回验证后字节码、收集多条诊断和文本查看 |
@@ -110,8 +110,8 @@ val classes = buildClasses(hierarchy) {
 | 0. 行为基线 | 运行现有 `check`，用当前接口补齐上面三个场景。记录公开入口、依赖树、JAR 大小及已有失败 | 有可重复的输入、预期输出和对照数据 |
 | 1. 类型命名 | 全模块迁移类型、DSL、扩展函数、测试、KDoc 和示例。保持描述符解析和发射行为 | 原语、可空装箱、数组、`Unit`、`void` 和 ASM 往返测试通过，公开 API 无旧别名 |
 | 2. 模块与层级（已合并 commons→core，2026-12-15） | ~~确定生成入口所在模块。若合并，迁移类路径、层级实现及测试，合并重复的 `requireClassName`，同步 Gradle settings、模块依赖、BOM、Dokka、Kover 和发布任务~~ | `core` 的 ASM 依赖只有 `asm`（已满足）。`tree`、`util` 的生产代码互不依赖，项目和发布元数据一致 |
-| 3. 单类生成 | 复用 `HierarchyClassWriter.write` 的当前类注册逻辑与 `ClassVisitor.buildClass`。实现按声明返回，清理测试专用的重复生成逻辑 | 单类示例与流式 Visitor 均通过。覆盖自引用栈帧合并，检查两种 `buildClass` 在嵌套 DSL 中的调用解析 |
-| 4. 批量生成 | 基于阶段 3 复用单类写出，增加声明集合、批次缓存和冲突诊断 | 逆序生成、共同父类推导、相互引用、批次隔离与失败用例通过 |
+| 3. 单类生成（已执行） | ~~复用 `HierarchyClassWriter.write` 的当前类注册逻辑与 `ClassVisitor.emitClass`。实现按声明返回，清理测试专用的重复生成逻辑~~ | `buildClass`/`buildInterface`/`buildEnum`/`buildRecord`/`buildAnnotationInterface`/`buildModule` → `ByteArray`（`Build.kt`，`COMPUTE_FRAMES`+自注册免费）；`TestEmitSupport` 的 `ComputeFrames` 分支委托公开 `build*` |
+| 4. 批量生成（已执行） | ~~基于阶段 3 复用单类写出，增加声明集合、批次缓存和冲突诊断~~ | `buildClasses(hierarchy) { declare(ClassInfo); buildClass(name){…} }` → `LinkedHashMap`。类头由 `declare` 供给（"类头不一致"构造上不可能）；批内声明优先于外部依赖；`buildInterface`/`buildEnum`/`buildRecord`/`buildAnnotationInterface` 同款；`module-info` 不进批 |
 | 5. Tree 改写 | 在 `ClassNodeIo`、`TreeNodes` 和 `InsnMatcher` 上补充目标入口。允许传入与生成阶段相同的 `hierarchy` | 重载选择、删除计数、控制流边界、标签保留和改写后的运行测试通过 |
 | 6. 删减与迁移 | 按评审结果删除或内收功能，先迁移内部调用方。清理无用依赖，更新 README、RELEASING 和迁移指南 | 三个示例可从公开 API 编译运行。每个删除项都有影响说明和迁移办法 |
 
@@ -130,9 +130,9 @@ val classes = buildClasses(hierarchy) {
 
 ### ~~6.1 Module DSL（`opkode-core`）~~ — 保留（2026-12-15）
 
-**裁定（2026-12-15）：保留，不删。** 理由：`buildModule` 与 `buildEnum`/`buildRecord`/`buildAnnotation` 同属"生成各类 classfile"能力面，删除留下语义破洞；`ModuleRequireAccess`/`ModulePackageAccess` 的标志位隔离正是本库核心卖点（与 `ACC_VOLATILE`/`ACC_BRIDGE` 防撞同一逻辑）；编译器后端存在真实的 `module-info` 产出需求；且其自包含（一个文件加三个标志类型、零额外依赖），可逆成本接近零。`module-info` 虽是无方法体的纯头类文件，DSL 的重量级部分用不上，但维护负担同样轻。
+**裁定（2026-12-15）：保留，不删。** 理由：`emitModule` 与 `emitEnum`/`emitRecord`/`emitAnnotationInterface` 同属"生成各类 classfile"能力面，删除留下语义破洞；`ModuleRequireAccess`/`ModulePackageAccess` 的标志位隔离正是本库核心卖点（与 `ACC_VOLATILE`/`ACC_BRIDGE` 防撞同一逻辑）；编译器后端存在真实的 `module-info` 产出需求；且其自包含（一个文件加三个标志类型、零额外依赖），可逆成本接近零。`module-info` 虽是无方法体的纯头类文件，DSL 的重量级部分用不上，但维护负担同样轻。
 
-原候选条目备查：`ClassVisitor.buildModule`（`Build.kt`）、`ModuleBuilder`（`ModuleBuilder.kt`）、`ModuleAccess`/`ModuleRequireAccess`/`ModulePackageAccess`（`model/ModuleAccess.kt`）。内部调用方为 `TestEmitSupport.kt` 的 `buildModule` 包装；`ClassNode`/树路径读写 `module-info` 不受影响。
+原候选条目备查：`ClassVisitor.emitModule`（`Emit.kt`）、`ModuleBuilder`（`ModuleBuilder.kt`）、`ModuleAccess`/`ModuleRequireAccess`/`ModulePackageAccess`（`model/ModuleAccess.kt`）。内部调用方为 `TestEmitSupport.kt` 的 `emitModule` 包装；`ClassNode`/树路径读写 `module-info` 不受影响。
 
 ### ~~6.2 常量池扫描（`opkode-commons`）~~ — 已删除（2026-12-15）
 
@@ -177,7 +177,7 @@ val classes = buildClasses(hierarchy) {
 
 | 候选 | 现状 | 建议 |
 | --- | --- | --- |
-| `CodeEmitter.returnConstant` 9 个重载（Boolean…String） | `push` + 具体 `xRETURN` 的复合糖 | 删：`push(x)` + `MethodBuilder.returnValue()`（按声明返回）覆盖全部场景 |
+| ~~`CodeEmitter.returnConstant` 9 个重载（Boolean…String）~~ — 已删除（2026-12-16） | `push` + 具体 `xRETURN` 的复合糖 | 已按建议执行：`push(x)` + `MethodBuilder.returnValue()`（按声明返回）覆盖全部场景；`MethodBuilder.returnValue()` 成员同步落地 |
 | `returnNull()`、`returnDefault(type)`/`returnDefault<T>()` | 复合糖 | 保留：`null`/默认值常用，删除无损但无收益——可评审 |
 | `MethodDescriptor.of(returnType, p0..p3)` 4 个定长重载 | 与 `of(returnType, Iterable)` 并存 | 先测 `vararg` 数组分配与装箱差异，无差异则收敛为 `of(returnType, vararg params)` |
 | `MethodDescriptor.void(params)` | `of(Void, params)` 别名 | 删 |
@@ -213,7 +213,7 @@ JDK 中 `MethodDesc` 表示 owner+name+`MethodTypeDesc` 的方法引用，对应
 - `declare` 必须在首次 `buildClass` 之前完成，之后调用抛错并写入 KDoc（或改两段式 `declarations {}` + `build {}`）。
 - 返回值用 `LinkedHashMap` 并承诺迭代顺序（构建顺序）。
 - 文档明确批次作用域为单线程；共享解析缓存须为线程安全实现。
-- `declare` 而未 `buildClass` 合法（供批内解析）。是否提供 `buildClass(InternalName)` 重载、批量作用域是否支持 `buildInterface`/`buildEnum`/`buildRecord`/`module-info`，均需写明。
+- `declare` 而未 `buildClass` 合法（供批内解析）。**已裁定（执行时）**：`buildClass(name)` 经默认 `block = {}` 覆盖无体重载；批量作用域提供 `buildInterface`/`buildEnum`/`buildRecord`/`buildAnnotationInterface`，`module-info` 不进批（无 `InternalName` 键、无父类解析需求）。
 - 重复声明、未声明生成、类头不一致、重复输出的诊断固定异常类型。
 
 ### `InMemoryClassLoader` 迁入测试设施的落地条件（已执行）

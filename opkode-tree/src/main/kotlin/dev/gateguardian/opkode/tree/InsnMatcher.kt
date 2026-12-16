@@ -104,7 +104,7 @@ public class InsnMatch internal constructor(
     public fun captureNode(name: String): AbstractInsnNode {
         val nodes = captureNodes(name)
         check(nodes.size == 1) {
-            "Capture '$name' matched ${nodes.size} instructions; use captureNodes(\"$name\") instead."
+            "Capture '$name' matched ${nodes.size} instructions; use captureNodes(\"$name\") instead"
         }
         return nodes[0]
     }
@@ -144,7 +144,7 @@ public class InsnPattern internal constructor(
     internal val captureRanges: Map<String, IntRange>,
 ) {
     init {
-        require(predicates.isNotEmpty()) { "InsnPattern must contain at least one step." }
+        require(predicates.isNotEmpty()) { "InsnPattern must contain at least one step" }
     }
 }
 
@@ -166,12 +166,12 @@ public class InsnPatternBuilder internal constructor() {
         block: InsnPatternBuilder.() -> Unit,
     ) {
         contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-        require(name.isNotEmpty()) { "Capture name must not be empty." }
-        require(name !in captures) { "Duplicate capture name: '$name'." }
+        require(name.isNotEmpty()) { "Capture name must not be empty" }
+        require(name !in captures) { "Duplicate capture name: '$name'" }
         val startIndex = steps.size
         block()
         val endIndex = steps.size - 1
-        require(endIndex >= startIndex) { "Capture '$name' must contain at least one pattern step." }
+        require(endIndex >= startIndex) { "Capture '$name' must contain at least one pattern step" }
         captures[name] = startIndex..endIndex
     }
 
@@ -196,7 +196,7 @@ public class InsnPatternBuilder internal constructor() {
     }
 
     public fun opcodes(vararg expectedOpcodes: Int) {
-        require(expectedOpcodes.isNotEmpty()) { "opcodes(...) requires at least one opcode." }
+        require(expectedOpcodes.isNotEmpty()) { "opcodes(...) requires at least one opcode" }
         val expected = expectedOpcodes.copyOf()
         steps += { insn -> insn.opcode in expected }
     }

@@ -24,7 +24,7 @@ class SwitchAndComparisonSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
                         staticPublic,
                     ) {
-                        val acc by local<Int>()
+                        val acc by newLocal<Int>()
                         push(0)
                         store(acc)
 
@@ -33,7 +33,7 @@ class SwitchAndComparisonSpec :
                         val c2 = newLabel()
                         val dflt = newLabel()
 
-                        loadParameter(0)
+                        loadParam(0)
                         tableSwitch(0, 2, dflt, c0, c1, c2)
 
                         markLabel(c0)
@@ -56,7 +56,7 @@ class SwitchAndComparisonSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
                         staticPublic,
                     ) {
-                        val acc by local<Int>()
+                        val acc by newLocal<Int>()
                         push(0)
                         store(acc)
 
@@ -64,7 +64,7 @@ class SwitchAndComparisonSpec :
                         val l1000 = newLabel()
                         val dflt = newLabel()
 
-                        loadParameter(0)
+                        loadParam(0)
                         lookupSwitch(dflt, mapOf(1000 to l1000, 10 to l10))
 
                         markLabel(l10)
@@ -108,7 +108,7 @@ class SwitchAndComparisonSpec :
             lkp.invoke(null, 7) shouldBe 0
         }
 
-        test("jumpIfLong, jumpIfFloat, and jumpIfDouble follow Comparison and NaN semantics") {
+        test("jumpIfCompare follows Comparison and NaN semantics across long, float, and double") {
             val className = InternalName("dev/gateguardian/opkode/dsl/test/NumericJumpSample")
             val staticPublic = MethodAccess.Public + MethodAccess.Static
 
@@ -124,16 +124,16 @@ class SwitchAndComparisonSpec :
 
             val bytes =
                 emitClass(className) {
-                    for (cmp in Comparison.entries) {
+                    for (cmp in Comparison.entries.filter { it.isRelational }) {
                         method(
                             "long${cmp.name}",
                             MethodDescriptor.of(TypeDescriptor.Boolean, TypeDescriptor.Long, TypeDescriptor.Long),
                             staticPublic,
                         ) {
                             emitBoolReturnJump { target ->
-                                loadParameter(0)
-                                loadParameter(1)
-                                jumpIfLong(cmp, target)
+                                loadParam(0)
+                                loadParam(1)
+                                jumpIfCompare(cmp, TypeDescriptor.Long, target)
                             }
                         }
 
@@ -143,9 +143,9 @@ class SwitchAndComparisonSpec :
                             staticPublic,
                         ) {
                             emitBoolReturnJump { target ->
-                                loadParameter(0)
-                                loadParameter(1)
-                                jumpIfFloat(cmp, target)
+                                loadParam(0)
+                                loadParam(1)
+                                jumpIfCompare(cmp, TypeDescriptor.Float, target)
                             }
                         }
 
@@ -155,9 +155,9 @@ class SwitchAndComparisonSpec :
                             staticPublic,
                         ) {
                             emitBoolReturnJump { target ->
-                                loadParameter(0)
-                                loadParameter(1)
-                                jumpIfDouble(cmp, target)
+                                loadParam(0)
+                                loadParam(1)
+                                jumpIfCompare(cmp, TypeDescriptor.Double, target)
                             }
                         }
                     }
@@ -168,10 +168,10 @@ class SwitchAndComparisonSpec :
                         staticPublic,
                     ) {
                         val fail = newLabel()
-                        loadParameter(0)
-                        loadParameter(1)
+                        loadParam(0)
+                        loadParam(1)
                         // Branch to fail when !(a > b), so NaN must also branch to fail (nanGreater = false for Le)
-                        jumpIfDouble(!Comparison.Gt, fail, nanGreater = false)
+                        jumpIfCompare(!Comparison.Gt, TypeDescriptor.Double, fail, nanGreater = false)
                         push(true)
                         returnValue(TypeDescriptor.Boolean)
                         markLabel(fail)
@@ -181,7 +181,7 @@ class SwitchAndComparisonSpec :
                 }
 
             val clazz = InMemoryClassLoader().defineAndVerify(BytecodeVerifier.verify(bytes))
-            for (cmp in Comparison.entries) {
+            for (cmp in Comparison.entries.filter { it.isRelational }) {
                 val expectedFn: (Double, Double) -> Boolean = { a, b ->
                     when (cmp) {
                         Comparison.Eq -> a == b
@@ -190,6 +190,7 @@ class SwitchAndComparisonSpec :
                         Comparison.Ge -> a >= b
                         Comparison.Gt -> a > b
                         Comparison.Le -> a <= b
+                        else -> error("non-relational comparison in numeric test")
                     }
                 }
                 val lMethod =

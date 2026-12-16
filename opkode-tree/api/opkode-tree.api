@@ -160,21 +160,41 @@ public final class dev/gateguardian/opkode/tree/InsnMatchers {
 }
 
 public final class dev/gateguardian/opkode/tree/InsnMutations {
+	public static final fun add (Lorg/objectweb/asm/tree/InsnList;Ljava/util/List;Lkotlin/jvm/functions/Function1;)V
 	public static final fun add (Lorg/objectweb/asm/tree/InsnList;Lkotlin/jvm/functions/Function1;)V
+	public static final fun addInsns (Lorg/objectweb/asm/tree/MethodNode;Lkotlin/jvm/functions/Function1;)V
 	public static final fun buildInsnList (Lkotlin/jvm/functions/Function1;)Lorg/objectweb/asm/tree/InsnList;
+	public static final fun emit (Ldev/gateguardian/opkode/CodeEmitter;Lorg/objectweb/asm/tree/AbstractInsnNode;)V
+	public static final fun emit (Ldev/gateguardian/opkode/CodeEmitter;Lorg/objectweb/asm/tree/InsnList;)V
+	public static final fun insertBefore (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Ljava/util/List;Lkotlin/jvm/functions/Function1;)V
 	public static final fun insertBefore (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lkotlin/jvm/functions/Function1;)V
+	public static final fun insertInsnsBefore (Lorg/objectweb/asm/tree/MethodNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Lkotlin/jvm/functions/Function1;)V
+	public static final fun pushInsn (D)Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public static final fun pushInsn (F)Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public static final fun pushInsn (I)Lorg/objectweb/asm/tree/AbstractInsnNode;
+	public static final fun pushInsn (J)Lorg/objectweb/asm/tree/AbstractInsnNode;
 	public static final fun removeRange (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/InsnMatch;Ldev/gateguardian/opkode/tree/RangePreservation;)V
 	public static final fun removeRange (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Ldev/gateguardian/opkode/tree/RangePreservation;)V
 	public static synthetic fun removeRange$default (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/InsnMatch;Ldev/gateguardian/opkode/tree/RangePreservation;ILjava/lang/Object;)V
 	public static synthetic fun removeRange$default (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Ldev/gateguardian/opkode/tree/RangePreservation;ILjava/lang/Object;)V
+	public static final fun replace (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Ljava/util/List;Lkotlin/jvm/functions/Function1;)V
 	public static final fun replace (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lkotlin/jvm/functions/Function1;)V
+	public static final fun replaceInsn (Lorg/objectweb/asm/tree/MethodNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Lkotlin/jvm/functions/Function1;)V
+	public static final fun replaceInsnRange (Lorg/objectweb/asm/tree/MethodNode;Ldev/gateguardian/opkode/tree/InsnMatch;Ldev/gateguardian/opkode/tree/RangePreservation;Lkotlin/jvm/functions/Function1;)V
+	public static final fun replaceInsnRange (Lorg/objectweb/asm/tree/MethodNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Ldev/gateguardian/opkode/tree/RangePreservation;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun replaceInsnRange$default (Lorg/objectweb/asm/tree/MethodNode;Ldev/gateguardian/opkode/tree/InsnMatch;Ldev/gateguardian/opkode/tree/RangePreservation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun replaceInsnRange$default (Lorg/objectweb/asm/tree/MethodNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Ldev/gateguardian/opkode/tree/RangePreservation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static final fun replaceRange (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/InsnMatch;Ldev/gateguardian/opkode/tree/RangePreservation;Lkotlin/jvm/functions/Function1;)V
+	public static final fun replaceRange (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/InsnMatch;Ljava/util/List;Ldev/gateguardian/opkode/tree/RangePreservation;Lkotlin/jvm/functions/Function1;)V
 	public static final fun replaceRange (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/InsnMatch;Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/RangePreservation;)V
 	public static final fun replaceRange (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Ldev/gateguardian/opkode/tree/RangePreservation;Lkotlin/jvm/functions/Function1;)V
+	public static final fun replaceRange (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Ljava/util/List;Ldev/gateguardian/opkode/tree/RangePreservation;Lkotlin/jvm/functions/Function1;)V
 	public static final fun replaceRange (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/RangePreservation;)V
 	public static synthetic fun replaceRange$default (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/InsnMatch;Ldev/gateguardian/opkode/tree/RangePreservation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun replaceRange$default (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/InsnMatch;Ljava/util/List;Ldev/gateguardian/opkode/tree/RangePreservation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static synthetic fun replaceRange$default (Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/InsnMatch;Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/RangePreservation;ILjava/lang/Object;)V
 	public static synthetic fun replaceRange$default (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Ldev/gateguardian/opkode/tree/RangePreservation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public static synthetic fun replaceRange$default (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Ljava/util/List;Ldev/gateguardian/opkode/tree/RangePreservation;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static synthetic fun replaceRange$default (Lorg/objectweb/asm/tree/InsnList;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/AbstractInsnNode;Lorg/objectweb/asm/tree/InsnList;Ldev/gateguardian/opkode/tree/RangePreservation;ILjava/lang/Object;)V
 }
 
@@ -245,6 +265,8 @@ public final class dev/gateguardian/opkode/tree/RangePreservation : java/lang/En
 }
 
 public final class dev/gateguardian/opkode/tree/TreeNodes {
+	public static final fun fieldRef (Lorg/objectweb/asm/tree/FieldNode;Lorg/objectweb/asm/tree/ClassNode;)Ldev/gateguardian/opkode/model/FieldRef;
+	public static final fun fieldRef-FeSHgw4 (Lorg/objectweb/asm/tree/FieldNode;Ljava/lang/String;)Ldev/gateguardian/opkode/model/FieldRef;
 	public static final fun findClinit (Lorg/objectweb/asm/tree/ClassNode;)Lorg/objectweb/asm/tree/MethodNode;
 	public static final fun findConstructors (Lorg/objectweb/asm/tree/ClassNode;)Ljava/util/List;
 	public static final fun findField (Lorg/objectweb/asm/tree/ClassNode;Ljava/lang/String;)Lorg/objectweb/asm/tree/FieldNode;
@@ -260,6 +282,7 @@ public final class dev/gateguardian/opkode/tree/TreeNodes {
 	public static final fun getInterfaceNames (Lorg/objectweb/asm/tree/ClassNode;)Ljava/util/List;
 	public static final fun getInternalName (Lorg/objectweb/asm/tree/ClassNode;)Ljava/lang/String;
 	public static final fun getInternalName (Lorg/objectweb/asm/tree/TypeInsnNode;)Ljava/lang/String;
+	public static final fun getLabelNode (Lorg/objectweb/asm/Label;)Lorg/objectweb/asm/tree/LabelNode;
 	public static final fun getMethodAccess (Lorg/objectweb/asm/tree/MethodNode;)I
 	public static final fun getMethodDescriptor (Lorg/objectweb/asm/tree/InvokeDynamicInsnNode;)Ljava/lang/String;
 	public static final fun getMethodDescriptor (Lorg/objectweb/asm/tree/MethodInsnNode;)Ljava/lang/String;
@@ -274,9 +297,14 @@ public final class dev/gateguardian/opkode/tree/TreeNodes {
 	public static final fun isClinit (Lorg/objectweb/asm/tree/MethodNode;)Z
 	public static final fun isCompileTimeConstant (Lorg/objectweb/asm/tree/FieldNode;)Z
 	public static final fun isConstructor (Lorg/objectweb/asm/tree/MethodNode;)Z
+	public static final fun methodRef (Lorg/objectweb/asm/tree/MethodNode;Lorg/objectweb/asm/tree/ClassNode;)Ldev/gateguardian/opkode/model/MethodRef;
+	public static final fun methodRef-5grIdG8 (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;Z)Ldev/gateguardian/opkode/model/MethodRef;
+	public static synthetic fun methodRef-5grIdG8$default (Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;ZILjava/lang/Object;)Ldev/gateguardian/opkode/model/MethodRef;
 	public static final fun setClassAccess-rtZ8Sus (Lorg/objectweb/asm/tree/ClassNode;I)V
 	public static final fun setClassVersion-z1GP8TY (Lorg/objectweb/asm/tree/ClassNode;I)V
 	public static final fun setFieldAccess-Lz6D1R0 (Lorg/objectweb/asm/tree/FieldNode;I)V
 	public static final fun setMethodAccess-bNH-J70 (Lorg/objectweb/asm/tree/MethodNode;I)V
+	public static final fun toHandle (Lorg/objectweb/asm/tree/FieldInsnNode;)Lorg/objectweb/asm/Handle;
+	public static final fun toHandle (Lorg/objectweb/asm/tree/MethodInsnNode;)Lorg/objectweb/asm/Handle;
 }
 

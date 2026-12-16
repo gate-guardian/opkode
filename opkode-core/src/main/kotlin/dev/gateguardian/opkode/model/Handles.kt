@@ -38,7 +38,7 @@ public object Handles {
     }
 
     public fun invokeVirtual(method: MethodRef): Handle {
-        require(!method.isInterface) { "invokeVirtual handle cannot target an interface method ($method)." }
+        require(!method.isInterface) { "invokeVirtual handle cannot target an interface method ($method)" }
         return invokeVirtual(method.owner, method.name, method.descriptor)
     }
 
@@ -57,7 +57,7 @@ public object Handles {
     }
 
     public fun invokeInterface(method: MethodRef): Handle {
-        require(method.isInterface) { "invokeInterface handle must target an interface method ($method)." }
+        require(method.isInterface) { "invokeInterface handle must target an interface method ($method)" }
         return invokeInterface(method.owner, method.name, method.descriptor)
     }
 
@@ -89,9 +89,9 @@ public object Handles {
         owner: InternalName,
         constructorDescriptor: MethodDescriptor,
     ): Handle {
-        require(!owner.isArray) { "Constructor handle owner cannot be an array type ('${owner.value}')." }
+        require(!owner.isArray) { "Constructor handle owner cannot be an array type ('${owner.value}')" }
         require(constructorDescriptor.returnType.isVoid) {
-            "Constructor handle descriptor must return 'V', got '${constructorDescriptor.value}'."
+            "Constructor handle descriptor must return 'V', got '${constructorDescriptor.value}'"
         }
         return Handle(Opcodes.H_NEWINVOKESPECIAL, owner.value, "<init>", constructorDescriptor.value, false)
     }
@@ -169,7 +169,7 @@ private fun requireMethodHandle(
         owner.requireClassName("Method handle owner for '$name'")
     }
     require(name != "<init>" && name != "<clinit>") {
-        "Method handle cannot reference '$name'; use newInvokeSpecial for constructors."
+        "Method handle cannot reference '$name'; use newInvokeSpecial for constructors"
     }
 }
 
@@ -178,6 +178,6 @@ private fun requireFieldHandle(
     name: String,
     type: TypeDescriptor,
 ) {
-    require(!owner.isArray) { "Field handle owner for '$name' cannot be an array type ('${owner.value}')." }
-    require(!type.isVoid) { "Field handle '$name' cannot have void ('V') type." }
+    require(!owner.isArray) { "Field handle owner for '$name' cannot be an array type ('${owner.value}')" }
+    require(!type.isVoid) { "Field handle '$name' cannot have void ('V') type" }
 }

@@ -7,7 +7,7 @@ import dev.gateguardian.opkode.model.TypeDescriptor
 import java.util.ArrayDeque
 
 @JvmSynthetic
-internal fun isSubTypeOfInternal(
+internal fun isSubtypeOfInternal(
     hierarchy: ClassHierarchy,
     subType: InternalName,
     superType: InternalName,
@@ -32,14 +32,14 @@ internal fun commonSuperClassInternal(
         type1 == type2 -> type1
         type1 == InternalName.Object || type2 == InternalName.Object -> InternalName.Object
         type1.isArray && type2.isArray -> commonArraySuperClass(hierarchy, type1, type2)
-        isSubTypeOfInternal(hierarchy, type2, type1) -> type1
-        isSubTypeOfInternal(hierarchy, type1, type2) -> type2
+        isSubtypeOfInternal(hierarchy, type2, type1) -> type1
+        isSubtypeOfInternal(hierarchy, type1, type2) -> type2
         type1.isArray || type2.isArray -> InternalName.Object
         else -> findCommonClassAncestor(hierarchy, type1, type2)
     }
 
 @JvmSynthetic
-internal fun superClassChainInternal(
+internal fun superclassChainInternal(
     hierarchy: ClassHierarchy,
     name: InternalName,
 ): List<InternalName> {
@@ -111,7 +111,7 @@ internal fun superTypesInternal(
     name: InternalName,
 ): Set<InternalName> {
     val result = LinkedHashSet<InternalName>()
-    result.addAll(superClassChainInternal(hierarchy, name))
+    result.addAll(superclassChainInternal(hierarchy, name))
     result.addAll(allInterfacesInternal(hierarchy, name))
     return result
 }
@@ -134,7 +134,7 @@ private fun isArraySubTypeOf(
     val subComp = TypeDescriptor(subType.value).componentType()
     val superComp = TypeDescriptor(superType.value).componentType()
     return if (subComp.isReference && superComp.isReference) {
-        isSubTypeOfInternal(hierarchy, subComp.toInternalName(), superComp.toInternalName())
+        isSubtypeOfInternal(hierarchy, subComp.toInternalName(), superComp.toInternalName())
     } else {
         subComp == superComp
     }

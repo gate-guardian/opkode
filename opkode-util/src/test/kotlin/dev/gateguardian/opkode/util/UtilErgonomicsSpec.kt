@@ -1,6 +1,6 @@
 package dev.gateguardian.opkode.util
 
-import dev.gateguardian.opkode.buildClass
+import dev.gateguardian.opkode.emitClass
 import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.ClassVersion
 import dev.gateguardian.opkode.model.InternalName
@@ -21,7 +21,7 @@ class UtilErgonomicsSpec :
             val bytes =
                 ClassWriter(ClassWriter.COMPUTE_FRAMES)
                     .apply {
-                        buildClass(
+                        emitClass(
                             supplierName,
                             interfaces = listOf(Supplier::class.internalName),
                         ) {
@@ -42,7 +42,7 @@ class UtilErgonomicsSpec :
 
             val legacyNode =
                 ClassNode().apply {
-                    buildClass(
+                    emitClass(
                         InternalName("dev/gateguardian/opkode/test/ergonomics/NodeClass"),
                         access = ClassAccess.Public + ClassAccess.Super,
                         version = ClassVersion.Java5,

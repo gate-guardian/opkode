@@ -6,11 +6,11 @@ package dev.gateguardian.opkode.tree
 import dev.gateguardian.opkode.ClassBuilder
 import dev.gateguardian.opkode.FieldBuilder
 import dev.gateguardian.opkode.MethodBuilder
-import dev.gateguardian.opkode.buildClass
-import dev.gateguardian.opkode.buildField
-import dev.gateguardian.opkode.buildMethod
 import dev.gateguardian.opkode.classpath.ClassFileSource
 import dev.gateguardian.opkode.classpath.ClassPath
+import dev.gateguardian.opkode.emitClass
+import dev.gateguardian.opkode.emitField
+import dev.gateguardian.opkode.emitMethod
 import dev.gateguardian.opkode.hierarchy.ClassHierarchy
 import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
 import dev.gateguardian.opkode.hierarchy.ClassInfo
@@ -138,7 +138,7 @@ public fun buildClassNode(
 ): ClassNode {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     return ClassNode().apply {
-        buildClass(name, access, version, superName, interfaces, signature, block)
+        emitClass(name, access, version, superName, interfaces, signature, block)
     }
 }
 
@@ -158,7 +158,7 @@ public fun ClassNode.addField(
     if (fields == null) {
         fields = ArrayList()
     }
-    buildField(name, type, access, value, signature, block)
+    emitField(name, type, access, value, signature, block)
     return fields.last()
 }
 
@@ -191,6 +191,6 @@ public fun ClassNode.addMethod(
     if (methods == null) {
         methods = ArrayList()
     }
-    buildMethod(internalName, name, descriptor, access, exceptions, signature, body)
+    emitMethod(internalName, name, descriptor, access, exceptions, signature, body)
     return methods.last()
 }

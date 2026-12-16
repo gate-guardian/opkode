@@ -1,8 +1,8 @@
 package dev.gateguardian.opkode.util
 
-import dev.gateguardian.opkode.Condition
-import dev.gateguardian.opkode.buildClass
+import dev.gateguardian.opkode.Comparison
 import dev.gateguardian.opkode.construct
+import dev.gateguardian.opkode.emitClass
 import dev.gateguardian.opkode.hierarchy.BadClassFileException
 import dev.gateguardian.opkode.hierarchy.ClassHierarchy
 import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
@@ -65,7 +65,7 @@ class BytecodeVerifierSpec :
 
             val baseBytes =
                 ClassWriter(ClassWriter.COMPUTE_FRAMES).run {
-                    buildClass(baseName, ClassAccess.Public + ClassAccess.Abstract) {
+                    emitClass(baseName, ClassAccess.Public + ClassAccess.Abstract) {
                         defaultConstructor()
                         abstractMethod("tag", MethodDescriptor.of(TypeDescriptor.String))
                     }
@@ -73,7 +73,7 @@ class BytecodeVerifierSpec :
                 }
             val subABytes =
                 ClassWriter(ClassWriter.COMPUTE_FRAMES).run {
-                    buildClass(subAName, superName = baseName) {
+                    emitClass(subAName, superName = baseName) {
                         defaultConstructor()
                         method("tag", MethodDescriptor.of(TypeDescriptor.String)) {
                             push("A")
@@ -84,7 +84,7 @@ class BytecodeVerifierSpec :
                 }
             val subBBytes =
                 ClassWriter(ClassWriter.COMPUTE_FRAMES).run {
-                    buildClass(subBName, superName = baseName) {
+                    emitClass(subBName, superName = baseName) {
                         defaultConstructor()
                         method("tag", MethodDescriptor.of(TypeDescriptor.String)) {
                             push("B")
@@ -105,15 +105,15 @@ class BytecodeVerifierSpec :
 
             val userBytes =
                 HierarchyClassWriter(hierarchy).run {
-                    buildClass(userName) {
+                    emitClass(userName) {
                         method(
                             "select",
                             MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.Boolean),
                             MethodAccess.Public + MethodAccess.Static,
                         ) {
-                            loadParameter(0)
+                            loadParam(0)
                             ifThenElse(
-                                Condition.IsTrue,
+                                Comparison.IsTrue,
                                 thenBlock = { construct(subAName) },
                                 elseBlock = { construct(subBName) },
                             )
@@ -184,7 +184,7 @@ class BytecodeVerifierSpec :
         test("VerificationOptions enforces minVersion/maxVersion and allows configured legacy attributes") {
             val java17Bytes =
                 ClassWriter(ClassWriter.COMPUTE_FRAMES).run {
-                    buildClass(
+                    emitClass(
                         InternalName("dev/gateguardian/opkode/test/V17Class"),
                         version = ClassVersion.Java17,
                     ) {
@@ -202,7 +202,7 @@ class BytecodeVerifierSpec :
             shouldThrow<BytecodeVerificationException> {
                 BytecodeVerifier.verify(
                     ClassWriter(ClassWriter.COMPUTE_FRAMES).run {
-                        buildClass(
+                        emitClass(
                             InternalName("dev/gateguardian/opkode/test/V8Class"),
                             version = ClassVersion.Java8,
                         ) {
@@ -216,7 +216,7 @@ class BytecodeVerifierSpec :
             shouldThrow<BytecodeVerificationException> {
                 BytecodeVerifier.verify(
                     ClassWriter(ClassWriter.COMPUTE_FRAMES).run {
-                        buildClass(
+                        emitClass(
                             InternalName("dev/gateguardian/opkode/test/V8Preview"),
                             version = ClassVersion.Java8.withPreview(),
                         ) {
@@ -229,25 +229,37 @@ class BytecodeVerifierSpec :
             }
 
             // Java 8 classfiles retaining PermittedSubclasses, NestHost/NestMembers, and Record attributes
+            // (authored via raw ClassWriter calls — the builder's version gates reject them now)
             val sealedDowngraded =
                 ClassWriter(ClassWriter.COMPUTE_FRAMES).run {
-                    buildClass(
-                        InternalName("dev/gateguardian/opkode/test/SealedJava8"),
-                        access = ClassAccess.Public + ClassAccess.Super + ClassAccess.Abstract,
-                        version = ClassVersion.Java8,
-                    ) {
-                        nestHost(InternalName("dev/gateguardian/opkode/test/OuterHost"))
-                        nestMember(InternalName("dev/gateguardian/opkode/test/NestedChild"))
-                        permittedSubclass(InternalName("dev/gateguardian/opkode/test/AllowedSub"))
-                        recordComponent<Int>("x")
-                        defaultConstructor()
-                        method("doubleIt", MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int)) {
-                            loadParameter(0)
-                            push(2)
-                            mul(TypeDescriptor.Int)
-                            returnValue(TypeDescriptor.Int)
-                        }
-                    }
+                    visit(
+                        Opcodes.V1_8,
+                        Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER or Opcodes.ACC_ABSTRACT,
+                        "dev/gateguardian/opkode/test/SealedJava8",
+                        null,
+                        "java/lang/Object",
+                        null,
+                    )
+                    visitNestHost("dev/gateguardian/opkode/test/OuterHost")
+                    visitNestMember("dev/gateguardian/opkode/test/NestedChild")
+                    visitPermittedSubclass("dev/gateguardian/opkode/test/AllowedSub")
+                    visitRecordComponent("x", "I", null).visitEnd()
+                    val mv =
+                        visitMethod(
+                            Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
+                            "doubleIt",
+                            "(I)I",
+                            null,
+                            null,
+                        )
+                    mv.visitCode()
+                    mv.visitVarInsn(Opcodes.ILOAD, 0)
+                    mv.visitInsn(Opcodes.ICONST_2)
+                    mv.visitInsn(Opcodes.IMUL)
+                    mv.visitInsn(Opcodes.IRETURN)
+                    mv.visitMaxs(0, 0)
+                    mv.visitEnd()
+                    visitEnd()
                     toByteArray()
                 }
 
@@ -306,7 +318,7 @@ class BytecodeVerifierSpec :
             val missingB = InternalName("dev/gateguardian/opkode/test/MissingBranchB")
             val bytes =
                 ClassWriter(ClassWriter.COMPUTE_MAXS).run {
-                    buildClass(
+                    emitClass(
                         InternalName("dev/gateguardian/opkode/test/LenientVerified"),
                     ) {
                         method(
@@ -314,9 +326,9 @@ class BytecodeVerifierSpec :
                             MethodDescriptor.of(TypeDescriptor.Object, TypeDescriptor.Boolean),
                             MethodAccess.Public + MethodAccess.Static,
                         ) {
-                            loadParameter(0)
+                            loadParam(0)
                             ifThenElse(
-                                Condition.IsTrue,
+                                Comparison.IsTrue,
                                 thenBlock = { construct(missingA) },
                                 elseBlock = { construct(missingB) },
                             )
@@ -358,7 +370,7 @@ class BytecodeVerifierSpec :
         test("diagnose collects multi-phase errors for ByteArray and ClassNode without aborting on first failure") {
             val validBytes =
                 ClassWriter(ClassWriter.COMPUTE_FRAMES).run {
-                    buildClass(InternalName("dev/gateguardian/opkode/test/DiagClean")) {
+                    emitClass(InternalName("dev/gateguardian/opkode/test/DiagClean")) {
                         defaultConstructor()
                     }
                     toByteArray()

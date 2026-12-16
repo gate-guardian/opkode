@@ -69,7 +69,7 @@ class ClassPathSpec :
             closed.shouldBeTrue()
 
             val hierarchy = combined.toHierarchy()
-            hierarchy.isSubTypeOf(barName, fooName).shouldBeTrue()
+            hierarchy.isSubtypeOf(barName, fooName).shouldBeTrue()
             combined.toHierarchy(lenient = true).isLenient.shouldBeTrue()
 
             // TCCL default resolution and null fallback

@@ -25,7 +25,7 @@ public class RecordComponent(
 ) {
     init {
         requireValidRecordComponentName(name)
-        require(!type.isVoid) { "Record component '$name' cannot have void ('V') type." }
+        require(!type.isVoid) { "Record component '$name' cannot have void ('V') type" }
     }
 
     override fun equals(other: Any?): Boolean =
@@ -55,12 +55,13 @@ public class RecordComponent(
 @BytecodeDsl
 public class RecordBuilder internal constructor(
     internal val classBuilder: ClassBuilder,
-) : ClassDeclarationBuilder(classBuilder.cv, classBuilder.className) {
+) : ClassDeclarationBuilder(classBuilder.cv, classBuilder.className, classBuilder.version) {
     private val components = ArrayList<RecordComponent>()
     private val declaredMethods = HashSet<MethodSignature>()
 
     /**
      * Declares a record component together with its backing `private final` field.
+     * For raw component metadata without field synthesis use `ClassBuilder.recordComponent`.
      */
     @OptIn(ExperimentalContracts::class)
     public fun component(
@@ -143,7 +144,7 @@ public class RecordBuilder internal constructor(
 
     private fun registerComponent(component: RecordComponent) {
         require(components.none { it.name == component.name }) {
-            "Duplicate record component '${component.name}' in '${className.value}'."
+            "Duplicate record component '${component.name}' in '${className.value}'"
         }
         components.add(component)
     }
@@ -170,14 +171,14 @@ public class RecordBuilder internal constructor(
         val ownerName = className
         classBuilder.constructor(ctorDescriptor) {
             for (component in recordComponents) {
-                parameterInfo(component.name)
+                paramInfo(component.name)
             }
             loadThis()
             invokeSpecial(InternalName.Record, "<init>", MethodDescriptor.VoidNoArgs)
             for (index in recordComponents.indices) {
                 val component = recordComponents[index]
                 loadThis()
-                loadParameter(index)
+                loadParam(index)
                 putField(ownerName, component.name, component.type)
             }
             returnVoid()
@@ -224,7 +225,7 @@ public class RecordBuilder internal constructor(
         val indyDescriptor = MethodDescriptor.of(TypeDescriptor.Boolean, selfType, TypeDescriptor.Object)
         classBuilder.method("equals", descriptor) {
             loadThis()
-            loadParameter(0)
+            loadParam(0)
             invokeDynamic("equals", indyDescriptor, BootstrapMethods.ObjectMethods, bootstrapArgs)
             returnValue(TypeDescriptor.Boolean)
         }
@@ -271,9 +272,9 @@ public class RecordBuilder internal constructor(
 private const val FORBIDDEN_RECORD_COMPONENT_CHARS: String = ".;[/<>"
 
 internal fun requireValidRecordComponentName(name: String) {
-    require(name.isNotEmpty()) { "Record component name must not be empty." }
+    require(name.isNotEmpty()) { "Record component name must not be empty" }
     require(name.none { it in FORBIDDEN_RECORD_COMPONENT_CHARS }) {
         "Record component name '$name' contains illegal JVM identifier character " +
-            "(one of '$FORBIDDEN_RECORD_COMPONENT_CHARS')."
+            "(one of '$FORBIDDEN_RECORD_COMPONENT_CHARS')"
     }
 }

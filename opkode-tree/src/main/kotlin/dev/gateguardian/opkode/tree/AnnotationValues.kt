@@ -4,7 +4,7 @@
 package dev.gateguardian.opkode.tree
 
 import dev.gateguardian.opkode.AnnotationArrayBuilder
-import dev.gateguardian.opkode.buildAnnotationArray
+import dev.gateguardian.opkode.emitAnnotationArray
 import dev.gateguardian.opkode.model.EnumConstant
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.TypeDescriptor
@@ -173,10 +173,10 @@ public fun AnnotationNode.setArrayValue(
     block: AnnotationArrayBuilder.() -> Unit,
 ) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    require(name.isNotEmpty()) { "Annotation attribute name must not be empty." }
+    require(name.isNotEmpty()) { "Annotation attribute name must not be empty" }
     val holder = AnnotationNode(desc)
     val child = holder.visitArray(name)
-    child.buildAnnotationArray(block)
+    child.emitAnnotationArray(block)
     setRawValue(name, holder.values[1]!!)
 }
 
@@ -205,7 +205,7 @@ private fun AnnotationNode.setRawValue(
     name: String,
     value: Any,
 ) {
-    require(name.isNotEmpty()) { "Annotation attribute name must not be empty." }
+    require(name.isNotEmpty()) { "Annotation attribute name must not be empty" }
     val list = values ?: ArrayList<Any>().also { values = it }
     var index = 0
     while (index + 1 < list.size) {
@@ -630,10 +630,10 @@ private fun <T : Any> AnnotationNode.resolveCustomAnnotationList(
 
 private inline fun <A> unboxPrimitiveArray(
     raw: List<*>,
-    allocate: (Int) -> A,
+    newObject: (Int) -> A,
     assign: (A, Int, Any?) -> Boolean,
 ): A? {
-    val array = allocate(raw.size)
+    val array = newObject(raw.size)
     var valid = true
     var index = 0
     while (valid && index < raw.size) {

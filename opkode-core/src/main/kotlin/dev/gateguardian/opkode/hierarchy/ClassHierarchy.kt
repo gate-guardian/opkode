@@ -150,10 +150,10 @@ public class ClassHierarchy private constructor(
      * Returns `true` if [subType] is a subtype of (assignable to) [superType] according to the
      * hierarchy visible here (including array covariance and `Cloneable`/`Serializable`).
      */
-    public fun isSubTypeOf(
+    public fun isSubtypeOf(
         subType: InternalName,
         superType: InternalName,
-    ): Boolean = isSubTypeOfInternal(this, subType, superType)
+    ): Boolean = isSubtypeOfInternal(this, subType, superType)
 
     /**
      * Computes the most specific common superclass (or array supertype) of [type1] and [type2]
@@ -168,7 +168,7 @@ public class ClassHierarchy private constructor(
      * Returns the ordered superclass chain of [name] (from immediate superclass up to `java/lang/Object`),
      * excluding [name] itself. Returns an empty list for `java/lang/Object`, arrays, or interfaces.
      */
-    public fun superClassChain(name: InternalName): List<InternalName> = superClassChainInternal(this, name)
+    public fun superclassChain(name: InternalName): List<InternalName> = superclassChainInternal(this, name)
 
     /**
      * Returns all interfaces directly or transitively implemented/extended by [name].
@@ -229,8 +229,8 @@ public inline fun <reified T : Any> ClassHierarchy.resolveOrThrow(): ClassInfo =
 /**
  * Returns `true` if reified type [Sub] is a subtype of (assignable to) reified type [Super].
  */
-public inline fun <reified Sub : Any, reified Super : Any> ClassHierarchy.isSubTypeOf(): Boolean =
-    isSubTypeOf(InternalName.of<Sub>(), InternalName.of<Super>())
+public inline fun <reified Sub : Any, reified Super : Any> ClassHierarchy.isSubtypeOf(): Boolean =
+    isSubtypeOf(InternalName.of<Sub>(), InternalName.of<Super>())
 
 /**
  * Computes the most specific common superclass of reified types [T1] and [T2].
@@ -241,8 +241,8 @@ public inline fun <reified T1 : Any, reified T2 : Any> ClassHierarchy.commonSupe
 /**
  * Returns the ordered superclass chain of reified type [T].
  */
-public inline fun <reified T : Any> ClassHierarchy.superClassChain(): List<InternalName> =
-    superClassChain(InternalName.of<T>())
+public inline fun <reified T : Any> ClassHierarchy.superclassChain(): List<InternalName> =
+    superclassChain(InternalName.of<T>())
 
 /**
  * Returns all interfaces directly or transitively implemented/extended by reified type [T].

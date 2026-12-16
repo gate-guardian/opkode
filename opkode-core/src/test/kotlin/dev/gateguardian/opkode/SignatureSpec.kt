@@ -43,8 +43,8 @@ class SignatureSpec :
             val sig =
                 methodSignature {
                     typeParameter("T") { classBound(InternalName.Object) }
-                    parameter(primitive(TypeDescriptor.Int))
-                    parameter(classType(InternalName("java/util/List")) { argument("T") })
+                    param(primitive(TypeDescriptor.Int))
+                    param(classType(InternalName("java/util/List")) { argument("T") })
                     returns(typeVariable("T"))
                     throws(InternalName("java/io/IOException"))
                 }
@@ -79,26 +79,26 @@ class SignatureSpec :
         test("methodSignature supports full TypeDescriptor parameters/returns and rejects void parameters") {
             val sig =
                 methodSignature {
-                    parameter(TypeDescriptor.Int)
-                    parameter(TypeDescriptor.String)
-                    parameter(TypeDescriptor("[I"))
-                    parameter(TypeDescriptor("[[Ljava/lang/String;"))
+                    param(TypeDescriptor.Int)
+                    param(TypeDescriptor.String)
+                    param(TypeDescriptor("[I"))
+                    param(TypeDescriptor("[[Ljava/lang/String;"))
                     returns(TypeDescriptor("[Ljava/lang/Object;"))
                 }
             sig.value shouldBe "(ILjava/lang/String;[I[[Ljava/lang/String;)[Ljava/lang/Object;"
 
             val voidSig =
                 methodSignature {
-                    parameter(TypeDescriptor.String)
+                    param(TypeDescriptor.String)
                     returns(TypeDescriptor.Void)
                 }
             voidSig.value shouldBe "(Ljava/lang/String;)V"
 
             shouldThrow<IllegalArgumentException> {
-                methodSignature { parameter(TypeDescriptor.Void) }
+                methodSignature { param(TypeDescriptor.Void) }
             }
             shouldThrow<IllegalArgumentException> {
-                methodSignature { parameter(primitive(TypeDescriptor.Void)) }
+                methodSignature { param(primitive(TypeDescriptor.Void)) }
             }
         }
 
@@ -192,7 +192,7 @@ class SignatureSpec :
             val bytes =
                 emitClass(name, frameMode = TestFrameMode.Manual) {
                     method("<init>", MethodDescriptor.VoidNoArgs) {
-                        parameterInfo("this")
+                        paramInfo("this")
                         maxs(1, 1)
                         loadThis()
                         invokeSpecial(InternalName.Object, "<init>", MethodDescriptor.VoidNoArgs)

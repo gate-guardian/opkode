@@ -1,9 +1,9 @@
 package dev.gateguardian.opkode.hierarchy
 
-import dev.gateguardian.opkode.buildClass
 import dev.gateguardian.opkode.classpath.ClassFileSource
 import dev.gateguardian.opkode.construct
 import dev.gateguardian.opkode.emit
+import dev.gateguardian.opkode.emitClass
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
@@ -59,14 +59,14 @@ class ClassHierarchyDiagnosticsSpec :
 
             val subTypeEx =
                 shouldThrow<UnresolvedClassException> {
-                    partialHierarchy.isSubTypeOf(brokenChild, InternalName.Cloneable)
+                    partialHierarchy.isSubtypeOf(brokenChild, InternalName.Cloneable)
                 }
             subTypeEx.className shouldBe missing
             subTypeEx.resolutionChain.shouldContainExactly(brokenChild, brokenBase, missing)
 
             val chainEx =
                 shouldThrow<UnresolvedClassException> {
-                    partialHierarchy.superClassChain(brokenChild)
+                    partialHierarchy.superclassChain(brokenChild)
                 }
             chainEx.className shouldBe missing
             chainEx.resolutionChain.shouldContainExactly(brokenChild, brokenBase, missing)
@@ -98,23 +98,23 @@ class ClassHierarchyDiagnosticsSpec :
             commonEx.resolutionChain.shouldContainExactly(brokenChild, brokenBase, missing)
 
             val lenientPartial = partialHierarchy.lenient()
-            lenientPartial.isSubTypeOf(brokenChild, missing).shouldBeTrue()
-            lenientPartial.isSubTypeOf(brokenChild, InternalName.Cloneable).shouldBeFalse()
-            lenientPartial.superClassChain(brokenChild).shouldContainExactly(brokenBase, missing)
+            lenientPartial.isSubtypeOf(brokenChild, missing).shouldBeTrue()
+            lenientPartial.isSubtypeOf(brokenChild, InternalName.Cloneable).shouldBeFalse()
+            lenientPartial.superclassChain(brokenChild).shouldContainExactly(brokenBase, missing)
             lenientPartial.allInterfaces(brokenChild).shouldContainExactly(brokenIface)
             lenientPartial.superTypes(brokenChild).shouldContainExactlyInAnyOrder(brokenBase, missing, brokenIface)
 
             val emptyStrict = ClassHierarchy.Empty
             val emptyLenient = emptyStrict.lenient()
-            shouldThrow<UnresolvedClassException> { emptyStrict.isSubTypeOf<String, CharSequence>() }
+            shouldThrow<UnresolvedClassException> { emptyStrict.isSubtypeOf<String, CharSequence>() }
             shouldThrow<UnresolvedClassException> { emptyStrict.commonSuperClass<String, StringBuilder>() }
-            shouldThrow<UnresolvedClassException> { emptyStrict.superClassChain<String>() }
+            shouldThrow<UnresolvedClassException> { emptyStrict.superclassChain<String>() }
             shouldThrow<UnresolvedClassException> { emptyStrict.allInterfaces<String>() }
             shouldThrow<UnresolvedClassException> { emptyStrict.superTypes<String>() }
 
-            emptyLenient.isSubTypeOf<String, CharSequence>().shouldBeFalse()
+            emptyLenient.isSubtypeOf<String, CharSequence>().shouldBeFalse()
             emptyLenient.commonSuperClass<String, StringBuilder>() shouldBe InternalName.Object
-            emptyLenient.superClassChain<String>() shouldBe emptyList()
+            emptyLenient.superclassChain<String>() shouldBe emptyList()
             emptyLenient.allInterfaces<String>() shouldBe emptySet()
             emptyLenient.superTypes<String>() shouldBe emptySet()
 
@@ -242,7 +242,7 @@ class ClassHierarchyDiagnosticsSpec :
                 )
             val selfBytes =
                 HierarchyClassWriter(strictHierarchy).write {
-                    buildClass(selfChild, superName = selfBase) {
+                    emitClass(selfChild, superName = selfBase) {
                         method("selfOrBase", MethodDescriptor.of(TypeDescriptor.Object, TypeDescriptor.Boolean)) {
                             load(1, TypeDescriptor.Boolean)
                             val elseLbl = Label()

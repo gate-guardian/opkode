@@ -176,7 +176,7 @@ public value class MethodDescriptor(
                 buildString {
                     append('(')
                     for (param in parameterTypes) {
-                        require(!param.isVoid) { "Method parameter cannot have void ('V') type." }
+                        require(!param.isVoid) { "Method parameter cannot have void ('V') type" }
                         append(param.value)
                     }
                     append(')')
@@ -214,7 +214,7 @@ public value class MethodDescriptor(
          */
         public fun of(asmMethodType: Type): MethodDescriptor {
             require(asmMethodType.sort == Type.METHOD) {
-                "ASM Type '${asmMethodType.descriptor}' is not a method descriptor."
+                "ASM Type '${asmMethodType.descriptor}' is not a method descriptor"
             }
             return MethodDescriptor(asmMethodType.descriptor)
         }
@@ -235,7 +235,7 @@ public class MethodDescriptorBuilder internal constructor() {
     private var returnType: TypeDescriptor = TypeDescriptor.Void
 
     public fun param(type: TypeDescriptor) {
-        require(!type.isVoid) { "Method parameter cannot have void ('V') type." }
+        require(!type.isVoid) { "Method parameter cannot have void ('V') type" }
         parameterTypes.add(type)
     }
 
@@ -251,10 +251,6 @@ public class MethodDescriptorBuilder internal constructor() {
 
     public inline fun <reified T> returns(): Unit = returns(TypeDescriptor.of<T>())
 
-    public fun returnsVoid() {
-        returnType = TypeDescriptor.Void
-    }
-
     internal fun build(): MethodDescriptor = MethodDescriptor.of(returnType, parameterTypes)
 }
 
@@ -268,7 +264,7 @@ public fun methodDescriptor(block: MethodDescriptorBuilder.() -> Unit): MethodDe
 }
 
 private fun requireParam(param: TypeDescriptor): String {
-    require(!param.isVoid) { "Method parameter cannot have void ('V') type." }
+    require(!param.isVoid) { "Method parameter cannot have void ('V') type" }
     return param.value
 }
 

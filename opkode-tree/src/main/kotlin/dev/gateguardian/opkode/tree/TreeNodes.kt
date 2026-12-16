@@ -7,15 +7,20 @@ import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.ClassVersion
 import dev.gateguardian.opkode.model.FieldAccess
 import dev.gateguardian.opkode.model.FieldRef
+import dev.gateguardian.opkode.model.Handles
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.MethodRef
 import dev.gateguardian.opkode.model.TypeDescriptor
+import org.objectweb.asm.Handle
+import org.objectweb.asm.Label
+import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.FieldInsnNode
 import org.objectweb.asm.tree.FieldNode
 import org.objectweb.asm.tree.InvokeDynamicInsnNode
+import org.objectweb.asm.tree.LabelNode
 import org.objectweb.asm.tree.MethodInsnNode
 import org.objectweb.asm.tree.MethodNode
 import org.objectweb.asm.tree.RecordComponentNode
@@ -151,3 +156,80 @@ public val TypeInsnNode.internalName: InternalName
 
 public val InvokeDynamicInsnNode.methodDescriptor: MethodDescriptor
     get() = MethodDescriptor(desc)
+
+/**
+ * The [LabelNode] wrapping this [Label], created and cached in [Label.info] on first access —
+ * the bridge from visitor-land `label(key)`/`markLabel` labels to tree-land anchors for
+ * `insertBefore`, `JumpInsnNode`, `FrameNode`, or `LineNumberNode` construction. Labels that
+ * already flowed through a `MethodNode`/`InsnList` resolve to their existing node.
+ */
+public val Label.labelNode: LabelNode
+    get() = info as? LabelNode ?: LabelNode(this).also { info = it }
+
+/**
+ * A [FieldRef] targeting this field as a member of [owner].
+ */
+public fun FieldNode.fieldRef(owner: ClassNode): FieldRef = fieldRef(owner.internalName)
+
+/**
+ * A [FieldRef] targeting this field as a member of [owner].
+ */
+public fun FieldNode.fieldRef(owner: InternalName): FieldRef = FieldRef(owner, name, typeDescriptor)
+
+/**
+ * A [MethodRef] targeting this method as a member of [owner].
+ */
+public fun MethodNode.methodRef(owner: ClassNode): MethodRef =
+    methodRef(owner.internalName, owner.classAccess.isInterface)
+
+/**
+ * A [MethodRef] targeting this method as a member of [owner].
+ */
+public fun MethodNode.methodRef(
+    owner: InternalName,
+    isInterface: Boolean = false,
+): MethodRef = MethodRef(owner, name, methodDescriptor, isInterface)
+
+/**
+ * Lifts this field instruction into its matching `H_*` [Handle] (`getField`/`getStatic`/
+ * `putField`/`putStatic`), e.g. to feed `invokeDynamic` bootstrap arguments.
+ */
+public fun FieldInsnNode.toHandle(): Handle =
+    when (opcode) {
+        Opcodes.GETFIELD -> Handles.getField(fieldRef)
+        Opcodes.GETSTATIC -> Handles.getStatic(fieldRef)
+        Opcodes.PUTFIELD -> Handles.putField(fieldRef)
+        Opcodes.PUTSTATIC -> Handles.putStatic(fieldRef)
+        else -> throw IllegalArgumentException("Cannot lift field opcode $opcode into a method handle")
+    }
+
+/**
+ * Lifts this invocation into its matching `H_INVOKE*` [Handle] — `<init>` calls become
+ * `H_NEWINVOKESPECIAL` — e.g. to feed `invokeDynamic` bootstrap arguments.
+ */
+public fun MethodInsnNode.toHandle(): Handle =
+    when (opcode) {
+        Opcodes.INVOKEVIRTUAL -> {
+            Handles.invokeVirtual(methodRef)
+        }
+
+        Opcodes.INVOKESTATIC -> {
+            Handles.invokeStatic(methodRef)
+        }
+
+        Opcodes.INVOKEINTERFACE -> {
+            Handles.invokeInterface(methodRef)
+        }
+
+        Opcodes.INVOKESPECIAL -> {
+            if (name == "<init>") {
+                Handles.newInvokeSpecial(methodRef)
+            } else {
+                Handles.invokeSpecial(methodRef)
+            }
+        }
+
+        else -> {
+            throw IllegalArgumentException("Cannot lift method opcode $opcode into a method handle")
+        }
+    }

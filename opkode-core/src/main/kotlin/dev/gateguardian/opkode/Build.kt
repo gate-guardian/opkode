@@ -3,360 +3,274 @@
 
 package dev.gateguardian.opkode
 
+import dev.gateguardian.opkode.hierarchy.ClassHierarchy
+import dev.gateguardian.opkode.hierarchy.ClassInfo
+import dev.gateguardian.opkode.hierarchy.HierarchyClassWriter
 import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.ClassVersion
-import dev.gateguardian.opkode.model.FieldAccess
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.JvmSignature
-import dev.gateguardian.opkode.model.MethodAccess
-import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.ModuleAccess
-import dev.gateguardian.opkode.model.TypeDescriptor
-import dev.gateguardian.opkode.model.requireClassName
-import org.objectweb.asm.Attribute
-import org.objectweb.asm.ByteVector
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.FieldVisitor
-import org.objectweb.asm.MethodVisitor
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
 /**
- * Emits a class structure directly into this [ClassVisitor].
+ * Builds a classfile into a [ByteArray] with `COMPUTE_FRAMES` and [hierarchy]-aware
+ * stack-map computation handled automatically. The class under construction registers
+ * itself into the working hierarchy, so self-referential frame merges need no manual
+ * `withSelf` wiring. For raw ASM pipelines use `ClassVisitor.emitClass` instead.
  */
 @OptIn(ExperimentalContracts::class)
-public fun ClassVisitor.buildClass(
+public fun buildClass(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Super,
     version: ClassVersion = ClassVersion.Java8,
     superName: InternalName? = InternalName.Object,
     interfaces: List<InternalName> = emptyList(),
     signature: JvmSignature? = null,
+    hierarchy: ClassHierarchy = ClassHierarchy.Default,
     block: ClassBuilder.() -> Unit,
-) {
+): ByteArray {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    name.requireClassName("Class name")
-    superName?.requireClassName("Superclass name")
-    val interfaceArray = interfaces.toInternalNameArray("Interface name")
-    visit(
-        version.raw,
-        access.raw,
-        name.value,
-        signature?.value,
-        superName?.value,
-        interfaceArray,
-    )
-    ClassBuilder(this, name, access, superName).block()
-    visitEnd()
+    return HierarchyClassWriter(hierarchy).write {
+        emitClass(name, access, version, superName, interfaces, signature, block)
+    }
 }
 
 /**
- * Emits a JVM interface structure directly into this [ClassVisitor].
+ * Builds a JVM interface classfile into a [ByteArray]; see [buildClass].
  */
 @OptIn(ExperimentalContracts::class)
-public fun ClassVisitor.buildInterface(
+public fun buildInterface(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Interface + ClassAccess.Abstract,
     version: ClassVersion = ClassVersion.Java8,
     interfaces: List<InternalName> = emptyList(),
     signature: JvmSignature? = null,
+    hierarchy: ClassHierarchy = ClassHierarchy.Default,
     block: ClassBuilder.() -> Unit,
-) {
+): ByteArray {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    val effectiveAccess = (access + ClassAccess.Interface + ClassAccess.Abstract) - ClassAccess.Super
-    buildClass(
-        name = name,
-        access = effectiveAccess,
-        version = version,
-        superName = InternalName.Object,
-        interfaces = interfaces,
-        signature = signature,
-        block = block,
-    )
+    return HierarchyClassWriter(hierarchy).write {
+        emitInterface(name, access, version, interfaces, signature, block)
+    }
 }
 
 /**
- * Emits a JVM annotation interface (`@interface`) structure directly into this [ClassVisitor].
+ * Builds a JVM annotation type (`@interface`) classfile into a [ByteArray]; see [buildClass].
  */
 @OptIn(ExperimentalContracts::class)
-public fun ClassVisitor.buildAnnotation(
+public fun buildAnnotation(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Interface + ClassAccess.Abstract + ClassAccess.Annotation,
     version: ClassVersion = ClassVersion.Java8,
+    hierarchy: ClassHierarchy = ClassHierarchy.Default,
     block: ClassBuilder.() -> Unit,
-) {
+): ByteArray {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    val effectiveAccess =
-        (access + ClassAccess.Interface + ClassAccess.Abstract + ClassAccess.Annotation) - ClassAccess.Super
-    buildClass(
-        name = name,
-        access = effectiveAccess,
-        version = version,
-        superName = InternalName.Object,
-        interfaces = listOf(InternalName.Annotation),
-        block = block,
-    )
+    return HierarchyClassWriter(hierarchy).write {
+        emitAnnotation(name, access, version, block)
+    }
 }
 
 /**
- * Emits a JVM `enum` class directly into this [ClassVisitor].
+ * Builds a JVM `enum` classfile into a [ByteArray]; see [buildClass].
  */
 @OptIn(ExperimentalContracts::class)
-public fun ClassVisitor.buildEnum(
+public fun buildEnum(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Final + ClassAccess.Super + ClassAccess.Enum,
     version: ClassVersion = ClassVersion.Java8,
     interfaces: List<InternalName> = emptyList(),
     signature: JvmSignature? = null,
+    hierarchy: ClassHierarchy = ClassHierarchy.Default,
     block: EnumBuilder.() -> Unit,
-) {
+): ByteArray {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    val effectiveAccess = access + ClassAccess.Super + ClassAccess.Enum
-    buildClass(
-        name = name,
-        access = effectiveAccess,
-        version = version,
-        superName = InternalName.Enum,
-        interfaces = interfaces,
-        signature = signature,
-    ) {
-        val builder = EnumBuilder(this)
-        builder.block()
-        builder.finishEnum()
+    return HierarchyClassWriter(hierarchy).write {
+        emitEnum(name, access, version, interfaces, signature, block)
     }
 }
 
 /**
- * Emits a Java 16+ `record` class directly into this [ClassVisitor].
+ * Builds a Java 16+ `record` classfile into a [ByteArray]; see [buildClass].
  */
 @OptIn(ExperimentalContracts::class)
-public fun ClassVisitor.buildRecord(
+public fun buildRecord(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Final + ClassAccess.Super + ClassAccess.Record,
     version: ClassVersion = ClassVersion.Java17,
     interfaces: List<InternalName> = emptyList(),
     signature: JvmSignature? = null,
+    hierarchy: ClassHierarchy = ClassHierarchy.Default,
     block: RecordBuilder.() -> Unit,
-) {
+): ByteArray {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    requireRecordClassVersion(version)
-    val effectiveAccess = access + ClassAccess.Final + ClassAccess.Super + ClassAccess.Record
-    buildClass(
-        name = name,
-        access = effectiveAccess,
-        version = version,
-        superName = InternalName.Record,
-        interfaces = interfaces,
-        signature = signature,
-    ) {
-        val builder = RecordBuilder(this)
-        builder.block()
-        builder.finishRecord()
+    return HierarchyClassWriter(hierarchy).write {
+        emitRecord(name, access, version, interfaces, signature, block)
     }
 }
 
 /**
- * Emits a Java 9+ `module-info` class directly into this [ClassVisitor].
+ * Builds a Java 9+ `module-info` classfile into a [ByteArray]. `module-info` carries no
+ * bytecode, so no frame computation or hierarchy resolution is needed.
  */
 @OptIn(ExperimentalContracts::class)
-public fun ClassVisitor.buildModule(
+public fun buildModule(
     name: String,
     access: ModuleAccess = ModuleAccess.None,
     version: String? = null,
     classVersion: ClassVersion = ClassVersion.Java9,
     block: ModuleBuilder.() -> Unit,
-) {
+): ByteArray {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    require(name.isNotEmpty()) { "Module name must not be empty." }
-    require(classVersion.major >= ClassVersion.Java9.major) {
-        "JPMS modules require classfile major version >= Java 9 (${ClassVersion.Java9.major}), " +
-            "got ${classVersion.major}."
-    }
-    visit(classVersion.raw, ClassAccess.Module.raw, "module-info", null, null, null)
-    val builder = ModuleBuilder(this, name, access, version)
-    builder.block()
-    builder.finishModule()
-    visitEnd()
+    return ClassWriter(0)
+        .apply {
+            emitModule(name, access, version, classVersion, block)
+        }.toByteArray()
 }
 
 /**
- * Populates an existing concrete [MethodVisitor] (such as an ASM `MethodNode` or a visitor returned
- * by `ClassVisitor.visitMethod`) using [MethodBuilder] and closes it automatically.
+ * Builds several classfiles in one batch with a shared, declaration-aware [ClassHierarchy]:
+ * all [ClassBatchBuilder.declare] calls must precede the first build call, in-batch
+ * declarations resolve before external [hierarchy] dependencies, and every emitted class
+ * registers itself for cross-reference frame merges.
  *
- * When appending a brand-new method to a [org.objectweb.asm.ClassVisitor], prefer
- * `ClassVisitor.buildMethod`. When inserting instruction fragments into an ongoing [MethodVisitor],
- * prefer `MethodVisitor.emit`.
+ * Returns a [LinkedHashMap]-ordered map keyed by class name, in build order.
+ * The batch scope is single-threaded; a shared resolver cache must be thread-safe.
  */
 @OptIn(ExperimentalContracts::class)
-public fun MethodVisitor.buildMethod(
-    owner: InternalName,
-    name: String,
-    descriptor: MethodDescriptor,
-    access: MethodAccess = MethodAccess.Public,
-    body: MethodBuilder.() -> Unit,
-) {
-    contract { callsInPlace(body, InvocationKind.EXACTLY_ONCE) }
-    owner.requireClassName("Method owner")
-    val builder = MethodBuilder(this, owner, access, name, descriptor)
-    builder.body()
-    builder.endCode()
-}
-
-/**
- * Populates a [FieldVisitor] using [FieldBuilder] and closes it with `visitEnd()`.
- */
-@OptIn(ExperimentalContracts::class)
-public fun FieldVisitor.buildField(block: FieldBuilder.() -> Unit) {
+public fun buildClasses(
+    hierarchy: ClassHierarchy = ClassHierarchy.Default,
+    block: ClassBatchBuilder.() -> Unit,
+): Map<InternalName, ByteArray> {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-    FieldBuilder(this).block()
-    visitEnd()
+    val batch = ClassBatchBuilder(hierarchy)
+    batch.block()
+    return batch.outputs()
 }
 
 /**
- * Declares and implements a complete concrete method on this [ClassVisitor] using [MethodBuilder],
- * ideal for appending synthetic methods during streaming class transformations (e.g. inside
- * `visitEnd()`).
+ * Batch scope for [buildClasses]. Class headers come from [declare] — build calls only
+ * supply `version`, `signature`, and the class body, so a declared header can never
+ * diverge from the emitted one.
  */
-@OptIn(ExperimentalContracts::class)
-public fun ClassVisitor.buildMethod(
-    owner: InternalName,
-    name: String,
-    descriptor: MethodDescriptor,
-    access: MethodAccess = MethodAccess.Public,
-    exceptions: List<InternalName> = emptyList(),
-    signature: JvmSignature? = null,
-    body: MethodBuilder.() -> Unit,
-) {
-    contract { callsInPlace(body, InvocationKind.AT_MOST_ONCE) }
-    owner.requireClassName("Method owner")
-    requireConcreteMethod(name, descriptor, access)
-    val exceptionArray = exceptions.toInternalNameArray("Method exception")
-    val mv = visitMethod(access.raw, name, descriptor.value, signature?.value, exceptionArray) ?: return
-    mv.buildMethod(owner, name, descriptor, access, body)
-}
+@BytecodeDsl
+public class ClassBatchBuilder
+    internal constructor(
+        private val baseHierarchy: ClassHierarchy,
+    ) {
+        private val declared = LinkedHashMap<InternalName, ClassInfo>()
+        private val emitted = LinkedHashMap<InternalName, ByteArray>()
+        private var declarationsClosed = false
 
-/**
- * Declares a field with optional compile-time `ConstantValue` initializer [value] and annotations
- * directly on this [ClassVisitor].
- */
-@OptIn(ExperimentalContracts::class)
-public fun ClassVisitor.buildField(
-    name: String,
-    type: TypeDescriptor,
-    access: FieldAccess = FieldAccess.Private,
-    value: Any? = null,
-    signature: JvmSignature? = null,
-    block: FieldBuilder.() -> Unit = {},
-) {
-    contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
-    require(!type.isVoid) { "Field '$name' cannot have void ('V') type." }
-    val normalizedValue = normalizeFieldConstantValue(name, type, access, value)
-    val fv = visitField(access.raw, name, type.value, signature?.value, normalizedValue) ?: return
-    fv.buildField(block)
-}
-
-/**
- * Declares a field of reified type [T] with optional compile-time `ConstantValue` initializer
- * [value] and annotations directly on this [ClassVisitor].
- */
-public inline fun <reified T> ClassVisitor.buildField(
-    name: String,
-    access: FieldAccess = FieldAccess.Private,
-    value: Any? = null,
-    signature: JvmSignature? = null,
-    noinline block: FieldBuilder.() -> Unit = {},
-): Unit = buildField(name, TypeDescriptor.of<T>(), access, value, signature, block)
-
-internal fun rawAttribute(
-    name: String,
-    data: ByteArray,
-): Attribute {
-    require(name.isNotEmpty()) { "Attribute name must not be empty." }
-    return RawAttribute(name, data)
-}
-
-internal fun List<InternalName>.toInternalNameArray(context: String = "Class name"): Array<String>? =
-    if (isEmpty()) null else Array(size) { index -> this[index].requireClassName(context).value }
-
-private class RawAttribute(
-    type: String,
-    private val data: ByteArray,
-) : Attribute(type) {
-    override fun write(
-        classWriter: ClassWriter,
-        code: ByteArray?,
-        codeLength: Int,
-        maxStack: Int,
-        maxLocals: Int,
-    ): ByteVector = ByteVector(data.size).also { it.putByteArray(data, 0, data.size) }
-}
-
-private fun normalizeFieldConstantValue(
-    name: String,
-    type: TypeDescriptor,
-    access: FieldAccess,
-    value: Any?,
-): Any? =
-    value?.let {
-        require(access.isStatic) {
-            "Only static fields may carry a ConstantValue initializer (field '$name')."
+        private val batchHierarchy: ClassHierarchy by lazy {
+            declared.values.fold(baseHierarchy) { h, info -> h.withSelf(info) }
         }
-        normalizeFieldConstant(name, type, it)
-    }
 
-private fun requireConcreteMethod(
-    name: String,
-    descriptor: MethodDescriptor,
-    access: MethodAccess,
-) {
-    if (name == "<init>") {
-        require(descriptor.returnType.isVoid) {
-            "Constructor descriptor must return 'V', got '${descriptor.value}'."
+        /**
+         * Registers [info] for in-batch resolution and (optionally) later emission.
+         * Must be called before the first `build*` call; declaring without building is
+         * legal (the class still participates in hierarchy resolution).
+         */
+        public fun declare(info: ClassInfo) {
+            check(!declarationsClosed) {
+                "ClassBatchBuilder.declare must precede the first build call"
+            }
+            require(declared.putIfAbsent(info.name, info) == null) {
+                "Class '${info.name}' is declared more than once in this batch"
+            }
         }
-        require(!access.isStatic) {
-            "Constructor '<init>${descriptor.value}' cannot be static."
+
+        /** Emits the class declared as [name] (empty body allowed when [block] is omitted). */
+        @OptIn(ExperimentalContracts::class)
+        public fun buildClass(
+            name: InternalName,
+            version: ClassVersion = ClassVersion.Java8,
+            signature: JvmSignature? = null,
+            block: ClassBuilder.() -> Unit = {},
+        ) {
+            contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+            build(name, version) { info ->
+                emitClass(name, info.access, version, info.superName, info.interfaces, signature, block)
+            }
         }
+
+        /** Emits the interface declared as [name]. */
+        @OptIn(ExperimentalContracts::class)
+        public fun buildInterface(
+            name: InternalName,
+            version: ClassVersion = ClassVersion.Java8,
+            signature: JvmSignature? = null,
+            block: ClassBuilder.() -> Unit = {},
+        ) {
+            contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+            build(name, version) { info ->
+                emitInterface(name, info.access, version, info.interfaces, signature, block)
+            }
+        }
+
+        /** Emits the `@interface` declared as [name]. */
+        @OptIn(ExperimentalContracts::class)
+        public fun buildAnnotation(
+            name: InternalName,
+            version: ClassVersion = ClassVersion.Java8,
+            block: ClassBuilder.() -> Unit = {},
+        ) {
+            contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+            build(name, version) { info ->
+                emitAnnotation(name, info.access, version, block)
+            }
+        }
+
+        /** Emits the `enum` declared as [name]. */
+        @OptIn(ExperimentalContracts::class)
+        public fun buildEnum(
+            name: InternalName,
+            version: ClassVersion = ClassVersion.Java8,
+            signature: JvmSignature? = null,
+            block: EnumBuilder.() -> Unit = {},
+        ) {
+            contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+            build(name, version) { info ->
+                emitEnum(name, info.access, version, info.interfaces, signature, block)
+            }
+        }
+
+        /** Emits the `record` declared as [name]. */
+        @OptIn(ExperimentalContracts::class)
+        public fun buildRecord(
+            name: InternalName,
+            version: ClassVersion = ClassVersion.Java17,
+            signature: JvmSignature? = null,
+            block: RecordBuilder.() -> Unit = {},
+        ) {
+            contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+            build(name, version) { info ->
+                emitRecord(name, info.access, version, info.interfaces, signature, block)
+            }
+        }
+
+        private inline fun build(
+            name: InternalName,
+            version: ClassVersion,
+            emit: ClassVisitor.(ClassInfo) -> Unit,
+        ) {
+            declarationsClosed = true
+            val info =
+                declared[name]
+                    ?: throw IllegalArgumentException(
+                        "Class '$name' is not declared in this batch; call declare(ClassInfo) first",
+                    )
+            require(name !in emitted) { "Class '$name' is already emitted in this batch" }
+            emitted[name] =
+                HierarchyClassWriter(batchHierarchy, self = info).write {
+                    emit(info)
+                }
+        }
+
+        internal fun outputs(): Map<InternalName, ByteArray> = emitted
     }
-    require(!access.isAbstract && !access.isNative) {
-        "Cannot emit a method body for abstract or native method '$name${descriptor.value}'."
-    }
-}
-
-private fun normalizeFieldConstant(
-    name: String,
-    type: TypeDescriptor,
-    value: Any,
-): Any =
-    when (type) {
-        TypeDescriptor.Boolean -> (value as? Boolean)?.let { if (it) 1 else 0 }
-
-        TypeDescriptor.Byte -> (value as? Byte)?.toInt()
-
-        TypeDescriptor.Short -> (value as? Short)?.toInt()
-
-        TypeDescriptor.Char -> (value as? Char)?.code
-
-        TypeDescriptor.Int -> value as? Int
-
-        TypeDescriptor.Long -> value as? Long
-
-        TypeDescriptor.Float -> value as? Float
-
-        TypeDescriptor.Double -> value as? Double
-
-        TypeDescriptor.String -> value as? String
-
-        else -> throw IllegalArgumentException(
-            "Field '$name' of type '${type.value}' cannot have a ConstantValue attribute (JVMS §4.7.2).",
-        )
-    } ?: throw IllegalArgumentException(
-        "ConstantValue of type '${value::class.java.name}' is incompatible with field '$name' of type '${type.value}'.",
-    )
-
-private fun requireRecordClassVersion(version: ClassVersion) {
-    require(version.major >= ClassVersion.Java16.major) {
-        "JVM records require classfile major version >= Java 16 (${ClassVersion.Java16.major}), got ${version.major}."
-    }
-}

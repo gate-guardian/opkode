@@ -658,7 +658,7 @@ private class VerificationClassAdapter(
 
     override fun visitNestHost(nestHost: String) {
         if (ClassAttribute.NestMate in options.allowedLegacyAttributes) {
-            check(!nestHostVisited) { "visitNestHost can be called only once." }
+            check(!nestHostVisited) { "visitNestHost can be called only once" }
             nestHostVisited = true
             InternalName(nestHost)
             downstream.visitNestHost(nestHost)
@@ -691,7 +691,7 @@ private class VerificationClassAdapter(
         signature: String?,
     ): RecordComponentVisitor? =
         if (ClassAttribute.Record in options.allowedLegacyAttributes) {
-            require(name.isNotEmpty()) { "Record component name must not be empty." }
+            require(name.isNotEmpty()) { "Record component name must not be empty" }
             TypeDescriptor(descriptor)
             downstream.visitRecordComponent(name, descriptor, signature)
         } else {
@@ -748,7 +748,7 @@ private class HierarchySimpleVerifier(
             }
 
             else -> {
-                hierarchy.isSubTypeOf(
+                hierarchy.isSubtypeOf(
                     subType = InternalName.of(type2),
                     superType = InternalName.of(type1),
                 )

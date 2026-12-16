@@ -1,0 +1,275 @@
+package dev.gateguardian.opkode
+
+import dev.gateguardian.opkode.hierarchy.ClassHierarchy
+import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
+import dev.gateguardian.opkode.hierarchy.ClassInfo
+import dev.gateguardian.opkode.model.ClassAccess
+import dev.gateguardian.opkode.model.ClassVersion
+import dev.gateguardian.opkode.model.FieldAccess
+import dev.gateguardian.opkode.model.InternalName
+import dev.gateguardian.opkode.model.MethodAccess
+import dev.gateguardian.opkode.model.MethodDescriptor
+import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
+import dev.gateguardian.opkode.util.BytecodeVerifier
+import dev.gateguardian.opkode.util.VerificationOptions
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.FunSpec
+import io.kotest.matchers.shouldBe
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.Opcodes
+import org.objectweb.asm.tree.ClassNode
+
+class BuildClassesSpec :
+    FunSpec({
+        val pkg = "dev/gateguardian/opkode/dsl/batch"
+
+        fun className(name: String) = InternalName("$pkg/$name")
+
+        test("buildClass emits verifiable bytes computing frames and runs square end-to-end") {
+            val bytes =
+                buildClass(className("Math")) {
+                    defaultConstructor()
+                    method(
+                        "square",
+                        MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
+                        MethodAccess.Public + MethodAccess.Static,
+                    ) {
+                        val x by param(0)
+                        load(x)
+                        dup<Int>()
+                        mul<Int>()
+                        returnValue()
+                    }
+                }
+
+            val clazz = InMemoryClassLoader().defineAndVerify(BytecodeVerifier.verify(bytes))
+            clazz.getMethod("square", Int::class.javaPrimitiveType).invoke(null, 7) shouldBe 49
+        }
+
+        test("buildClass merges self-referential frames without manual withSelf wiring") {
+            val self = className("SelfRef")
+            val bytes =
+                buildClass(self) {
+                    defaultConstructor()
+                    method(
+                        "pick",
+                        MethodDescriptor.of(self.toTypeDescriptor(), TypeDescriptor.Boolean),
+                    ) {
+                        val b by param(0)
+                        load(b)
+                        ifThenElse(
+                            thenBlock = { loadThis() },
+                            elseBlock = {
+                                newObject(self)
+                                dup()
+                                invokeSpecial(self, "<init>", MethodDescriptor.VoidNoArgs)
+                            },
+                        )
+                        returnValue()
+                    }
+                }
+
+            BytecodeVerifier.verify(bytes)
+            ClassReader(bytes).className shouldBe self.value
+        }
+
+        test("buildInterface, buildEnum, buildRecord, buildAnnotation and buildModule emit their kinds") {
+            val iface = className("KindIface")
+            BytecodeVerifier.verify(
+                buildInterface(iface) {
+                    abstractMethod("id", MethodDescriptor.of(TypeDescriptor.Int))
+                },
+            )
+
+            val en = className("KindEnum")
+            BytecodeVerifier.verify(buildEnum(en) { })
+
+            val rec = className("KindRec")
+            BytecodeVerifier.verify(
+                buildRecord(rec) {
+                    component("x", TypeDescriptor.Int)
+                },
+            )
+
+            val ann = className("KindAnn")
+            BytecodeVerifier.verify(
+                buildAnnotation(ann) {
+                    abstractMethod("value", MethodDescriptor.of(TypeDescriptor.Int))
+                },
+            )
+
+            val module = buildModule("dev.gateguardian.testmod") {}
+            ClassReader(module).className shouldBe "module-info"
+
+            ClassReader(buildInterface(iface) {}).access and Opcodes.ACC_INTERFACE shouldBe Opcodes.ACC_INTERFACE
+        }
+
+        test("buildClasses emits declared classes in build order with batch-priority hierarchy") {
+            val base = ClassInfo(className("Base"))
+            val derived = ClassInfo(className("Derived"), superName = base.name)
+            val sibling = ClassInfo(className("Sibling"), superName = base.name)
+
+            val classes =
+                buildClasses(ClassHierarchy.Empty) {
+                    declare(base)
+                    declare(derived)
+                    declare(sibling)
+
+                    // Reverse order: children before the base, each needing declared-only
+                    // superclass info for frame merges and verification.
+                    buildClass(derived.name, version = ClassVersion.Java17) {
+                        defaultConstructor()
+                        method(
+                            "pick",
+                            MethodDescriptor.of(base.name.toTypeDescriptor(), TypeDescriptor.Boolean),
+                            MethodAccess.Public + MethodAccess.Static,
+                        ) {
+                            val b by param(0)
+                            load(b)
+                            // Merge of Derived and Sibling resolves common super = Base
+                            // purely through batch declarations (neither class exists yet).
+                            ifThenElse(
+                                thenBlock = {
+                                    newObject(derived.name)
+                                    dup()
+                                    invokeSpecial(derived.name, "<init>", MethodDescriptor.VoidNoArgs)
+                                },
+                                elseBlock = {
+                                    newObject(sibling.name)
+                                    dup()
+                                    invokeSpecial(sibling.name, "<init>", MethodDescriptor.VoidNoArgs)
+                                },
+                            )
+                            returnValue()
+                        }
+                    }
+                    buildClass(sibling.name) { defaultConstructor() }
+                    buildClass(base.name) { defaultConstructor() }
+                }
+
+            classes.keys.toList() shouldBe listOf(derived.name, sibling.name, base.name)
+            val verifyHierarchy = ClassHierarchy.of(ClassHierarchyResolver.of(listOf(base, derived, sibling)))
+            val verified =
+                classes.mapValues { (_, bytes) ->
+                    BytecodeVerifier.verify(bytes, VerificationOptions(hierarchy = verifyHierarchy))
+                }
+            val loader = InMemoryClassLoader()
+            loader.registerAll(*verified.values.toTypedArray())
+            val derivedClass = loader.load(derived.name)
+            derivedClass.superclass shouldBe loader.load(base.name)
+            derivedClass
+                .getMethod("pick", Boolean::class.javaPrimitiveType)
+                .invoke(null, true)
+                .javaClass shouldBe derivedClass
+        }
+
+        test("buildClasses supports interfaces, enums and records from declared headers") {
+            val iface = ClassInfo.ofInterface(className("BatchIface"))
+            val en = ClassInfo(className("BatchEnum"), access = ClassAccess.Public + ClassAccess.Enum)
+            val rec = ClassInfo(className("BatchRec"))
+
+            val classes =
+                buildClasses(ClassHierarchy.Empty) {
+                    declare(iface)
+                    declare(en)
+                    declare(rec)
+                    buildInterface(iface.name) {
+                        abstractMethod("id", MethodDescriptor.of(TypeDescriptor.Int))
+                    }
+                    buildEnum(en.name) {}
+                    buildRecord(rec.name, version = ClassVersion.Java17) {
+                        component("x", TypeDescriptor.Int)
+                    }
+                }
+
+            classes.keys.toList() shouldBe listOf(iface.name, en.name, rec.name)
+            classes.values.forEach { BytecodeVerifier.verify(it) }
+            ClassReader(classes.getValue(iface.name)).access and Opcodes.ACC_INTERFACE shouldBe Opcodes.ACC_INTERFACE
+            ClassReader(classes.getValue(en.name)).access and Opcodes.ACC_ENUM shouldBe Opcodes.ACC_ENUM
+            val recNode =
+                ClassNode().also { ClassReader(classes.getValue(rec.name)).accept(it, ClassReader.SKIP_CODE) }
+            recNode.recordComponents.map { it.name } shouldBe listOf("x")
+        }
+
+        test("buildClasses rejects undeclared builds, duplicate declares and outputs, and late declares") {
+            val a = ClassInfo(className("A"))
+            val b = ClassInfo(className("B"))
+
+            shouldThrow<IllegalArgumentException> {
+                buildClasses(ClassHierarchy.Empty) {
+                    buildClass(a.name) {}
+                }
+            }
+
+            shouldThrow<IllegalArgumentException> {
+                buildClasses(ClassHierarchy.Empty) {
+                    declare(a)
+                    declare(a)
+                }
+            }
+
+            shouldThrow<IllegalArgumentException> {
+                buildClasses(ClassHierarchy.Empty) {
+                    declare(a)
+                    buildClass(a.name) {}
+                    buildClass(a.name) {}
+                }
+            }
+
+            shouldThrow<IllegalStateException> {
+                buildClasses(ClassHierarchy.Empty) {
+                    declare(a)
+                    buildClass(a.name) {}
+                    declare(b)
+                }
+            }
+        }
+
+        test("buildClasses resolves mutual references between batch classes") {
+            val a = ClassInfo(className("MutA"))
+            val b = ClassInfo(className("MutB"))
+
+            val classes =
+                buildClasses(ClassHierarchy.Empty) {
+                    declare(a)
+                    declare(b)
+                    buildClass(a.name) {
+                        defaultConstructor()
+                        method("peer", MethodDescriptor.of(b.name.toTypeDescriptor())) {
+                            newObject(b.name)
+                            dup()
+                            invokeSpecial(b.name, "<init>", MethodDescriptor.VoidNoArgs)
+                            returnValue()
+                        }
+                    }
+                    buildClass(b.name) {
+                        defaultConstructor()
+                        field("peer", a.name.toTypeDescriptor(), FieldAccess.Public)
+                    }
+                }
+
+            val loader = InMemoryClassLoader()
+            loader.registerAll(*classes.values.map(BytecodeVerifier::verify).toTypedArray())
+            val aClass = loader.load(a.name)
+            aClass
+                .getMethod("peer")
+                .invoke(aClass.getDeclaredConstructor().newInstance())
+                .javaClass shouldBe loader.load(b.name)
+        }
+
+        test("buildClass honors a supplied hierarchy for external supertypes") {
+            val external = ClassInfo(className("External"))
+            val hierarchy = ClassHierarchy.of(ClassHierarchyResolver.of(external))
+            val bytes =
+                buildClass(
+                    className("UsesExternal"),
+                    superName = external.name,
+                    hierarchy = hierarchy,
+                ) {
+                    defaultConstructor()
+                }
+            BytecodeVerifier.verify(bytes)
+            ClassReader(bytes).superName shouldBe external.name.value
+        }
+    })

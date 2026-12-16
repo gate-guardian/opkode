@@ -244,7 +244,7 @@ internal fun emitBox(
     mv: MethodVisitor,
     type: TypeDescriptor,
 ) {
-    require(!type.isVoid) { "Cannot box void ('V')." }
+    require(!type.isVoid) { "Cannot box void ('V')" }
     val owner = type.boxedInternalNameOrNull() ?: return
     mv.visitMethodInsn(Opcodes.INVOKESTATIC, owner.value, "valueOf", "(${type.value})L${owner.value};", false)
 }

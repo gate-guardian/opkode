@@ -4,6 +4,7 @@
 package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.model.InternalName
+import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.model.requireClassName
 import org.objectweb.asm.Label
 import org.objectweb.asm.Opcodes
@@ -16,78 +17,46 @@ private const val LOOKUP_HEADER_WORDS: Long = 3L
 private const val LOOKUP_ENTRY_WORDS: Long = 2L
 
 /**
- * JVM conditional branch opcodes with semantic negation support.
+ * JVM comparison operators for conditional branches, unifying the operand-shape-specific opcode
+ * families behind one vocabulary:
+ *
+ * - The six relational operators ([Eq], [Ne], [Lt], [Ge], [Gt], [Le]) test one `int` against zero
+ *   (`IFEQ`..`IFLE`) in [jumpIf], compare two int-flavored operands directly (`IF_ICMPEQ`..) in
+ *   `jumpIfCompare`, and compare `long`/`float`/`double` operands through `LCMP`/`FCMPx`/`DCMPx`
+ *   plus a zero-test branch. [defaultNanGreater] carries the Java NaN-semantics default for
+ *   floating-point comparisons.
+ * - [IsNull]/[IsNonNull] test one reference against `null` (`IFNULL`/`IFNONNULL`).
+ * - [RefSame]/[RefNotSame] compare two references by identity (`IF_ACMPEQ`/`IF_ACMPNE`).
+ *
+ * [opcode] is the direct branch opcode used by [jumpIf].
  */
-public enum class Condition(
+public enum class Comparison(
     public val opcode: Int,
+    internal val intBinaryOpcode: Int = 0,
+    public val defaultNanGreater: Boolean = false,
 ) {
-    EqZero(Opcodes.IFEQ),
-    NeZero(Opcodes.IFNE),
-    LtZero(Opcodes.IFLT),
-    GeZero(Opcodes.IFGE),
-    GtZero(Opcodes.IFGT),
-    LeZero(Opcodes.IFLE),
+    Eq(Opcodes.IFEQ, Opcodes.IF_ICMPEQ),
+    Ne(Opcodes.IFNE, Opcodes.IF_ICMPNE),
+    Lt(Opcodes.IFLT, Opcodes.IF_ICMPLT, defaultNanGreater = true),
+    Ge(Opcodes.IFGE, Opcodes.IF_ICMPGE),
+    Gt(Opcodes.IFGT, Opcodes.IF_ICMPGT),
+    Le(Opcodes.IFLE, Opcodes.IF_ICMPLE, defaultNanGreater = true),
     IsNull(Opcodes.IFNULL),
     IsNonNull(Opcodes.IFNONNULL),
-    IntEq(Opcodes.IF_ICMPEQ),
-    IntNe(Opcodes.IF_ICMPNE),
-    IntLt(Opcodes.IF_ICMPLT),
-    IntGe(Opcodes.IF_ICMPGE),
-    IntGt(Opcodes.IF_ICMPGT),
-    IntLe(Opcodes.IF_ICMPLE),
     RefSame(Opcodes.IF_ACMPEQ),
     RefNotSame(Opcodes.IF_ACMPNE),
     ;
 
     /**
-     * Returns the logically negated [Condition] targeting the opposite branch.
+     * Whether this operator is one of the six relational operators valid for numeric comparisons.
      */
-    @Suppress("CyclomaticComplexMethod")
-    public operator fun not(): Condition =
-        when (this) {
-            EqZero -> NeZero
-            NeZero -> EqZero
-            LtZero -> GeZero
-            GeZero -> LtZero
-            GtZero -> LeZero
-            LeZero -> GtZero
-            IsNull -> IsNonNull
-            IsNonNull -> IsNull
-            IntEq -> IntNe
-            IntNe -> IntEq
-            IntLt -> IntGe
-            IntGe -> IntLt
-            IntGt -> IntLe
-            IntLe -> IntGt
-            RefSame -> RefNotSame
-            RefNotSame -> RefSame
-        }
-
-    public companion object {
-        public val IsTrue: Condition = NeZero
-        public val IsFalse: Condition = EqZero
-    }
-}
-
-/**
- * Relational comparison operators for `long`, `float`, and `double` jump helpers (`LCMP`,
- * `FCMPG`/`FCMPL`, `DCMPG`/`DCMPL`), with Java NaN semantics defaults.
- */
-public enum class Comparison(
-    public val branchOpcode: Int,
-    public val defaultNanGreater: Boolean,
-) {
-    Eq(Opcodes.IFEQ, defaultNanGreater = false),
-    Ne(Opcodes.IFNE, defaultNanGreater = false),
-    Lt(Opcodes.IFLT, defaultNanGreater = true),
-    Ge(Opcodes.IFGE, defaultNanGreater = false),
-    Gt(Opcodes.IFGT, defaultNanGreater = false),
-    Le(Opcodes.IFLE, defaultNanGreater = true),
-    ;
+    public val isRelational: Boolean
+        get() = intBinaryOpcode != 0
 
     /**
      * Returns the logically negated [Comparison] targeting the opposite branch.
      */
+    @Suppress("CyclomaticComplexMethod")
     public operator fun not(): Comparison =
         when (this) {
             Eq -> Ne
@@ -96,31 +65,60 @@ public enum class Comparison(
             Ge -> Lt
             Gt -> Le
             Le -> Gt
+            IsNull -> IsNonNull
+            IsNonNull -> IsNull
+            RefSame -> RefNotSame
+            RefNotSame -> RefSame
         }
+
+    public companion object {
+        /** Alias for [Ne]: branches when the tested boolean/int is non-zero. */
+        public val IsTrue: Comparison = Ne
+
+        /** Alias for [Eq]: branches when the tested boolean/int is zero. */
+        public val IsFalse: Comparison = Eq
+    }
 }
 
 /**
- * Executes [thenBlock] when [condition] succeeds, skipping past it otherwise.
+ * Executes [thenBlock] when [comparison] succeeds, skipping past it otherwise.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.ifThen(
-    condition: Condition = Condition.NeZero,
+    comparison: Comparison = Comparison.Ne,
     thenBlock: E.() -> Unit,
 ) {
     contract { callsInPlace(thenBlock, InvocationKind.EXACTLY_ONCE) }
     val endLabel = newLabel()
-    jumpIf(!condition, endLabel)
+    jumpIf(!comparison, endLabel)
     thenBlock()
     markMergeLabelInternal(endLabel)
 }
 
 /**
- * Executes [thenBlock] when [condition] holds, or [elseBlock] otherwise, omitting any unreachable
+ * Executes [thenBlock] when the two numeric operands of [type] on top of the operand stack
+ * satisfy the relational [comparison], skipping past it otherwise.
+ */
+@OptIn(ExperimentalContracts::class)
+public inline fun <E : CodeEmitter> E.ifThen(
+    comparison: Comparison,
+    type: TypeDescriptor,
+    thenBlock: E.() -> Unit,
+) {
+    contract { callsInPlace(thenBlock, InvocationKind.EXACTLY_ONCE) }
+    val endLabel = newLabel()
+    jumpIfCompare(!comparison, type, endLabel)
+    thenBlock()
+    markMergeLabelInternal(endLabel)
+}
+
+/**
+ * Executes [thenBlock] when [comparison] holds, or [elseBlock] otherwise, omitting any unreachable
  * trailing `GOTO` when [thenBlock] terminates abruptly.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.ifThenElse(
-    condition: Condition = Condition.NeZero,
+    comparison: Comparison = Comparison.Ne,
     thenBlock: E.() -> Unit,
     elseBlock: E.() -> Unit,
 ) {
@@ -130,7 +128,7 @@ public inline fun <E : CodeEmitter> E.ifThenElse(
     }
     val elseLabel = newLabel()
     val endLabel = newLabel()
-    jumpIf(!condition, elseLabel)
+    jumpIf(!comparison, elseLabel)
     thenBlock()
     if (isReachable) {
         goto(endLabel)
@@ -141,6 +139,46 @@ public inline fun <E : CodeEmitter> E.ifThenElse(
 }
 
 /**
+ * Executes [thenBlock] when the two numeric operands of [type] on top of the operand stack
+ * satisfy the relational [comparison], or [elseBlock] otherwise, omitting any unreachable
+ * trailing `GOTO` when [thenBlock] terminates abruptly.
+ */
+@OptIn(ExperimentalContracts::class)
+public inline fun <E : CodeEmitter> E.ifThenElse(
+    comparison: Comparison,
+    type: TypeDescriptor,
+    thenBlock: E.() -> Unit,
+    elseBlock: E.() -> Unit,
+) {
+    contract {
+        callsInPlace(thenBlock, InvocationKind.EXACTLY_ONCE)
+        callsInPlace(elseBlock, InvocationKind.EXACTLY_ONCE)
+    }
+    val elseLabel = newLabel()
+    val endLabel = newLabel()
+    jumpIfCompare(!comparison, type, elseLabel)
+    thenBlock()
+    if (isReachable) {
+        goto(endLabel)
+    }
+    markMergeLabelInternal(elseLabel)
+    elseBlock()
+    markMergeLabelInternal(endLabel)
+}
+
+/**
+ * Emits [body] as a block with an `exit` label marked just after it, for early exits out of
+ * arbitrarily nested structured control flow: `block { exit -> ... goto(exit) }`.
+ */
+@OptIn(ExperimentalContracts::class)
+public inline fun <E : CodeEmitter> E.block(body: E.(exit: Label) -> Unit) {
+    contract { callsInPlace(body, InvocationKind.EXACTLY_ONCE) }
+    val exit = newLabel()
+    body(exit)
+    markMergeLabelInternal(exit)
+}
+
+/**
  * Scope for declaring the `try` body and catch handlers inside a structured [tryCatch] block.
  *
  * Handlers are entered with the caught exception reference on top of the operand stack.
@@ -148,18 +186,20 @@ public inline fun <E : CodeEmitter> E.ifThenElse(
 @BytecodeDsl
 public class TryCatchScope<E : CodeEmitter> internal constructor() {
     internal class HandlerSpec<E : CodeEmitter>(
-        val exceptionType: InternalName?,
+        val exceptionTypes: List<InternalName?>,
         val handler: E.() -> Unit,
     )
 
     internal var tryBlockAction: (E.() -> Unit)? = null
+    internal var finallyAction: (E.() -> Unit)? = null
     internal val handlers = ArrayList<HandlerSpec<E>>()
+    private val registeredTypes = HashSet<InternalName>()
 
     /**
      * Declares the guarded `try` body.
      */
     public fun tryBlock(block: E.() -> Unit) {
-        check(tryBlockAction == null) { "Duplicate tryBlock in tryCatch." }
+        check(tryBlockAction == null) { "Duplicate tryBlock in tryCatch" }
         tryBlockAction = block
     }
 
@@ -169,8 +209,24 @@ public class TryCatchScope<E : CodeEmitter> internal constructor() {
     public fun catch(
         exceptionType: InternalName,
         handler: E.() -> Unit,
+    ): Unit = catch(listOf(exceptionType), handler)
+
+    /**
+     * Registers a catch handler shared by all [exceptionTypes] (`catch (A | B e)` multi-catch):
+     * each type gets a try/catch-table entry pointing at this one handler.
+     */
+    public fun catch(
+        exceptionTypes: List<InternalName>,
+        handler: E.() -> Unit,
     ) {
-        handlers += HandlerSpec(exceptionType.requireClassName("Catch exception type"), handler)
+        require(exceptionTypes.isNotEmpty()) { "catch requires at least one exception type" }
+        for (type in exceptionTypes) {
+            type.requireClassName("Catch exception type")
+            require(registeredTypes.add(type)) {
+                "Catch exception type '${type.value}' is already handled by an earlier catch"
+            }
+        }
+        handlers += HandlerSpec(exceptionTypes, handler)
     }
 
     /**
@@ -183,7 +239,27 @@ public class TryCatchScope<E : CodeEmitter> internal constructor() {
      * Registers a catch-all handler (`null` catch type); entered with the caught exception on top of stack.
      */
     public fun catchAll(handler: E.() -> Unit) {
-        handlers += HandlerSpec(null, handler)
+        handlers += HandlerSpec(listOf(null), handler)
+    }
+
+    /**
+     * Registers a `finally` block, duplicated onto every completion path javac-style:
+     * inlined after the `try` body, after each handler body, before any `xRETURN`
+     * emitted inside the bodies, before unconditional `goto` escapes to labels marked
+     * outside the region, and inside a synthetic catch-all guard covering try+handlers
+     * that rethrows the in-flight exception.
+     *
+     * Three constraints apply:
+     * - Forward `goto`/`jumpIf` escapes (targets marked after the region closes, e.g.
+     *   `break`/`continue` out of an enclosing loop) are rejected at region close —
+     *   restructure the control flow instead.
+     * - Conditional-jump escapes to labels already outside are rejected on the spot.
+     * - The guard copy runs with the in-flight throwable on the operand stack; the
+     *   block must be stack-balanced so [throwException] can rethrow it.
+     */
+    public fun finally(block: E.() -> Unit) {
+        check(finallyAction == null) { "Duplicate finally in tryCatch" }
+        finallyAction = block
     }
 }
 
@@ -192,33 +268,51 @@ public class TryCatchScope<E : CodeEmitter> internal constructor() {
  * (`tryCatch { tryBlock { ... }; catch<Ex> { ... } }`).
  */
 @OptIn(ExperimentalContracts::class)
-public fun <E : CodeEmitter> E.tryCatch(build: TryCatchScope<E>.() -> Unit) {
-    contract { callsInPlace(build, InvocationKind.EXACTLY_ONCE) }
-    val scope = TryCatchScope<E>().apply(build)
-    val body = checkNotNull(scope.tryBlockAction) { "tryCatch requires a tryBlock { ... }." }
-    emitTryCatch(body, scope.handlers)
+public fun <E : CodeEmitter> E.tryCatch(block: TryCatchScope<E>.() -> Unit) {
+    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+    val scope = TryCatchScope<E>().apply(block)
+    val body = checkNotNull(scope.tryBlockAction) { "tryCatch requires a tryBlock { ... }" }
+    emitTryCatch(body, scope.handlers, scope.finallyAction)
 }
 
 private fun <E : CodeEmitter> E.emitTryCatch(
     tryBlock: E.() -> Unit,
     handlerSpecs: List<TryCatchScope.HandlerSpec<E>>,
+    finallyBlock: (E.() -> Unit)?,
 ) {
-    require(handlerSpecs.isNotEmpty()) { "tryCatch requires at least one catch or catchAll handler." }
+    require(handlerSpecs.isNotEmpty() || finallyBlock != null) {
+        "tryCatch requires at least one catch/catchAll handler or a finally block"
+    }
 
     val tryStart = newLabel()
     val tryEnd = newLabel()
     val endLabel = newLabel()
+    val guardEnd = newLabel()
+    val guardHandler = newLabel()
     val handlerLabels = List(handlerSpecs.size) { newLabel() }
 
     for (index in handlerSpecs.indices) {
         val spec = handlerSpecs[index]
-        mv.visitTryCatchBlock(tryStart, tryEnd, handlerLabels[index], spec.exceptionType?.value)
+        for (type in spec.exceptionTypes) {
+            mv.visitTryCatchBlock(tryStart, tryEnd, handlerLabels[index], type?.value)
+        }
+    }
+    if (finallyBlock != null) {
+        mv.visitTryCatchBlock(tryStart, guardEnd, guardHandler, null)
     }
 
+    val region =
+        finallyBlock?.let { fb ->
+            (mv as? CodeReachabilityVisitor)?.pushFinallyRegion { fb(this) }
+        }
+
     markMergeLabelInternal(tryStart)
+    val emittedBefore = emittedInsnCount
     tryBlock()
+    requireEmittedInsns(emittedBefore)
     markMergeLabelInternal(tryEnd)
     if (isReachable) {
+        emitFinallyCopy(finallyBlock, region)
         goto(endLabel)
     }
 
@@ -226,18 +320,42 @@ private fun <E : CodeEmitter> E.emitTryCatch(
         val spec = handlerSpecs[index]
         markMergeLabelInternal(handlerLabels[index])
         spec.handler(this)
-        if (index < handlerSpecs.lastIndex && isReachable) {
+        if (isReachable && (index < handlerSpecs.lastIndex || finallyBlock != null)) {
+            emitFinallyCopy(finallyBlock, region)
             goto(endLabel)
         }
     }
 
+    if (finallyBlock != null) {
+        markMergeLabelInternal(guardEnd)
+        markMergeLabelInternal(guardHandler)
+        emitFinallyCopy(finallyBlock, region)
+        throwException()
+    }
+
     markMergeLabelInternal(endLabel)
+    region?.let { (mv as CodeReachabilityVisitor).popFinallyRegion(it) }
+}
+
+private fun <E : CodeEmitter> E.emitFinallyCopy(
+    finallyBlock: (E.() -> Unit)?,
+    region: FinallyRegion?,
+) {
+    if (finallyBlock == null) {
+        return
+    }
+    if (region != null) {
+        region.emitCopy()
+    } else {
+        finallyBlock(this)
+    }
 }
 
 /**
  * Convenience single-handler overload for `try { ... } catch (...) { ... }`.
  *
  * [catchBlock] is entered with the caught exception reference on top of the operand stack.
+ * For `finally` or multiple handlers use the scope form `tryCatch { ... }`.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.tryCatch(
@@ -249,9 +367,7 @@ public inline fun <E : CodeEmitter> E.tryCatch(
         callsInPlace(tryBlock, InvocationKind.EXACTLY_ONCE)
         callsInPlace(catchBlock, InvocationKind.EXACTLY_ONCE)
     }
-    require(exceptionType == null || !exceptionType.isArray) {
-        "Catch exception type cannot be an array type ('${exceptionType?.value}')."
-    }
+    exceptionType?.requireClassName("Catch exception type")
     val tryStart = newLabel()
     val tryEnd = newLabel()
     val handlerLabel = newLabel()
@@ -260,7 +376,9 @@ public inline fun <E : CodeEmitter> E.tryCatch(
     mv.visitTryCatchBlock(tryStart, tryEnd, handlerLabel, exceptionType?.value)
 
     markMergeLabelInternal(tryStart)
+    val emittedBefore = emittedInsnCount
     tryBlock()
+    requireEmittedInsns(emittedBefore)
     markMergeLabelInternal(tryEnd)
     if (isReachable) {
         goto(endLabel)
@@ -269,6 +387,13 @@ public inline fun <E : CodeEmitter> E.tryCatch(
     markMergeLabelInternal(handlerLabel)
     catchBlock()
     markMergeLabelInternal(endLabel)
+}
+
+@PublishedApi
+internal fun CodeEmitter.requireEmittedInsns(emittedBefore: Int) {
+    require(emittedInsnCount < 0 || emittedInsnCount > emittedBefore) {
+        "tryBlock must emit at least one instruction (empty guarded ranges produce invalid class files)"
+    }
 }
 
 /**
@@ -309,14 +434,32 @@ public class LoopScope<E : CodeEmitter>
         public fun continueLoop(): Unit = emitter.goto(continueLabel)
 
         /**
-         * Exits the enclosing loop when [condition] holds.
+         * Exits the enclosing loop when the unary/tested [comparison] holds.
          */
-        public fun breakIf(condition: Condition = Condition.NeZero): Unit = emitter.jumpIf(condition, breakLabel)
+        public fun breakIf(comparison: Comparison = Comparison.Ne): Unit = emitter.jumpIf(comparison, breakLabel)
 
         /**
-         * Advances to the next iteration of the enclosing loop when [condition] holds.
+         * Exits the enclosing loop when the two numeric operands of [type] on top of the operand
+         * stack satisfy the relational [comparison].
          */
-        public fun continueIf(condition: Condition = Condition.NeZero): Unit = emitter.jumpIf(condition, continueLabel)
+        public fun breakIf(
+            comparison: Comparison,
+            type: TypeDescriptor,
+        ): Unit = emitter.jumpIfCompare(comparison, type, breakLabel)
+
+        /**
+         * Advances to the next iteration of the enclosing loop when the unary/tested [comparison] holds.
+         */
+        public fun continueIf(comparison: Comparison = Comparison.Ne): Unit = emitter.jumpIf(comparison, continueLabel)
+
+        /**
+         * Advances to the next iteration of the enclosing loop when the two numeric operands of
+         * [type] on top of the operand stack satisfy the relational [comparison].
+         */
+        public fun continueIf(
+            comparison: Comparison,
+            type: TypeDescriptor,
+        ): Unit = emitter.jumpIfCompare(comparison, type, continueLabel)
     }
 
 /**
@@ -336,11 +479,11 @@ public inline fun <E : CodeEmitter> E.loop(body: E.(LoopScope<E>) -> Unit) {
 }
 
 /**
- * Emits a pre-test loop: evaluates [pushCondition] and repeats [body] while [condition] holds.
+ * Emits a pre-test loop: evaluates [pushCondition] and repeats [body] while [comparison] holds.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.whileLoop(
-    condition: Condition = Condition.NeZero,
+    comparison: Comparison = Comparison.Ne,
     pushCondition: E.() -> Unit,
     body: E.(LoopScope<E>) -> Unit,
 ) {
@@ -352,7 +495,7 @@ public inline fun <E : CodeEmitter> E.whileLoop(
     val breakLabel = newLabel()
     markLabel(continueLabel)
     pushCondition()
-    jumpIf(!condition, breakLabel)
+    jumpIf(!comparison, breakLabel)
     body(LoopScope(continueLabel = continueLabel, breakLabel = breakLabel, emitter = this))
     if (isReachable) {
         goto(continueLabel)
@@ -361,11 +504,38 @@ public inline fun <E : CodeEmitter> E.whileLoop(
 }
 
 /**
- * Emits a post-test loop: executes [body] once, then repeats while [pushCondition] satisfies [condition].
+ * Emits a pre-test loop comparing two numeric operands of [type] pushed by [pushCondition],
+ * repeating [body] while the relational [comparison] holds.
+ */
+@OptIn(ExperimentalContracts::class)
+public inline fun <E : CodeEmitter> E.whileLoop(
+    comparison: Comparison,
+    type: TypeDescriptor,
+    pushCondition: E.() -> Unit,
+    body: E.(LoopScope<E>) -> Unit,
+) {
+    contract {
+        callsInPlace(pushCondition, InvocationKind.EXACTLY_ONCE)
+        callsInPlace(body, InvocationKind.EXACTLY_ONCE)
+    }
+    val continueLabel = newLabel()
+    val breakLabel = newLabel()
+    markLabel(continueLabel)
+    pushCondition()
+    jumpIfCompare(!comparison, type, breakLabel)
+    body(LoopScope(continueLabel = continueLabel, breakLabel = breakLabel, emitter = this))
+    if (isReachable) {
+        goto(continueLabel)
+    }
+    markMergeLabelInternal(breakLabel)
+}
+
+/**
+ * Emits a post-test loop: executes [body] once, then repeats while [pushCondition] satisfies [comparison].
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.doWhileLoop(
-    condition: Condition = Condition.NeZero,
+    comparison: Comparison = Comparison.Ne,
     body: E.(LoopScope<E>) -> Unit,
     pushCondition: E.() -> Unit,
 ) {
@@ -381,7 +551,35 @@ public inline fun <E : CodeEmitter> E.doWhileLoop(
     markMergeLabelInternal(condLabel)
     if (isReachable) {
         pushCondition()
-        jumpIf(condition, bodyStartLabel)
+        jumpIf(comparison, bodyStartLabel)
+    }
+    markMergeLabelInternal(breakLabel)
+}
+
+/**
+ * Emits a post-test loop comparing two numeric operands of [type] pushed by [pushCondition]:
+ * executes [body] once, then repeats while the relational [comparison] holds.
+ */
+@OptIn(ExperimentalContracts::class)
+public inline fun <E : CodeEmitter> E.doWhileLoop(
+    comparison: Comparison,
+    type: TypeDescriptor,
+    body: E.(LoopScope<E>) -> Unit,
+    pushCondition: E.() -> Unit,
+) {
+    contract {
+        callsInPlace(body, InvocationKind.EXACTLY_ONCE)
+        callsInPlace(pushCondition, InvocationKind.AT_MOST_ONCE)
+    }
+    val bodyStartLabel = newLabel()
+    val condLabel = newLabel()
+    val breakLabel = newLabel()
+    markLabel(bodyStartLabel)
+    body(LoopScope(continueLabel = condLabel, breakLabel = breakLabel, emitter = this))
+    markMergeLabelInternal(condLabel)
+    if (isReachable) {
+        pushCondition()
+        jumpIfCompare(comparison, type, bodyStartLabel)
     }
     markMergeLabelInternal(breakLabel)
 }
@@ -418,7 +616,7 @@ public class IntSwitchScope<E : CodeEmitter> internal constructor() {
         vararg keys: Int,
         block: E.() -> Unit,
     ) {
-        require(keys.isNotEmpty()) { "Switch case requires at least one key." }
+        require(keys.isNotEmpty()) { "Switch case requires at least one key" }
         registerKeys(keys.copyOf(), block)
     }
 
@@ -429,9 +627,9 @@ public class IntSwitchScope<E : CodeEmitter> internal constructor() {
         range: IntRange,
         block: E.() -> Unit,
     ) {
-        require(!range.isEmpty()) { "Switch case range must not be empty ($range)." }
+        require(!range.isEmpty()) { "Switch case range must not be empty ($range)" }
         val span = range.last.toLong() - range.first.toLong() + 1L
-        require(span <= Int.MAX_VALUE) { "Switch case range too large ($span keys)." }
+        require(span <= Int.MAX_VALUE) { "Switch case range too large ($span keys)" }
         val keys = IntArray(span.toInt()) { offset -> range.first + offset }
         registerKeys(keys, block)
     }
@@ -444,7 +642,7 @@ public class IntSwitchScope<E : CodeEmitter> internal constructor() {
         block: E.() -> Unit,
     ) {
         val list = keys.toList()
-        require(list.isNotEmpty()) { "Switch case requires at least one key." }
+        require(list.isNotEmpty()) { "Switch case requires at least one key" }
         registerKeys(list.toIntArray(), block)
     }
 
@@ -452,7 +650,7 @@ public class IntSwitchScope<E : CodeEmitter> internal constructor() {
      * Registers the fallback `default` branch.
      */
     public fun default(block: E.() -> Unit) {
-        check(defaultBlock == null) { "Duplicate default branch in intSwitch." }
+        check(defaultBlock == null) { "Duplicate default branch in intSwitch" }
         defaultBlock = block
     }
 
@@ -474,9 +672,9 @@ public class IntSwitchScope<E : CodeEmitter> internal constructor() {
  * `TABLESWITCH` (dense keys) and `LOOKUPSWITCH` (sparse keys) without fallthrough between cases.
  */
 @OptIn(ExperimentalContracts::class)
-public fun <E : CodeEmitter> E.intSwitch(build: IntSwitchScope<E>.() -> Unit) {
-    contract { callsInPlace(build, InvocationKind.EXACTLY_ONCE) }
-    val scope = IntSwitchScope<E>().apply(build)
+public fun <E : CodeEmitter> E.intSwitch(block: IntSwitchScope<E>.() -> Unit) {
+    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
+    val scope = IntSwitchScope<E>().apply(block)
     if (scope.cases.isEmpty()) {
         pop()
         scope.defaultBlock?.invoke(this)

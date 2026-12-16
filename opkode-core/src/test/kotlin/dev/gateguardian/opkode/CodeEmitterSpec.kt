@@ -16,6 +16,10 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
+import org.objectweb.asm.tree.JumpInsnNode
+import org.objectweb.asm.tree.LabelNode
+import org.objectweb.asm.tree.MethodNode
+import org.objectweb.asm.tree.VarInsnNode
 
 class CodeEmitterSpec :
     FunSpec({
@@ -136,7 +140,7 @@ class CodeEmitterSpec :
             clazz.getMethod("defaultStr").invoke(null) shouldBe null
         }
 
-        test("emits arithmetic, conversions, boxing, arrays, multiANewArray, slot-aware pop/dup, and ref overloads") {
+        test("emits arithmetic, conversions, boxing, arrays, newMultiArray, slot-aware pop/dup, and ref overloads") {
             val className = InternalName("dev/gateguardian/opkode/emit/OpsSample")
             val sbName = InternalName("java/lang/StringBuilder")
             val intArr2d = TypeDescriptor.Int.arrayOf(2)
@@ -152,7 +156,7 @@ class CodeEmitterSpec :
                         MethodAccess.Public + MethodAccess.Static,
                     ) {
                         lineNumber(10)
-                        loadParameter(0)
+                        loadParam(0)
                         push(1L)
                         add(TypeDescriptor.Long)
                         dup(TypeDescriptor.Long)
@@ -168,7 +172,7 @@ class CodeEmitterSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
                         MethodAccess.Public + MethodAccess.Static,
                     ) {
-                        loadParameter(0)
+                        loadParam(0)
                         box(TypeDescriptor.Int)
                         store(1, TypeDescriptor("Ljava/lang/Integer;"))
                         load(1, TypeDescriptor("Ljava/lang/Integer;"))
@@ -186,7 +190,7 @@ class CodeEmitterSpec :
                         val m = newLocal(intArr2d)
                         push(2)
                         push(3)
-                        multiANewArray(intArr2d, 2)
+                        newMultiArray(intArr2d, 2)
                         store(m)
 
                         load(m)
@@ -212,7 +216,7 @@ class CodeEmitterSpec :
                         construct(sbCtor) {
                             push("hi ")
                         }
-                        loadParameter(0)
+                        loadParam(0)
                         invokeVirtual(sbAppend)
                         invokeVirtual(sbToString)
                         returnValue(TypeDescriptor.String)
@@ -238,15 +242,15 @@ class CodeEmitterSpec :
             clazz.getMethod("emptyOut").invoke(null) shouldBe System.out
         }
 
-        test("CodeEmitter and Handles reject array NEW targets, bad multiANewArray, void fields, and bad ctors") {
+        test("CodeEmitter and Handles reject array NEW targets, bad newMultiArray, void fields, and bad ctors") {
             val cw = HierarchyClassWriter()
             cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "example/InvalidSample", null, "java/lang/Object", null)
             val mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "test", "()V", null, null)
             mv.visitCode()
             mv.emit {
                 shouldThrow<IllegalArgumentException> { newObject(InternalName("[I")) }
-                shouldThrow<IllegalArgumentException> { multiANewArray(TypeDescriptor.Int, 1) }
-                shouldThrow<IllegalArgumentException> { multiANewArray(TypeDescriptor("[I"), 2) }
+                shouldThrow<IllegalArgumentException> { newMultiArray(TypeDescriptor.Int, 1) }
+                shouldThrow<IllegalArgumentException> { newMultiArray(TypeDescriptor("[I"), 2) }
                 shouldThrow<IllegalArgumentException> { construct(InternalName("[Ljava/lang/String;")) }
                 shouldThrow<IllegalArgumentException> {
                     construct(InternalName.String, MethodDescriptor.of(TypeDescriptor.Int))
@@ -270,7 +274,7 @@ class CodeEmitterSpec :
             }
         }
 
-        test("unbox enforces exact wrapper CHECKCAST, unboxNumber converts Number, and returnConstant emits returns") {
+        test("unbox enforces exact wrapper CHECKCAST, unboxNumber converts Number, and returnValue emits returns") {
             val className = InternalName("dev/gateguardian/opkode/test/UnboxAndReturnConst")
             val staticPublic = MethodAccess.Public + MethodAccess.Static
 
@@ -281,7 +285,7 @@ class CodeEmitterSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Object),
                         staticPublic,
                     ) {
-                        loadParameter(0)
+                        loadParam(0)
                         unbox(TypeDescriptor.Int)
                         returnValue(TypeDescriptor.Int)
                     }
@@ -291,7 +295,7 @@ class CodeEmitterSpec :
                         MethodDescriptor.of(TypeDescriptor.Char, TypeDescriptor.Object),
                         staticPublic,
                     ) {
-                        loadParameter(0)
+                        loadParam(0)
                         unbox(TypeDescriptor.Char)
                         returnValue(TypeDescriptor.Char)
                     }
@@ -301,7 +305,7 @@ class CodeEmitterSpec :
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Object),
                         staticPublic,
                     ) {
-                        loadParameter(0)
+                        loadParam(0)
                         unboxNumber(TypeDescriptor.Int)
                         returnValue(TypeDescriptor.Int)
                     }
@@ -311,31 +315,58 @@ class CodeEmitterSpec :
                         "retBool",
                         MethodDescriptor.of(TypeDescriptor.Boolean),
                         staticPublic,
-                    ) { returnConstant(true) }
+                    ) {
+                        push(true)
+                        returnValue()
+                    }
                     method(
                         "retByte",
                         MethodDescriptor.of(TypeDescriptor.Byte),
                         staticPublic,
-                    ) { returnConstant(7.toByte()) }
+                    ) {
+                        push(7.toByte())
+                        returnValue()
+                    }
                     method(
                         "retShort",
                         MethodDescriptor.of(TypeDescriptor.Short),
                         staticPublic,
-                    ) { returnConstant(300.toShort()) }
-                    method("retChar", MethodDescriptor.of(TypeDescriptor.Char), staticPublic) { returnConstant('Z') }
-                    method("retInt", MethodDescriptor.of(TypeDescriptor.Int), staticPublic) { returnConstant(42) }
-                    method("retLong", MethodDescriptor.of(TypeDescriptor.Long), staticPublic) { returnConstant(99L) }
-                    method("retFloat", MethodDescriptor.of(TypeDescriptor.Float), staticPublic) { returnConstant(1.5f) }
+                    ) {
+                        push(300.toShort())
+                        returnValue()
+                    }
+                    method("retChar", MethodDescriptor.of(TypeDescriptor.Char), staticPublic) {
+                        push('Z')
+                        returnValue()
+                    }
+                    method("retInt", MethodDescriptor.of(TypeDescriptor.Int), staticPublic) {
+                        push(42)
+                        returnValue()
+                    }
+                    method("retLong", MethodDescriptor.of(TypeDescriptor.Long), staticPublic) {
+                        push(99L)
+                        returnValue()
+                    }
+                    method("retFloat", MethodDescriptor.of(TypeDescriptor.Float), staticPublic) {
+                        push(1.5f)
+                        returnValue()
+                    }
                     method(
                         "retDouble",
                         MethodDescriptor.of(TypeDescriptor.Double),
                         staticPublic,
-                    ) { returnConstant(2.5) }
+                    ) {
+                        push(2.5)
+                        returnValue()
+                    }
                     method(
                         "retString",
                         MethodDescriptor.of(TypeDescriptor.String),
                         staticPublic,
-                    ) { returnConstant("ok") }
+                    ) {
+                        push("ok")
+                        returnValue()
+                    }
 
                     method("rejectInvalidUnboxNumber", MethodDescriptor.VoidNoArgs, staticPublic) {
                         shouldThrow<IllegalArgumentException> { unboxNumber(TypeDescriptor.Boolean) }
@@ -366,7 +397,7 @@ class CodeEmitterSpec :
             cls.getMethod("retString").invoke(null) shouldBe "ok"
         }
 
-        test("returnRef, array invokeVirtual/Handles.invokeVirtual, and non-virtual array owner rejections") {
+        test("array invokeVirtual/Handles.invokeVirtual, and non-virtual array owner rejections") {
             val className = InternalName("dev/gateguardian/opkode/test/ArrayInvokeAndReturnRef")
             val staticPublic = MethodAccess.Public + MethodAccess.Static
             val intArrName = InternalName("[I")
@@ -376,10 +407,10 @@ class CodeEmitterSpec :
             val bytes =
                 emitClass(className) {
                     method("cloneInts", MethodDescriptor.of(intArrType, intArrType), staticPublic) {
-                        loadParameter(0)
+                        loadParam(0)
                         invokeVirtual(intArrName, "clone", cloneDesc)
                         checkCast(intArrName)
-                        returnRef()
+                        returnValue()
                     }
                     method("rejectArrayOwners", MethodDescriptor.VoidNoArgs, staticPublic) {
                         shouldThrow<IllegalArgumentException> {
@@ -425,6 +456,55 @@ class CodeEmitterSpec :
             shouldThrow<IllegalArgumentException> {
                 Handles.invokeInterface(intArrName, "m", MethodDescriptor.VoidNoArgs)
             }
+        }
+
+        test("emits legacy JSR/RET and resolves named labels via markLabel(name)") {
+            val mn =
+                MethodNode((MethodAccess.Public + MethodAccess.Static).raw, "m", "()V", null, null)
+            mn.emit {
+                jsr(label("sub"))
+                markLabel("sub")
+                ret(2)
+                returnVoid()
+            }
+
+            val jump = mn.instructions[0] as JumpInsnNode
+            jump.opcode shouldBe Opcodes.JSR
+            jump.label.label shouldBe (mn.instructions[1] as LabelNode).label
+            val retInsn = mn.instructions[2] as VarInsnNode
+            retInsn.opcode shouldBe Opcodes.RET
+            retInsn.`var` shouldBe 2
+        }
+
+        test("label() keys on arbitrary objects and localVariable writes raw LVT entries") {
+            val mn =
+                MethodNode((MethodAccess.Public + MethodAccess.Static).raw, "m", "()V", null, null)
+            val sentinel = Any()
+            mn.emit {
+                label(sentinel) shouldBe label(sentinel)
+                label(7) shouldBe label(7)
+                (label("7") === label(7)) shouldBe false
+
+                val start = markLabel("lvtStart")
+                val end = markLabel("lvtEnd")
+                localVariable(
+                    "items",
+                    TypeDescriptor("Ljava/util/List;"),
+                    "Ljava/util/List<Ljava/lang/String;>;",
+                    start,
+                    end,
+                    0,
+                )
+                returnVoid()
+            }
+
+            val lvt = mn.localVariables
+            lvt.size shouldBe 1
+            val entry = lvt[0]
+            entry.name shouldBe "items"
+            entry.desc shouldBe "Ljava/util/List;"
+            entry.signature shouldBe "Ljava/util/List<Ljava/lang/String;>;"
+            entry.index shouldBe 0
         }
     })
 

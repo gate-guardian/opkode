@@ -33,7 +33,7 @@ public class InMemoryClassLoader(
     ) {
         val actual = ClassReader(bytecode).className
         require(actual == name.value) {
-            "Expected bytecode for '${name.value}', but classfile declares '$actual'."
+            "Expected bytecode for '${name.value}', but classfile declares '$actual'"
         }
         registerBinary(name.binaryName, bytecode)
     }
@@ -113,7 +113,7 @@ public class InMemoryClassLoader(
         val previous = definitions.putIfAbsent(binaryName, copy)
         if (previous != null) {
             check(previous.contentEquals(copy)) {
-                "Conflicting duplicate bytecode definition registered for '$binaryName'."
+                "Conflicting duplicate bytecode definition registered for '$binaryName'"
             }
         }
     }

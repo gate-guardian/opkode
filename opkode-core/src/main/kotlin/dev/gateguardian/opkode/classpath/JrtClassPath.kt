@@ -65,7 +65,7 @@ private fun openModularJdkHome(effectiveHome: Path): ClassPath {
     }
     val jrtFsJar = effectiveHome.resolve("lib/jrt-fs.jar")
     require(Files.isRegularFile(jrtFsJar)) {
-        "Modular JDK at '$effectiveHome' is missing 'lib/jrt-fs.jar'."
+        "Modular JDK at '$effectiveHome' is missing 'lib/jrt-fs.jar'"
     }
     val loader = URLClassLoader(arrayOf(jrtFsJar.toUri().toURL()), null)
     val fs =

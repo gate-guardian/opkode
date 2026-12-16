@@ -17,7 +17,7 @@ import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
 internal fun InternalName.requireAnnotationDescriptor(): String {
-    require(!isArray) { "Annotation requires class or interface internal name, got '$value'." }
+    require(!isArray) { "Annotation requires class or interface internal name, got '$value'" }
     return toTypeDescriptor().value
 }
 
@@ -25,7 +25,7 @@ internal fun InternalName.requireAnnotationDescriptor(): String {
  * Populates an annotation using [AnnotationBuilder] and closes it with `visitEnd()`.
  */
 @OptIn(ExperimentalContracts::class)
-public fun AnnotationVisitor.buildAnnotation(block: AnnotationBuilder.() -> Unit) {
+public fun AnnotationVisitor.emitAnnotation(block: AnnotationBuilder.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     AnnotationBuilder(this).block()
     visitEnd()
@@ -35,20 +35,20 @@ public fun AnnotationVisitor.buildAnnotation(block: AnnotationBuilder.() -> Unit
  * Populates an annotation array using [AnnotationArrayBuilder] and closes it with `visitEnd()`.
  */
 @OptIn(ExperimentalContracts::class)
-public fun AnnotationVisitor.buildAnnotationArray(block: AnnotationArrayBuilder.() -> Unit) {
+public fun AnnotationVisitor.emitAnnotationArray(block: AnnotationArrayBuilder.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     AnnotationArrayBuilder(this).block()
     visitEnd()
 }
 
 @OptIn(ExperimentalContracts::class)
-internal fun ClassVisitor.emitAnnotation(
+internal fun ClassVisitor.annotate(
     type: InternalName,
     visible: Boolean = true,
     block: AnnotationBuilder.() -> Unit = {},
 ) {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
-    visitAnnotation(type.requireAnnotationDescriptor(), visible)?.buildAnnotation(block)
+    visitAnnotation(type.requireAnnotationDescriptor(), visible)?.emitAnnotation(block)
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -61,17 +61,17 @@ internal fun ClassVisitor.emitTypeAnnotation(
 ) {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
     visitTypeAnnotation(target.typeReference.value, path, type.requireAnnotationDescriptor(), visible)
-        ?.buildAnnotation(block)
+        ?.emitAnnotation(block)
 }
 
 @OptIn(ExperimentalContracts::class)
-internal fun FieldVisitor.emitAnnotation(
+internal fun FieldVisitor.annotate(
     type: InternalName,
     visible: Boolean = true,
     block: AnnotationBuilder.() -> Unit = {},
 ) {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
-    visitAnnotation(type.requireAnnotationDescriptor(), visible)?.buildAnnotation(block)
+    visitAnnotation(type.requireAnnotationDescriptor(), visible)?.emitAnnotation(block)
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -84,17 +84,17 @@ internal fun FieldVisitor.emitTypeAnnotation(
 ) {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
     visitTypeAnnotation(target.typeReference.value, path, type.requireAnnotationDescriptor(), visible)
-        ?.buildAnnotation(block)
+        ?.emitAnnotation(block)
 }
 
 @OptIn(ExperimentalContracts::class)
-internal fun MethodVisitor.emitAnnotation(
+internal fun MethodVisitor.annotate(
     type: InternalName,
     visible: Boolean = true,
     block: AnnotationBuilder.() -> Unit = {},
 ) {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
-    visitAnnotation(type.requireAnnotationDescriptor(), visible)?.buildAnnotation(block)
+    visitAnnotation(type.requireAnnotationDescriptor(), visible)?.emitAnnotation(block)
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -105,7 +105,7 @@ internal fun MethodVisitor.emitParameterAnnotation(
     block: AnnotationBuilder.() -> Unit = {},
 ) {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
-    visitParameterAnnotation(parameterIndex, type.requireAnnotationDescriptor(), visible)?.buildAnnotation(block)
+    visitParameterAnnotation(parameterIndex, type.requireAnnotationDescriptor(), visible)?.emitAnnotation(block)
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -118,17 +118,17 @@ internal fun MethodVisitor.emitTypeAnnotation(
 ) {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
     visitTypeAnnotation(target.typeReference.value, path, type.requireAnnotationDescriptor(), visible)
-        ?.buildAnnotation(block)
+        ?.emitAnnotation(block)
 }
 
 @OptIn(ExperimentalContracts::class)
-internal fun RecordComponentVisitor.emitAnnotation(
+internal fun RecordComponentVisitor.annotate(
     type: InternalName,
     visible: Boolean = true,
     block: AnnotationBuilder.() -> Unit = {},
 ) {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
-    visitAnnotation(type.requireAnnotationDescriptor(), visible)?.buildAnnotation(block)
+    visitAnnotation(type.requireAnnotationDescriptor(), visible)?.emitAnnotation(block)
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -141,7 +141,7 @@ internal fun RecordComponentVisitor.emitTypeAnnotation(
 ) {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
     visitTypeAnnotation(target.typeReference.value, path, type.requireAnnotationDescriptor(), visible)
-        ?.buildAnnotation(block)
+        ?.emitAnnotation(block)
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -154,7 +154,7 @@ internal fun MethodVisitor.emitInsnAnnotation(
 ) {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
     visitInsnAnnotation(target.typeReference.value, path, type.requireAnnotationDescriptor(), visible)
-        ?.buildAnnotation(block)
+        ?.emitAnnotation(block)
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -167,7 +167,7 @@ internal fun MethodVisitor.emitTryCatchAnnotation(
 ) {
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
     visitTryCatchAnnotation(target.typeReference.value, path, type.requireAnnotationDescriptor(), visible)
-        ?.buildAnnotation(block)
+        ?.emitAnnotation(block)
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -184,7 +184,7 @@ internal fun MethodVisitor.emitLocalVariableAnnotation(
     contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
     require(start.size == end.size && start.size == index.size) {
         "Local variable annotation requires equal-length start/end/index ranges, " +
-            "got ${start.size}/${end.size}/${index.size}."
+            "got ${start.size}/${end.size}/${index.size}"
     }
     visitLocalVariableAnnotation(
         target.typeReference.value,
@@ -194,5 +194,5 @@ internal fun MethodVisitor.emitLocalVariableAnnotation(
         index,
         type.requireAnnotationDescriptor(),
         visible,
-    )?.buildAnnotation(block)
+    )?.emitAnnotation(block)
 }

@@ -33,7 +33,7 @@ public fun interface HierarchyCache {
          * (including cached misses). Does not hold internal locks while invoking `loader`.
          */
         public fun lru(maxEntries: Int): HierarchyCache {
-            require(maxEntries > 0) { "LRU cache maxEntries must be > 0, got $maxEntries." }
+            require(maxEntries > 0) { "LRU cache maxEntries must be > 0, got $maxEntries" }
             return LruHierarchyCache(maxEntries)
         }
     }

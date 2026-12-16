@@ -8,7 +8,7 @@ import org.objectweb.asm.Handle
 import org.objectweb.asm.Type
 
 /**
- * Target functional-interface SAM method signature used by `CodeEmitter.invokeLambda`.
+ * Target functional-interface SAM method signature used by `CodeEmitter.lambda`.
  */
 public class SamMethod(
     public val name: String,
@@ -16,7 +16,7 @@ public class SamMethod(
     public val instantiatedDescriptor: MethodDescriptor = erasedDescriptor,
 ) {
     init {
-        require(name.isNotEmpty()) { "SAM method name must not be empty." }
+        require(name.isNotEmpty()) { "SAM method name must not be empty" }
     }
 
     override fun equals(other: Any?): Boolean =
@@ -50,8 +50,8 @@ public fun constantDynamic(
     bootstrapMethod: Handle,
     bootstrapArgs: List<Any>,
 ): ConstantDynamic {
-    require(name.isNotEmpty()) { "ConstantDynamic name must not be empty." }
-    require(!type.isVoid) { "ConstantDynamic '$name' cannot have void ('V') type." }
+    require(name.isNotEmpty()) { "ConstantDynamic name must not be empty" }
+    require(!type.isVoid) { "ConstantDynamic '$name' cannot have void ('V') type" }
     val normalized = normalizeBootstrapArgs(bootstrapArgs)
     return ConstantDynamic(name, type.value, bootstrapMethod, *normalized)
 }
@@ -89,7 +89,7 @@ internal fun normalizeBootstrapArgs(args: List<Any>): Array<Any> =
         when (val arg = args[index]) {
             is TypeDescriptor -> {
                 require(arg.isReference) {
-                    "Primitive TypeDescriptor '${arg.value}' cannot be a constant pool Type bootstrap arg."
+                    "Primitive TypeDescriptor '${arg.value}' cannot be a constant pool Type bootstrap arg"
                 }
                 arg.toAsmType()
             }

@@ -11,6 +11,7 @@ import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.MethodRef
 import dev.gateguardian.opkode.model.SamMethod
 import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.model.TypeKind
 import dev.gateguardian.opkode.model.normalizeBootstrapArgs
 import dev.gateguardian.opkode.model.requireClassName
 import org.objectweb.asm.ConstantDynamic
@@ -33,8 +34,8 @@ private const val ALT_FLAG_BRIDGES: Int = 4
  *
  * Designed for emitting instruction fragments into an ongoing [MethodVisitor] (via
  * `MethodVisitor.emit`) and as the instruction surface of `MethodBuilder` (which adds slot
- * allocation and lifecycle management for complete methods via `ClassVisitor.buildMethod` or
- * `MethodVisitor.buildMethod`).
+ * allocation and lifecycle management for complete methods via `ClassVisitor.emitMethod` or
+ * `MethodVisitor.emitCode`).
  */
 @BytecodeDsl
 public interface CodeEmitter {
@@ -45,6 +46,14 @@ public interface CodeEmitter {
      */
     public val isReachable: Boolean
         get() = true
+
+    /**
+     * Number of real instructions emitted so far (frames, labels, line numbers, and metadata
+     * excluded), or `-1` when this emitter does not track them. Used by structured control flow
+     * to reject ranges that would produce invalid class files.
+     */
+    public val emittedInsnCount: Int
+        get() = -1
 
     public fun insn(opcode: Int): Unit = mv.visitInsn(opcode)
 
@@ -140,7 +149,6 @@ public interface CodeEmitter {
     /**
      * Returns the top reference operand (`ARETURN`).
      */
-    public fun returnRef(): Unit = mv.visitInsn(Opcodes.ARETURN)
 
     public fun returnValue(type: TypeDescriptor): Unit = mv.visitInsn(returnOpcodeFor(type))
 
@@ -149,51 +157,6 @@ public interface CodeEmitter {
      */
     public fun returnNull() {
         pushNull()
-        mv.visitInsn(Opcodes.ARETURN)
-    }
-
-    public fun returnConstant(value: Boolean) {
-        push(value)
-        mv.visitInsn(Opcodes.IRETURN)
-    }
-
-    public fun returnConstant(value: Byte) {
-        push(value)
-        mv.visitInsn(Opcodes.IRETURN)
-    }
-
-    public fun returnConstant(value: Short) {
-        push(value)
-        mv.visitInsn(Opcodes.IRETURN)
-    }
-
-    public fun returnConstant(value: Char) {
-        push(value)
-        mv.visitInsn(Opcodes.IRETURN)
-    }
-
-    public fun returnConstant(value: Int) {
-        push(value)
-        mv.visitInsn(Opcodes.IRETURN)
-    }
-
-    public fun returnConstant(value: Long) {
-        push(value)
-        mv.visitInsn(Opcodes.LRETURN)
-    }
-
-    public fun returnConstant(value: Float) {
-        push(value)
-        mv.visitInsn(Opcodes.FRETURN)
-    }
-
-    public fun returnConstant(value: Double) {
-        push(value)
-        mv.visitInsn(Opcodes.DRETURN)
-    }
-
-    public fun returnConstant(value: String) {
-        push(value)
         mv.visitInsn(Opcodes.ARETURN)
     }
 
@@ -207,16 +170,16 @@ public interface CodeEmitter {
     /**
      * Emits `MULTIANEWARRAY` allocating [dimensions] dimensions of [arrayType].
      */
-    public fun multiANewArray(
+    public fun newMultiArray(
         arrayType: TypeDescriptor,
         dimensions: Int,
     ) {
         require(arrayType.isArray) {
-            "MULTIANEWARRAY requires an array type descriptor, got '${arrayType.value}'."
+            "MULTIANEWARRAY requires an array type descriptor, got '${arrayType.value}'"
         }
         val maxDims = arrayType.arrayDimensions
         require(dimensions in 1..maxDims) {
-            "MULTIANEWARRAY dimensions must be in 1..$maxDims for '${arrayType.value}', got $dimensions."
+            "MULTIANEWARRAY dimensions must be in 1..$maxDims for '${arrayType.value}', got $dimensions"
         }
         mv.visitMultiANewArrayInsn(arrayType.value, dimensions)
     }
@@ -346,14 +309,14 @@ public interface CodeEmitter {
         isInterface: Boolean = false,
     ) {
         require(!(owner.isArray && isInterface)) {
-            "Array method owner ('${owner.value}') cannot be invoked as an interface."
+            "Array method owner ('${owner.value}') cannot be invoked as an interface"
         }
         mv.visitMethodInsn(Opcodes.INVOKEVIRTUAL, owner.value, name, descriptor.value, isInterface)
     }
 
     public fun invokeVirtual(method: MethodRef) {
         require(!(method.owner.isArray && method.isInterface)) {
-            "Array method owner ('${method.owner.value}') cannot be invoked as an interface."
+            "Array method owner ('${method.owner.value}') cannot be invoked as an interface"
         }
         mv.visitMethodInsn(
             Opcodes.INVOKEVIRTUAL,
@@ -429,7 +392,7 @@ public interface CodeEmitter {
         bootstrapMethod: Handle,
         bootstrapArgs: List<Any>,
     ) {
-        require(name.isNotEmpty()) { "invokeDynamic name must not be empty." }
+        require(name.isNotEmpty()) { "invokeDynamic name must not be empty" }
         val normalized = normalizeBootstrapArgs(bootstrapArgs)
         mv.visitInvokeDynamicInsn(name, descriptor.value, bootstrapMethod, *normalized)
     }
@@ -448,7 +411,7 @@ public interface CodeEmitter {
      * Emits a `LambdaMetafactory` (or `LambdaAltMetafactory` when [flags], [markerInterfaces], or
      * [bridges] are provided) `INVOKEDYNAMIC` call-site instantiating [sam] backed by [implementation].
      */
-    public fun invokeLambda(
+    public fun lambda(
         sam: SamMethod,
         factoryDescriptor: MethodDescriptor,
         implementation: Handle,
@@ -457,7 +420,7 @@ public interface CodeEmitter {
         bridges: List<MethodDescriptor> = emptyList(),
     ) {
         require(factoryDescriptor.returnType.isObject) {
-            "Lambda factory descriptor must return the target functional interface, got '${factoryDescriptor.value}'."
+            "Lambda factory descriptor must return the target functional interface, got '${factoryDescriptor.value}'"
         }
         for (marker in markerInterfaces) {
             marker.requireClassName("Lambda marker interface")
@@ -512,7 +475,7 @@ public interface CodeEmitter {
      */
     public fun stringConcat(descriptor: MethodDescriptor) {
         require(descriptor.returnType == TypeDescriptor.String) {
-            "String concat descriptor must return Ljava/lang/String;, got '${descriptor.value}'."
+            "String concat descriptor must return Ljava/lang/String;, got '${descriptor.value}'"
         }
         invokeDynamic("makeConcat", descriptor, BootstrapMethods.StringConcat)
     }
@@ -526,7 +489,7 @@ public interface CodeEmitter {
         constants: List<Any>,
     ) {
         require(descriptor.returnType == TypeDescriptor.String) {
-            "String concat descriptor must return Ljava/lang/String;, got '${descriptor.value}'."
+            "String concat descriptor must return Ljava/lang/String;, got '${descriptor.value}'"
         }
         val args =
             buildList(constants.size + 1) {
@@ -547,7 +510,7 @@ public interface CodeEmitter {
 
     public fun newObject(type: InternalName) {
         require(!type.isArray) {
-            "NEW instruction target cannot be an array type ('${type.value}'); use newArray/multiANewArray."
+            "NEW instruction target cannot be an array type ('${type.value}'); use newArray/newMultiArray"
         }
         mv.visitTypeInsn(Opcodes.NEW, type.value)
     }
@@ -573,9 +536,11 @@ public interface CodeEmitter {
     public fun newLabel(): Label = Label()
 
     /**
-     * Returns a named [Label] scoped to this emitter, creating it on first access.
+     * Returns the [Label] registered under [key] in this emitter's scope, creating it on first
+     * access. Keys are matched by `equals`/`hashCode`, so any stable object works — strings,
+     * enum entries, or domain-specific sentinels.
      */
-    public fun label(name: String): Label
+    public fun label(key: Any): Label
 
     /**
      * Visits [label] at the current bytecode position.
@@ -588,50 +553,76 @@ public interface CodeEmitter {
     public fun goto(target: Label): Unit = mv.visitJumpInsn(Opcodes.GOTO, target)
 
     /**
-     * Emits a conditional jump to [target] when [condition] holds.
+     * Emits a legacy `JSR` subroutine jump to [target], pushing a return address onto the stack.
+     *
+     * `JSR`/`RET` are only verifiable in classfile versions up to 50.0 (Java 5); modern JVMs
+     * reject them, so prefer `tryCatch`/`ifThenElse`-style structured control flow.
+     */
+    public fun jsr(target: Label): Unit = mv.visitJumpInsn(Opcodes.JSR, target)
+
+    /**
+     * Emits a legacy `RET` returning from a `jsr` subroutine to the return address stored in
+     * local variable [slot].
+     *
+     * `RET` is only verifiable in classfile versions up to 50.0 (Java 5); modern JVMs reject it.
+     */
+    public fun ret(slot: Int): Unit = mv.visitVarInsn(Opcodes.RET, slot)
+
+    /**
+     * Emits a conditional jump to [target] when [comparison] holds, using the comparison's direct
+     * branch opcode. Operand shape depends on the [Comparison] member: the six relational
+     * operators test one `int` against zero, [Comparison.IsNull]/[Comparison.IsNonNull] test one
+     * reference, and [Comparison.RefSame]/[Comparison.RefNotSame] compare two references.
      */
     public fun jumpIf(
-        condition: Condition,
-        target: Label,
-    ): Unit = mv.visitJumpInsn(condition.opcode, target)
-
-    /**
-     * Compares two `long` operands (`LCMP`) and jumps to [target] when [comparison] holds.
-     */
-    public fun jumpIfLong(
         comparison: Comparison,
         target: Label,
-    ) {
-        compareLong()
-        mv.visitJumpInsn(comparison.branchOpcode, target)
-    }
+    ): Unit = mv.visitJumpInsn(comparison.opcode, target)
 
     /**
-     * Compares two `float` operands (`FCMPG`/`FCMPL`) and jumps to [target] when [comparison]
-     * holds. By default [nanGreater] matches Java semantics where `NaN` evaluates `false` for
-     * `<`, `<=`, `>`, `>=`, `==` and `true` for `!=`.
+     * Compares two numeric operands of [type] and jumps to [target] when the relational
+     * [comparison] holds. Int-flavored types (`boolean`/`byte`/`char`/`short`/`int`) branch
+     * directly (`IF_ICMPxx`); `long` compares through `LCMP` and `float`/`double` through
+     * `FCMPG`/`FCMPL`/`DCMPG`/`DCMPL` followed by a zero-test branch.
+     *
+     * By default [nanGreater] matches Java semantics where `NaN` evaluates `false` for
+     * `<`, `<=`, `>`, `>=`, `==` and `true` for `!=`; it is meaningless for integral types.
      */
-    public fun jumpIfFloat(
+    public fun jumpIfCompare(
         comparison: Comparison,
+        type: TypeDescriptor,
         target: Label,
         nanGreater: Boolean = comparison.defaultNanGreater,
     ) {
-        compareFloat(nanGreater)
-        mv.visitJumpInsn(comparison.branchOpcode, target)
-    }
+        require(comparison.isRelational) {
+            "jumpIfCompare requires a relational comparison (Eq..Le), got $comparison"
+        }
+        when (type.kind) {
+            TypeKind.Boolean, TypeKind.Byte, TypeKind.Char, TypeKind.Short, TypeKind.Int -> {
+                mv.visitJumpInsn(comparison.intBinaryOpcode, target)
+            }
 
-    /**
-     * Compares two `double` operands (`DCMPG`/`DCMPL`) and jumps to [target] when [comparison]
-     * holds. By default [nanGreater] matches Java semantics where `NaN` evaluates `false` for
-     * `<`, `<=`, `>`, `>=`, `==` and `true` for `!=`.
-     */
-    public fun jumpIfDouble(
-        comparison: Comparison,
-        target: Label,
-        nanGreater: Boolean = comparison.defaultNanGreater,
-    ) {
-        compareDouble(nanGreater)
-        mv.visitJumpInsn(comparison.branchOpcode, target)
+            TypeKind.Long -> {
+                compareLong()
+                jumpIf(comparison, target)
+            }
+
+            TypeKind.Float -> {
+                compareFloat(nanGreater)
+                jumpIf(comparison, target)
+            }
+
+            TypeKind.Double -> {
+                compareDouble(nanGreater)
+                jumpIf(comparison, target)
+            }
+
+            else -> {
+                throw IllegalArgumentException(
+                    "jumpIfCompare requires a primitive numeric or boolean type, got '${type.value}'",
+                )
+            }
+        }
     }
 
     /**
@@ -643,10 +634,10 @@ public interface CodeEmitter {
         defaultLabel: Label,
         vararg labels: Label,
     ) {
-        require(min <= max) { "TABLESWITCH requires min <= max, got min=$min, max=$max." }
+        require(min <= max) { "TABLESWITCH requires min <= max, got min=$min, max=$max" }
         val expectedSize = max.toLong() - min.toLong() + 1L
         require(labels.size.toLong() == expectedSize) {
-            "TABLESWITCH for $min..$max requires $expectedSize labels, got ${labels.size}."
+            "TABLESWITCH for $min..$max requires $expectedSize labels, got ${labels.size}"
         }
         mv.visitTableSwitchInsn(min, max, defaultLabel, *labels)
     }
@@ -671,11 +662,11 @@ public interface CodeEmitter {
         labels: Array<Label>,
     ) {
         require(keys.size == labels.size) {
-            "LOOKUPSWITCH requires keys.size == labels.size (${keys.size} vs ${labels.size})."
+            "LOOKUPSWITCH requires keys.size == labels.size (${keys.size} vs ${labels.size})"
         }
         for (index in 1 until keys.size) {
             require(keys[index - 1] < keys[index]) {
-                "LOOKUPSWITCH keys must be strictly ascending, found ${keys[index - 1]} before ${keys[index]}."
+                "LOOKUPSWITCH keys must be strictly ascending, found ${keys[index - 1]} before ${keys[index]}"
             }
         }
         mv.visitLookupSwitchInsn(defaultLabel, keys, labels)
@@ -736,6 +727,22 @@ public interface CodeEmitter {
     ): Unit = mv.emitTryCatchAnnotation(target, path, type, visible, block)
 
     /**
+     * Writes a `LocalVariableTable` entry covering [start] to [end] (`visitLocalVariable`).
+     *
+     * `MethodBuilder` already emits entries for `local`/`withLocal` slots automatically; this
+     * is the escape hatch for entries outside that model — parameter names for debuggability,
+     * generic [signature]s, or ranges narrower than a local's scope.
+     */
+    public fun localVariable(
+        name: String,
+        type: TypeDescriptor,
+        signature: String? = null,
+        start: Label,
+        end: Label,
+        slot: Int,
+    ): Unit = mv.visitLocalVariable(name, type.value, signature, start, end, slot)
+
+    /**
      * Emits a type annotation on local variables occupying [index] slots over the parallel
      * [start]/[end] label ranges (`visitLocalVariableAnnotation`).
      */
@@ -772,6 +779,16 @@ public fun CodeEmitter.label(): PropertyDelegateProvider<Any?, ReadOnlyProperty<
     }
 
 /**
+ * Visits the label registered under [key] (resolved via [CodeEmitter.label]) at the current
+ * bytecode position and returns it, so it can be targeted by `goto`/`jumpIf`.
+ */
+public fun CodeEmitter.markLabel(key: Any): Label {
+    val resolved = label(key)
+    markMergeLabelInternal(resolved)
+    return resolved
+}
+
+/**
  * Allocates and initializes an instance of [type] (`NEW`, `DUP`, arguments, `INVOKESPECIAL <init>`).
  */
 @OptIn(ExperimentalContracts::class)
@@ -782,7 +799,7 @@ public inline fun <E : CodeEmitter> E.construct(
 ) {
     contract { callsInPlace(pushArguments, InvocationKind.EXACTLY_ONCE) }
     require(constructorDescriptor.returnType.isVoid) {
-        "Constructor descriptor must return 'V', got '${constructorDescriptor.value}'."
+        "Constructor descriptor must return 'V', got '${constructorDescriptor.value}'"
     }
     newObject(type)
     dup()
@@ -811,7 +828,7 @@ public inline fun <E : CodeEmitter> E.construct(
     crossinline pushArguments: E.() -> Unit = {},
 ) {
     contract { callsInPlace(pushArguments, InvocationKind.EXACTLY_ONCE) }
-    require(constructor.name == "<init>") { "construct(MethodRef) requires '<init>', got '${constructor.name}'." }
+    require(constructor.name == "<init>") { "construct(MethodRef) requires '<init>', got '${constructor.name}'" }
     construct(constructor.owner, constructor.descriptor, pushArguments)
 }
 
@@ -820,8 +837,8 @@ private fun requireFieldAccess(
     name: String,
     type: TypeDescriptor,
 ) {
-    require(!owner.isArray) { "Field owner for '$name' cannot be an array type ('${owner.value}')." }
-    require(!type.isVoid) { "Field '$name' cannot have void ('V') type." }
+    require(!owner.isArray) { "Field owner for '$name' cannot be an array type ('${owner.value}')" }
+    require(!type.isVoid) { "Field '$name' cannot have void ('V') type" }
 }
 
 /**
@@ -833,7 +850,7 @@ public fun CodeEmitter(mv: MethodVisitor): CodeEmitter = MethodVisitorCodeEmitte
  * Opens a [CodeEmitter] DSL scope for emitting instruction fragments into an ongoing [MethodVisitor].
  *
  * For generating or replacing a complete method with parameter/local slot allocation and automatic
- * `visitMaxs`/`visitEnd`, prefer `ClassVisitor.buildMethod` or `MethodVisitor.buildMethod`.
+ * `visitMaxs`/`visitEnd`, prefer `ClassVisitor.emitMethod` or `MethodVisitor.emitCode`.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun MethodVisitor.emit(block: CodeEmitter.() -> Unit) {
@@ -845,7 +862,7 @@ private class MethodVisitorCodeEmitter(
     rawMv: MethodVisitor,
 ) : CodeEmitter {
     private val tracker = CodeReachabilityVisitor(rawMv, startLabel = null)
-    private val namedLabels by lazy(LazyThreadSafetyMode.NONE) { HashMap<String, Label>() }
+    private val namedLabels by lazy(LazyThreadSafetyMode.NONE) { HashMap<Any, Label>() }
 
     override val mv: MethodVisitor
         get() = tracker
@@ -853,7 +870,10 @@ private class MethodVisitorCodeEmitter(
     override val isReachable: Boolean
         get() = tracker.isReachable
 
-    override fun label(name: String): Label = namedLabels.getOrPut(name, ::Label)
+    override val emittedInsnCount: Int
+        get() = tracker.emittedInsnCount
+
+    override fun label(key: Any): Label = namedLabels.getOrPut(key, ::Label)
 
     fun markMergeLabel(label: Label): Unit = tracker.visitMergeLabel(label)
 }

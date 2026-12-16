@@ -134,7 +134,7 @@ public fun interface ClassHierarchyResolver {
             val snapshot = LinkedHashMap<InternalName, ClassInfo>(infos.size)
             for ((key, info) in infos) {
                 require(key == info.name) {
-                    "Map key '${key.value}' does not match ClassInfo.name '${info.name.value}'."
+                    "Map key '${key.value}' does not match ClassInfo.name '${info.name.value}'"
                 }
                 snapshot[key] = info
             }
@@ -166,7 +166,7 @@ public fun interface ClassHierarchyResolver {
                 subClass.requireClassName("Class name")
                 superClass.requireClassName("Superclass name")
                 require(!map.containsKey(subClass)) {
-                    "Type '${subClass.value}' cannot appear in both interfaces and superClasses."
+                    "Type '${subClass.value}' cannot appear in both interfaces and superClasses"
                 }
                 map[subClass] = ClassInfo.ofClass(subClass, superName = superClass)
             }

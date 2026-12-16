@@ -35,6 +35,13 @@ public final class dev/gateguardian/opkode/util/ClassAttribute : java/lang/Enum 
 	public static fun values ()[Ldev/gateguardian/opkode/util/ClassAttribute;
 }
 
+public final class dev/gateguardian/opkode/util/InsnTextKt {
+	public static final fun toText (Lorg/objectweb/asm/tree/AbstractInsnNode;)Ljava/lang/String;
+	public static final fun toText (Lorg/objectweb/asm/tree/ClassNode;)Ljava/lang/String;
+	public static final fun toText (Lorg/objectweb/asm/tree/InsnList;)Ljava/lang/String;
+	public static final fun toText (Lorg/objectweb/asm/tree/MethodNode;)Ljava/lang/String;
+}
+
 public final class dev/gateguardian/opkode/util/VerificationDiagnostic {
 	public synthetic fun <init> (Ldev/gateguardian/opkode/util/VerificationPhase;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Ldev/gateguardian/opkode/util/VerificationPhase;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Throwable;Lkotlin/jvm/internal/DefaultConstructorMarker;)V

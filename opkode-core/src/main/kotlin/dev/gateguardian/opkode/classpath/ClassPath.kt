@@ -136,7 +136,7 @@ private fun openDetectedClassPath(
     return when {
         fileName.endsWith(".jmod") -> ClassPath.ofJmod(normalized)
         fileName.endsWith(".jar") || fileName.endsWith(".zip") -> ClassPath.ofJar(normalized, targetVersion)
-        else -> throw IllegalArgumentException("Unsupported ClassPath archive extension for '$normalized'.")
+        else -> throw IllegalArgumentException("Unsupported ClassPath archive extension for '$normalized'")
     }
 }
 
