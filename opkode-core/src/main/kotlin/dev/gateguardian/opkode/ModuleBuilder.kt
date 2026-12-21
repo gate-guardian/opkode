@@ -50,11 +50,6 @@ public class ModuleBuilder internal constructor(
     }
 
     /**
-     * Records the `ModuleMainClass` attribute using reified type [T].
-     */
-    public inline fun <reified T : Any> mainClass(): Unit = mainClass(InternalName.of<T>())
-
-    /**
      * Declares an exported/concealed package in `ModulePackages` (`visitPackage`). Accepts either
      * slash-separated (`"com/example/pkg"`) or dot-separated (`"com.example.pkg"`) package names.
      */
@@ -110,11 +105,6 @@ public class ModuleBuilder internal constructor(
         require(!service.isArray) { "Module service interface cannot be an array type ('${service.value}')" }
         actions.add { mv -> mv.visitUse(service.value) }
     }
-
-    /**
-     * Declares a `uses` service dependency using reified service type [T].
-     */
-    public inline fun <reified T : Any> uses(): Unit = uses(InternalName.of<T>())
 
     /**
      * Declares a `provides <service> with <implementations...>` directive (`visitProvide`).

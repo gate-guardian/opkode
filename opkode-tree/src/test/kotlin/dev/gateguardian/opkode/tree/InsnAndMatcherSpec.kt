@@ -10,6 +10,7 @@ import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.MethodRef
 import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.model.type
 import dev.gateguardian.opkode.testfixtures.AccessFlagFixtures
 import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
 import dev.gateguardian.opkode.tryCatch
@@ -110,8 +111,8 @@ class InsnAndMatcherSpec :
                     store(2, TypeDescriptor.Int)
                     whileLoop(
                         comparison = Comparison.Le,
-                        type = TypeDescriptor.Int,
-                        pushCondition = {
+                        type = type<Int>(),
+                        condition = {
                             load(2, TypeDescriptor.Int)
                             load(0, TypeDescriptor.Int)
                         },

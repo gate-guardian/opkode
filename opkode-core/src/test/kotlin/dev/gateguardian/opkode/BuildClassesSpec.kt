@@ -164,6 +164,55 @@ class BuildClassesSpec :
                 .javaClass shouldBe derivedClass
         }
 
+        test("large batches resolve early declarations ahead of the external hierarchy") {
+            val parent = className("Parent")
+            val left = className("Left")
+            val right = className("Right")
+            val caller = className("Caller")
+            val external = ClassHierarchyResolver.of(ClassInfo(left), ClassInfo(right)).toHierarchy()
+            val classes =
+                buildClasses(external) {
+                    declare(ClassInfo(parent))
+                    declare(ClassInfo(left, superName = parent))
+                    declare(ClassInfo(right, superName = parent))
+                    declare(ClassInfo(caller))
+                    repeat(50_000) { declare(ClassInfo(className("Unused$it"))) }
+                    buildClass(caller) { emitPick(left, right, parent) }
+                    buildClass(parent)
+                    buildClass(left)
+                    buildClass(right)
+                }
+            verifyPick(classes, caller, left, right, parent)
+        }
+
+        test("record merges use the emitted superclass in either build order") {
+            val left = className("LeftRecord")
+            val right = className("RightRecord")
+            val caller = className("RecordCaller")
+            for (callerFirst in listOf(true, false)) {
+                var calls = 0
+                val classes =
+                    buildClasses {
+                        declare(ClassInfo(left))
+                        declare(ClassInfo(right))
+                        declare(ClassInfo(caller))
+
+                        fun buildCaller() {
+                            buildClass(caller, ClassVersion.Java17) {
+                                calls++
+                                emitPick(left, right, InternalName.Record)
+                            }
+                        }
+                        if (callerFirst) buildCaller()
+                        buildRecord(left)
+                        buildRecord(right)
+                        if (!callerFirst) buildCaller()
+                    }
+                calls shouldBe 1
+                verifyPick(classes, caller, left, right, InternalName.Record)
+            }
+        }
+
         test("buildClasses supports interfaces, enums and records from declared headers") {
             val iface = ClassInfo.ofInterface(className("BatchIface"))
             val en = ClassInfo(className("BatchEnum"), access = ClassAccess.Public + ClassAccess.Enum)
@@ -190,6 +239,43 @@ class BuildClassesSpec :
             val recNode =
                 ClassNode().also { ClassReader(classes.getValue(rec.name)).accept(it, ClassReader.SKIP_CODE) }
             recNode.recordComponents.map { it.name } shouldBe listOf("x")
+        }
+
+        test("specialized declarations match emitted headers and reject conflicting builds before the body") {
+            val record = ClassInfo.ofRecord(className("Point"), listOf(InternalName.Serializable))
+            val enum = ClassInfo.ofEnum(className("Color"))
+            val annotation = ClassInfo.ofAnnotation(className("Marker"))
+            val classes =
+                buildClasses {
+                    declare(record)
+                    declare(enum)
+                    declare(annotation)
+                    shouldThrow<IllegalArgumentException> {
+                        buildEnum(record.name) { error("Conflicting builder must fail before emission") }
+                    }
+                    buildRecord(record.name)
+                    buildEnum(enum.name)
+                    buildAnnotation(annotation.name)
+                }
+
+            for (info in listOf(record, enum, annotation)) {
+                val node = ClassNode()
+                ClassReader(classes.getValue(info.name)).accept(node, ClassReader.SKIP_CODE)
+                node.access shouldBe info.access.raw
+                node.superName shouldBe info.superName?.value
+                node.interfaces shouldBe info.interfaces.map { it.value }
+            }
+        }
+
+        test("specialized builders reject conflicting superclasses and annotation interfaces") {
+            val child = ClassInfo(className("Child"), superName = className("Base"))
+            val marker = ClassInfo(className("Marker"), interfaces = listOf(InternalName.Serializable))
+            buildClasses {
+                declare(child)
+                declare(marker)
+                shouldThrow<IllegalArgumentException> { buildRecord(child.name) }
+                shouldThrow<IllegalArgumentException> { buildAnnotation(marker.name) }
+            }
         }
 
         test("buildClasses rejects undeclared builds, duplicate declares and outputs, and late declares") {
@@ -273,3 +359,39 @@ class BuildClassesSpec :
             ClassReader(bytes).superName shouldBe external.name.value
         }
     })
+
+private fun ClassBuilder.emitPick(
+    left: InternalName,
+    right: InternalName,
+    parent: InternalName,
+) {
+    method(
+        "pick",
+        MethodDescriptor.of(
+            parent.toTypeDescriptor(),
+            TypeDescriptor.Boolean,
+            left.toTypeDescriptor(),
+            right.toTypeDescriptor(),
+        ),
+        MethodAccess.Public + MethodAccess.Static,
+    ) {
+        loadParam(0)
+        ifThenElse(thenBlock = { loadParam(1) }, elseBlock = { loadParam(2) })
+        returnValue()
+    }
+}
+
+private fun verifyPick(
+    classes: Map<InternalName, ByteArray>,
+    caller: InternalName,
+    left: InternalName,
+    right: InternalName,
+    parent: InternalName,
+) {
+    val loader = InMemoryClassLoader()
+    loader.registerAll(*classes.values.toTypedArray())
+    val owner = loader.load(caller)
+    val method = owner.getMethod("pick", Boolean::class.javaPrimitiveType, loader.load(left), loader.load(right))
+    InternalName.of(method.returnType) shouldBe parent
+    method.invoke(null, true, null, null) shouldBe null
+}

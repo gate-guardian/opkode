@@ -57,7 +57,7 @@ class TryCatchSpec :
                                 push("caught-iae")
                                 store(result)
                             }
-                            catchLocal(ise, "iseEx") { _ ->
+                            catchLocal(ise, name = "iseEx") { _ ->
                                 push("caught-ise")
                                 store(result)
                             }

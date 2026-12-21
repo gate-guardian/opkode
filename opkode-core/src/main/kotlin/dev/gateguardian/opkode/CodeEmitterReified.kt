@@ -101,16 +101,6 @@ public inline fun <reified T> CodeEmitter.bitOr(): Unit = bitOr(TypeDescriptor.o
 public inline fun <reified T> CodeEmitter.bitXor(): Unit = bitXor(TypeDescriptor.of<T>())
 
 /**
- * Compares two numeric operands of reified type [T] and jumps to [target] when the relational
- * [comparison] holds. See [CodeEmitter.jumpIfCompare].
- */
-public inline fun <reified T> CodeEmitter.jumpIfCompare(
-    comparison: Comparison,
-    target: Label,
-    nanGreater: Boolean = comparison.defaultNanGreater,
-): Unit = jumpIfCompare(comparison, TypeDescriptor.of<T>(), target, nanGreater)
-
-/**
  * Emits a primitive widening/narrowing conversion from [From] to [To].
  */
 public inline fun <reified From, reified To> CodeEmitter.convertPrimitive(): Unit =

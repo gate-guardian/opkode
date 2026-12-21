@@ -164,6 +164,9 @@ public value class InternalName(
     }
 }
 
+/** JVM internal name of [T], using the boxed class for primitive Kotlin types. */
+public inline fun <reified T : Any> name(): InternalName = InternalName.of<T>()
+
 /**
  * Returns the [InternalName] for this [KClass] (boxing primitive Kotlin types).
  */

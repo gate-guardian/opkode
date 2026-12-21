@@ -176,6 +176,38 @@ public class ClassInfo(
                 superName = InternalName.Object,
                 interfaces = interfaces,
             )
+
+        /** Header of a public annotation interface. */
+        public fun ofAnnotation(name: InternalName): ClassInfo =
+            ClassInfo(
+                name = name,
+                access = ClassAccess.Public + ClassAccess.Interface + ClassAccess.Abstract + ClassAccess.Annotation,
+                interfaces = listOf(InternalName.Annotation),
+            )
+
+        /** Header matching the default enum builder. */
+        public fun ofEnum(
+            name: InternalName,
+            interfaces: List<InternalName> = emptyList(),
+        ): ClassInfo =
+            ClassInfo(
+                name = name,
+                access = ClassAccess.Public + ClassAccess.Final + ClassAccess.Super + ClassAccess.Enum,
+                superName = InternalName.Enum,
+                interfaces = interfaces,
+            )
+
+        /** Header matching the default record builder. */
+        public fun ofRecord(
+            name: InternalName,
+            interfaces: List<InternalName> = emptyList(),
+        ): ClassInfo =
+            ClassInfo(
+                name = name,
+                access = ClassAccess.Public + ClassAccess.Final + ClassAccess.Super + ClassAccess.Record,
+                superName = InternalName.Record,
+                interfaces = interfaces,
+            )
     }
 }
 

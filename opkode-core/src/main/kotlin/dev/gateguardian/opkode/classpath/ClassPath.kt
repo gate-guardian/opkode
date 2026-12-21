@@ -152,15 +152,7 @@ private object EmptyClassPath : ClassPath {
 internal class CompositeClassPath(
     private val delegates: Array<ClassPath>,
 ) : ClassPath {
-    override fun readBytes(name: InternalName): ByteArray? {
-        for (delegate in delegates) {
-            val resolved = delegate.readBytes(name)
-            if (resolved != null) {
-                return resolved
-            }
-        }
-        return null
-    }
+    override fun readBytes(name: InternalName): ByteArray? = delegates.firstNotNullOfOrNull { it.readBytes(name) }
 
     override fun entries(): Set<InternalName> {
         val result = LinkedHashSet<InternalName>()
@@ -190,9 +182,7 @@ internal class CompositeClassPath(
     }
 
     fun appendInto(target: MutableList<ClassPath>) {
-        for (delegate in delegates) {
-            target.add(delegate)
-        }
+        target.addAll(delegates)
     }
 }
 

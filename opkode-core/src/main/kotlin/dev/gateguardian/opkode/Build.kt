@@ -1,17 +1,15 @@
 @file:JvmName("Builders")
-@file:Suppress("TooManyFunctions", "LongParameterList")
+@file:Suppress("LongParameterList")
 
 package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.hierarchy.ClassHierarchy
-import dev.gateguardian.opkode.hierarchy.ClassInfo
 import dev.gateguardian.opkode.hierarchy.HierarchyClassWriter
 import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.ClassVersion
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.JvmSignature
 import dev.gateguardian.opkode.model.ModuleAccess
-import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
@@ -152,125 +150,3 @@ public fun buildClasses(
     batch.block()
     return batch.outputs()
 }
-
-/**
- * Batch scope for [buildClasses]. Class headers come from [declare] — build calls only
- * supply `version`, `signature`, and the class body, so a declared header can never
- * diverge from the emitted one.
- */
-@BytecodeDsl
-public class ClassBatchBuilder
-    internal constructor(
-        private val baseHierarchy: ClassHierarchy,
-    ) {
-        private val declared = LinkedHashMap<InternalName, ClassInfo>()
-        private val emitted = LinkedHashMap<InternalName, ByteArray>()
-        private var declarationsClosed = false
-
-        private val batchHierarchy: ClassHierarchy by lazy {
-            declared.values.fold(baseHierarchy) { h, info -> h.withSelf(info) }
-        }
-
-        /**
-         * Registers [info] for in-batch resolution and (optionally) later emission.
-         * Must be called before the first `build*` call; declaring without building is
-         * legal (the class still participates in hierarchy resolution).
-         */
-        public fun declare(info: ClassInfo) {
-            check(!declarationsClosed) {
-                "ClassBatchBuilder.declare must precede the first build call"
-            }
-            require(declared.putIfAbsent(info.name, info) == null) {
-                "Class '${info.name}' is declared more than once in this batch"
-            }
-        }
-
-        /** Emits the class declared as [name] (empty body allowed when [block] is omitted). */
-        @OptIn(ExperimentalContracts::class)
-        public fun buildClass(
-            name: InternalName,
-            version: ClassVersion = ClassVersion.Java8,
-            signature: JvmSignature? = null,
-            block: ClassBuilder.() -> Unit = {},
-        ) {
-            contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-            build(name, version) { info ->
-                emitClass(name, info.access, version, info.superName, info.interfaces, signature, block)
-            }
-        }
-
-        /** Emits the interface declared as [name]. */
-        @OptIn(ExperimentalContracts::class)
-        public fun buildInterface(
-            name: InternalName,
-            version: ClassVersion = ClassVersion.Java8,
-            signature: JvmSignature? = null,
-            block: ClassBuilder.() -> Unit = {},
-        ) {
-            contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-            build(name, version) { info ->
-                emitInterface(name, info.access, version, info.interfaces, signature, block)
-            }
-        }
-
-        /** Emits the `@interface` declared as [name]. */
-        @OptIn(ExperimentalContracts::class)
-        public fun buildAnnotation(
-            name: InternalName,
-            version: ClassVersion = ClassVersion.Java8,
-            block: ClassBuilder.() -> Unit = {},
-        ) {
-            contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-            build(name, version) { info ->
-                emitAnnotation(name, info.access, version, block)
-            }
-        }
-
-        /** Emits the `enum` declared as [name]. */
-        @OptIn(ExperimentalContracts::class)
-        public fun buildEnum(
-            name: InternalName,
-            version: ClassVersion = ClassVersion.Java8,
-            signature: JvmSignature? = null,
-            block: EnumBuilder.() -> Unit = {},
-        ) {
-            contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-            build(name, version) { info ->
-                emitEnum(name, info.access, version, info.interfaces, signature, block)
-            }
-        }
-
-        /** Emits the `record` declared as [name]. */
-        @OptIn(ExperimentalContracts::class)
-        public fun buildRecord(
-            name: InternalName,
-            version: ClassVersion = ClassVersion.Java17,
-            signature: JvmSignature? = null,
-            block: RecordBuilder.() -> Unit = {},
-        ) {
-            contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
-            build(name, version) { info ->
-                emitRecord(name, info.access, version, info.interfaces, signature, block)
-            }
-        }
-
-        private inline fun build(
-            name: InternalName,
-            version: ClassVersion,
-            emit: ClassVisitor.(ClassInfo) -> Unit,
-        ) {
-            declarationsClosed = true
-            val info =
-                declared[name]
-                    ?: throw IllegalArgumentException(
-                        "Class '$name' is not declared in this batch; call declare(ClassInfo) first",
-                    )
-            require(name !in emitted) { "Class '$name' is already emitted in this batch" }
-            emitted[name] =
-                HierarchyClassWriter(batchHierarchy, self = info).write {
-                    emit(info)
-                }
-        }
-
-        internal fun outputs(): Map<InternalName, ByteArray> = emitted
-    }

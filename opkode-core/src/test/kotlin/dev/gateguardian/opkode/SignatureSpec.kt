@@ -52,27 +52,45 @@ class SignatureSpec :
         }
 
         test("signature DSL emits wildcards, arrays, and inner-class suffixes") {
+            val bound: InternalName
             val wildcard =
-                classType(InternalName("java/util/List")) {
-                    wildcardExtends(classType(InternalName("java/lang/Number")))
+                classType<List<*>> {
+                    val number = classType<Number>()
+                    bound = number.owner
+                    wildcardExtends(number)
                 }
-            val arr = arrayOf(typeVariable("T"))
+            val arr = typeVariable("T").arrayOf()
             val inner =
-                classType(InternalName("java/util/Map")) {
+                classType<Map<*, *>> {
                     inner("Entry") {
                         argument(typeVariable("K"))
                         argument(typeVariable("V"))
                     }
                 }
+            bound shouldBe InternalName("java/lang/Number")
             fieldSignature(wildcard).value shouldBe "Ljava/util/List<+Ljava/lang/Number;>;"
             fieldSignature(arr).value shouldBe "[TT;"
             fieldSignature(inner).value shouldBe "Ljava/util/Map.Entry<TK;TV;>;"
         }
 
-        test("fieldSignature rejects primitive descriptors and invalid names") {
-            shouldThrow<IllegalArgumentException> {
-                fieldSignature(primitive(TypeDescriptor.Int))
-            }
+        test("signature arrays coexist with Kotlin arrays and support primitive elements") {
+            val ints = primitive(TypeDescriptor.Int).arrayOf()
+            fieldSignature(ints.arrayOf()).value shouldBe "[[I"
+            arrayOf(ints).single() shouldBe ints
+        }
+
+        test("throws accepts class signatures and type variables with a default void result") {
+            val signature =
+                methodSignature {
+                    typeParameter("E") { classBound(InternalName.Throwable) }
+                    throws(typeVariable("E"))
+                    throws(classType(InternalName("java/io/IOException")))
+                }
+            signature.value shouldBe "<E:Ljava/lang/Throwable;>()V^TE;^Ljava/io/IOException;"
+        }
+
+        test("signature terms reject void and invalid names") {
+            shouldThrow<IllegalArgumentException> { primitive(TypeDescriptor.Void) }
             shouldThrow<IllegalArgumentException> { typeVariable("bad;name") }
         }
 
@@ -96,9 +114,6 @@ class SignatureSpec :
 
             shouldThrow<IllegalArgumentException> {
                 methodSignature { param(TypeDescriptor.Void) }
-            }
-            shouldThrow<IllegalArgumentException> {
-                methodSignature { param(primitive(TypeDescriptor.Void)) }
             }
         }
 

@@ -148,6 +148,12 @@ class ClassAndMethodBuilderSpec :
             val bytes =
                 emitClass(className) {
                     defaultConstructor()
+                    method("forward", desc) {
+                        loadThis()
+                        loadAllParams()
+                        invokeVirtual(className, "compute", desc)
+                        returnValue()
+                    }
                     method("compute", desc) {
                         val pInt = param(0, "count")
                         val pLong = param(1, "factor")
@@ -246,7 +252,7 @@ class ClassAndMethodBuilderSpec :
             val result =
                 clazz
                     .getMethod(
-                        "compute",
+                        "forward",
                         Int::class.javaPrimitiveType,
                         Long::class.javaPrimitiveType,
                         Double::class.javaPrimitiveType,

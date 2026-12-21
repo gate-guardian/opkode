@@ -91,8 +91,8 @@ import dev.gateguardian.opkode.buildClass
 import dev.gateguardian.opkode.ifThenElse
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodDescriptor
-import dev.gateguardian.opkode.model.TypeDescriptor
-import dev.gateguardian.opkode.model.internalName
+import dev.gateguardian.opkode.model.name
+import dev.gateguardian.opkode.model.type
 import dev.gateguardian.opkode.mul
 import dev.gateguardian.opkode.returnValue
 import dev.gateguardian.opkode.util.verify
@@ -101,11 +101,11 @@ import java.util.function.IntUnaryOperator
 val bytecode =
     buildClass(
         name = InternalName("example/ClampAndSquare"),
-        interfaces = listOf(IntUnaryOperator::class.internalName),
+        interfaces = listOf(name<IntUnaryOperator>()),
     ) {
         defaultConstructor()
 
-        method("applyAsInt", MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int)) {
+        method("applyAsInt", MethodDescriptor.of(type<Int>(), type<Int>())) {
             val x by param(0)
 
             load(x)
@@ -145,7 +145,7 @@ import dev.gateguardian.opkode.intSwitch
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
-import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.model.type
 import dev.gateguardian.opkode.mul
 import dev.gateguardian.opkode.returnValue
 import org.objectweb.asm.ClassWriter
@@ -157,15 +157,15 @@ writer.emitRecord(InternalName("example/Point")) {
     component<Int>("y")
 
     method("normSq", MethodDescriptor.of<Int>()) {
-        loadThis(); getField(className, "x", TypeDescriptor.Int); dup<Int>(); mul<Int>()
-        loadThis(); getField(className, "y", TypeDescriptor.Int); dup<Int>(); mul<Int>()
+        loadThis(); getField(className, "x", type<Int>()); dup<Int>(); mul<Int>()
+        loadThis(); getField(className, "y", type<Int>()); dup<Int>(); mul<Int>()
         add<Int>()
         returnValue<Int>()
     }
 
     method(
         name = "quadrantLabel",
-        descriptor = MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.Int),
+        descriptor = MethodDescriptor.of(type<String>(), type<Int>()),
         access = MethodAccess { Public + Static },
     ) {
         val code by param(0)
@@ -182,7 +182,7 @@ val pointBytes = writer.toByteArray()
 
 | Area | Key Capabilities |
 | :--- | :--- |
-| **Descriptors & Versions** | `InternalName`, `TypeDescriptor`, `MethodDescriptor` (`methodDescriptor { param<Int>(); returns<String>() }`, `MethodDescriptor.of<R>()`, `void(...)`), `ClassValue`-cached `of(...)`, bidirectional primitive/wrapper mapping (`boxedInternalNameOrNull`, `boxedTypeOrNull`, `unboxedTypeOrNull`), `TypeKind` (`isSubword`, `wrapperInternalName`), `ClassVersion` (with preview bit support), destructurable `FieldRef` & `MethodRef`, and pure `remap` / `remapConstant` helpers. |
+| **Descriptors & Versions** | `name<T>()` for internal names, `type<T>()` for descriptors, `classType<T> { ... }` for generic class signatures, `InternalName`, `TypeDescriptor`, `MethodDescriptor` (`methodDescriptor { param<Int>(); returns<String>() }`, `MethodDescriptor.of<R>()`, `void(...)`), `ClassValue`-cached `of(...)`, bidirectional primitive/wrapper mapping (`boxedInternalNameOrNull`, `boxedTypeOrNull`, `unboxedTypeOrNull`), `TypeKind` (`isSubword`, `wrapperInternalName`), `ClassVersion` (with preview bit support), destructurable `FieldRef` & `MethodRef`, and pure `remap` / `remapConstant` helpers. |
 | **Isolated Access Flags** | Location-specific `ClassAccess`, `InnerClassAccess`, `FieldAccess`, `MethodAccess`, `ParameterAccess`, `ModuleAccess`, `ModuleRequireAccess`, and `ModulePackageAccess` sets with scope DSL (`MethodAccess { Public + Static }`). |
 | **Class & Member DSL** | Streaming `ClassVisitor.emit*` / `emitMethod` / `emitField` adapters and `MethodVisitor.emitCode`, plus `ByteArray`-returning `buildClass` / `buildInterface` / `buildEnum` / `buildRecord` / `buildAnnotation` / `buildModule` entries (auto `COMPUTE_FRAMES` + self-registration) and `buildClasses(hierarchy) { declare; build* }` batch emission, with classfile-version gating for version-locked attributes (`nestHost`/`nestMember`, `permittedSubclass`, `recordComponent`, generic signatures, enums, annotations) and JVMS-normalized interface fields (`dev.gateguardian.opkode`). |
 | **Structured `CodeEmitter`** | `MethodVisitor.emit` fragment emitter, `by param(i)` / `by newLocal<T>()` LVT-aware delegates, scoped `withLocal`, `reified` ops (`add<T>()`, `convertPrimitive<From, To>()`, `box<T>()`, exact `unbox<T>()` vs `unboxNumber<T>()`, `construct<T>()`, `invokeVirtual<Owner>()`), `returnValue()` / `returnNull` / `returnDefault`, `invokeSuperConstructor`, `ifThen` / `ifThenElse`, `jumpIfCompare` (`Comparison`), `Any`-keyed `label`/`markLabel`, raw `localVariable` LVT escape hatch, plus legacy `jsr`/`ret`, `whileLoop` / `doWhileLoop` / `loop`, escapable `block { exit -> }`, `intSwitch`, low-level `tableSwitch` / `lookupSwitch`, single-block `tryCatch` (with multi-type `catch(listOf(...))` shared handlers and javac-style duplicated `finally`), and explicit `frame(listOf(...))` / `appendFrame` / `chopFrame` / `sameFrame` helpers. |
@@ -245,7 +245,7 @@ import dev.gateguardian.opkode.construct
 import dev.gateguardian.opkode.ifThenElse
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodDescriptor
-import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.model.type
 import dev.gateguardian.opkode.util.BytecodeVerifier
 import dev.gateguardian.opkode.util.VerificationOptions
 
@@ -258,7 +258,7 @@ val hierarchy =
 val callerBytes =
     HierarchyClassWriter(hierarchy).write {
         emitClass(name = InternalName("example/Dispatcher")) {
-            method("pick", MethodDescriptor.of(baseName.toTypeDescriptor(), TypeDescriptor.Boolean)) {
+            method("pick", MethodDescriptor.of(baseName.toTypeDescriptor(), type<Boolean>())) {
                 loadParam(0)
                 ifThenElse(
                     comparison = Comparison.IsTrue,

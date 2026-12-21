@@ -66,24 +66,6 @@ public fun constantDynamic(
     vararg bootstrapArgs: Any,
 ): ConstantDynamic = constantDynamic(name, type, bootstrapMethod, bootstrapArgs.asList())
 
-/**
- * Builds an ASM [ConstantDynamic] (`CONSTANT_Dynamic_info`) with reified result type [T].
- */
-public inline fun <reified T> constantDynamic(
-    name: String,
-    bootstrapMethod: Handle,
-    bootstrapArgs: List<Any>,
-): ConstantDynamic = constantDynamic(name, TypeDescriptor.of<T>(), bootstrapMethod, bootstrapArgs)
-
-/**
- * Builds an ASM [ConstantDynamic] (`CONSTANT_Dynamic_info`) with reified result type [T] from variadic [bootstrapArgs].
- */
-public inline fun <reified T> constantDynamic(
-    name: String,
-    bootstrapMethod: Handle,
-    vararg bootstrapArgs: Any,
-): ConstantDynamic = constantDynamic(name, TypeDescriptor.of<T>(), bootstrapMethod, bootstrapArgs.asList())
-
 internal fun normalizeBootstrapArgs(args: List<Any>): Array<Any> =
     Array(args.size) { index ->
         when (val arg = args[index]) {

@@ -110,22 +110,12 @@ public sealed class ClassDeclarationBuilder protected constructor(
         )
 
     /**
-     * Declares a Java 11+ `NestHost` attribute using reified type [T].
-     */
-    public inline fun <reified T : Any> nestHost(): Unit = nestHost(InternalName.of<T>())
-
-    /**
      * Declares a Java 11+ `NestMembers` entry on this class.
      */
     public fun nestMember(member: InternalName): Unit =
         cv.visitNestMember(
             member.requireClassName("Nest member").also { requireVersion(ClassVersion.Java11, "NestMembers") }.value,
         )
-
-    /**
-     * Declares a Java 11+ `NestMembers` entry using reified type [T].
-     */
-    public inline fun <reified T : Any> nestMember(): Unit = nestMember(InternalName.of<T>())
 
     /**
      * Records an `InnerClasses` attribute entry (`visitInnerClass`).
@@ -175,11 +165,6 @@ public class ClassBuilder internal constructor(
         requireVersion(ClassVersion.Java15, "PermittedSubclasses")
         cv.visitPermittedSubclass(subclass.requireClassName("Permitted subclass").value)
     }
-
-    /**
-     * Declares a Java 15+ `PermittedSubclasses` entry using reified type [T].
-     */
-    public inline fun <reified T : Any> permittedSubclass(): Unit = permittedSubclass(InternalName.of<T>())
 
     /**
      * Declares a raw Java 16+ `Record` component metadata entry with optional annotations.

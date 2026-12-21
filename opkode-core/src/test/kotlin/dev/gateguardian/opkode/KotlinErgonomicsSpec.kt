@@ -19,9 +19,11 @@ import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.model.constantDynamic
 import dev.gateguardian.opkode.model.internalName
 import dev.gateguardian.opkode.model.methodDescriptor
+import dev.gateguardian.opkode.model.name
 import dev.gateguardian.opkode.model.toInternalName
 import dev.gateguardian.opkode.model.toMethodDescriptor
 import dev.gateguardian.opkode.model.toTypeDescriptor
+import dev.gateguardian.opkode.model.type
 import dev.gateguardian.opkode.model.typeDescriptor
 import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
 import dev.gateguardian.opkode.util.verify
@@ -67,7 +69,13 @@ class KotlinErgonomicsSpec :
             Type.getType(Int::class.javaPrimitiveType).toTypeDescriptor() shouldBe TypeDescriptor.Int
             Type.getMethodType(Type.VOID_TYPE, Type.INT_TYPE).toMethodDescriptor() shouldBe
                 MethodDescriptor.void(listOf(TypeDescriptor.Int))
-            TypeDescriptor.arrayOf<String>(2) shouldBe TypeDescriptor("[[Ljava/lang/String;")
+            name<Int>() shouldBe InternalName("java/lang/Integer")
+            name<String>() shouldBe InternalName.String
+            type<Int>() shouldBe TypeDescriptor.Int
+            type<Int?>() shouldBe TypeDescriptor("Ljava/lang/Integer;")
+            type<Unit>() shouldBe TypeDescriptor("Lkotlin/Unit;")
+            type<IntArray>() shouldBe TypeDescriptor("[I")
+            type<String>().arrayOf(2) shouldBe TypeDescriptor("[[Ljava/lang/String;")
 
             MethodDescriptor.of<Int>() shouldBe MethodDescriptor.of(TypeDescriptor.Int)
             MethodDescriptor.of<Unit>() shouldBe MethodDescriptor("()Lkotlin/Unit;")
@@ -112,12 +120,12 @@ class KotlinErgonomicsSpec :
 
             Handles.getStatic<System, java.io.PrintStream>("out").name shouldBe "out"
             Handles.invokeInterface<CharSequence>("length", MethodDescriptor.of<Int>()).isInterface.shouldBeTrue()
-            val cd =
-                constantDynamic<String>(
-                    "x",
-                    Handles.invokeStatic<System>("lineSeparator", MethodDescriptor.of<String>()),
-                )
+            val bootstrap = Handles.invokeStatic<System>("lineSeparator", MethodDescriptor.of<String>())
+            val cd = constantDynamic("x", type<String>(), bootstrap, name<String>(), type<String>())
             cd.descriptor shouldBe "Ljava/lang/String;"
+            cd.getBootstrapMethodArgument(0) shouldBe Type.getType(String::class.java)
+            cd.getBootstrapMethodArgument(1) shouldBe Type.getType(String::class.java)
+            constantDynamic("x", type<String>(), bootstrap, listOf(name<String>(), type<String>())) shouldBe cd
 
             val hierarchy = ClassHierarchyResolver.ofClassLoader().toHierarchy()
             hierarchy.resolve<ArrayList<*>>().shouldNotBeNull()
@@ -193,7 +201,7 @@ class KotlinErgonomicsSpec :
                         whileLoop(
                             comparison = Comparison.Lt,
                             type = TypeDescriptor.Int,
-                            pushCondition = {
+                            condition = {
                                 load(i)
                                 push(3)
                             },

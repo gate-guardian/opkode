@@ -17,21 +17,27 @@ public value class JvmSignature(
  * (JVMS §4.7.9.1).
  */
 public sealed interface TypeSignature {
-    /** A primitive `BaseType` (`I`, `J`, ...) or `V` — legal only inside method signatures. */
-    public class Primitive(
+    /** A class, type variable, or array signature. */
+    public sealed interface Reference : TypeSignature
+
+    /** A class or type variable allowed in a method's throws clause. */
+    public sealed interface ThrowsType : Reference
+
+    /** A primitive base type. Void is a method result only. */
+    public data class Primitive(
         public val descriptor: TypeDescriptor,
     ) : TypeSignature {
         init {
-            require(descriptor.isPrimitive || descriptor.isVoid) {
-                "Signature base type requires a primitive or void descriptor, got '${descriptor.value}'"
+            require(descriptor.isPrimitive) {
+                "Signature base type requires a primitive descriptor, got '${descriptor.value}'"
             }
         }
     }
 
     /** A `TypeVariableSignature` (`Tname;`). */
-    public class TypeVariable(
+    public data class TypeVariable(
         public val name: String,
-    ) : TypeSignature {
+    ) : ThrowsType {
         init {
             require(name.isNotEmpty()) { "Type variable name must not be empty" }
             require(name.none { it in ".;[/<>:" }) {
@@ -43,7 +49,7 @@ public sealed interface TypeSignature {
     /** An `ArrayTypeSignature` (`[elem`). */
     public class Array(
         public val element: TypeSignature,
-    ) : TypeSignature
+    ) : Reference
 
     /**
      * A `ClassTypeSignature` (`Lowner<args>.suffix<args>;`) — [owner] is the outermost binary
@@ -53,7 +59,7 @@ public sealed interface TypeSignature {
         public val owner: InternalName,
         public val arguments: List<TypeArgument> = emptyList(),
         public val suffixes: List<Suffix> = emptyList(),
-    ) : TypeSignature {
+    ) : ThrowsType {
         init {
             require(!owner.isArray) { "Class type signature requires a class name, got '${owner.value}'" }
         }
@@ -70,40 +76,21 @@ public sealed interface TypeSignature {
 public sealed interface TypeArgument {
     /** An exact type argument (`Foo`). */
     public class Exact(
-        public val type: TypeSignature,
-    ) : TypeArgument {
-        init {
-            requireReference(type, "Type argument")
-        }
-    }
+        public val type: TypeSignature.Reference,
+    ) : TypeArgument
 
     /** An upper-bounded wildcard (`? extends Foo`). */
     public class Extends(
-        public val bound: TypeSignature,
-    ) : TypeArgument {
-        init {
-            requireReference(bound, "Wildcard bound")
-        }
-    }
+        public val bound: TypeSignature.Reference,
+    ) : TypeArgument
 
     /** A lower-bounded wildcard (`? super Foo`). */
     public class Super(
-        public val bound: TypeSignature,
-    ) : TypeArgument {
-        init {
-            requireReference(bound, "Wildcard bound")
-        }
-    }
+        public val bound: TypeSignature.Reference,
+    ) : TypeArgument
 
     /** An unbounded wildcard (`?` → `*`). */
     public data object Any : TypeArgument
-}
-
-private fun requireReference(
-    type: TypeSignature,
-    context: String,
-) {
-    require(type !is TypeSignature.Primitive) { "$context must be a reference type signature" }
 }
 
 internal fun TypeSignature.emitTo(out: StringBuilder) {
@@ -117,7 +104,8 @@ internal fun TypeSignature.emitTo(out: StringBuilder) {
         }
 
         is TypeSignature.Array -> {
-            out.append('[').also { element.emitTo(out) }
+            out.append('[')
+            element.emitTo(out)
         }
 
         is TypeSignature.ClassType -> {

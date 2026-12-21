@@ -4,6 +4,7 @@ import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.model.type
 import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
 import dev.gateguardian.opkode.util.BytecodeVerifier
 import io.kotest.assertions.throwables.shouldThrow
@@ -18,7 +19,25 @@ import org.objectweb.asm.Opcodes
 
 class ControlFlowSpec :
     FunSpec({
-        test("ifThen, ifThenElse, and Condition.not() handle conditionals, abrupt returns, nulls, longs, doubles") {
+        test("untyped control flow preserves custom emitter receivers") {
+            val visitor = object : MethodVisitor(Opcodes.ASM9) {}
+            val custom =
+                object : CodeEmitter by CodeEmitter(visitor) {
+                    fun pushFlag() = push(true)
+                }
+            custom.pushFlag()
+            custom.ifThen(Comparison.IsTrue) {
+                pushFlag()
+                ifThenElse(Comparison.IsTrue, thenBlock = { pushFlag() }, elseBlock = { pushFlag() })
+                pop()
+            }
+            custom.whileLoop(condition = { pushFlag() }) { loop ->
+                doWhileLoop(body = { nop() }, condition = { pushFlag() })
+                loop.breakLoop()
+            }
+        }
+
+        test("ifThen, ifThenElse, and Comparison.not() handle conditionals, abrupt returns, nulls, longs, doubles") {
             val className = InternalName("dev/gateguardian/opkode/dsl/test/BranchSample")
             val staticPublic = MethodAccess.Public + MethodAccess.Static
 
@@ -135,6 +154,18 @@ class ControlFlowSpec :
 
             val bytes =
                 emitClass(className) {
+                    method("earlyReturn", MethodDescriptor.of(TypeDescriptor.Int), staticPublic) {
+                        doWhileLoop(
+                            Comparison.Lt,
+                            type<Int>(),
+                            body = {
+                                push(42)
+                                returnValue()
+                            },
+                            condition = { error("Unreachable condition") },
+                        )
+                    }
+
                     method(
                         "sumOddsUpTo",
                         MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
@@ -152,12 +183,13 @@ class ControlFlowSpec :
                             iinc(i, 1)
                             load(i)
                             load(limit)
-                            loop.breakIf(Comparison.Gt, TypeDescriptor.Int)
+                            loop.breakIf(Comparison.Gt, type<Int>())
 
                             load(i)
                             push(1)
                             bitAnd(TypeDescriptor.Int)
-                            loop.continueIf(Comparison.Eq)
+                            push(0)
+                            loop.continueIf(Comparison.Eq, type<Int>())
 
                             load(sum)
                             load(i)
@@ -181,7 +213,7 @@ class ControlFlowSpec :
 
                         whileLoop(
                             comparison = Comparison.Gt,
-                            pushCondition = { load(n) },
+                            condition = { load(n) },
                         ) { _ ->
                             load(acc)
                             load(n)
@@ -210,7 +242,7 @@ class ControlFlowSpec :
                                 iinc(steps, 1)
                                 iinc(cur, 1)
                             },
-                            pushCondition = { load(cur) },
+                            condition = { load(cur) },
                         )
 
                         load(steps)
@@ -232,12 +264,12 @@ class ControlFlowSpec :
 
                         doWhileLoop(
                             comparison = Comparison.Lt,
-                            type = TypeDescriptor.Int,
+                            type = type<Int>(),
                             body = { _ ->
                                 iinc(i, 1)
                                 iinc(steps, 1)
                             },
-                            pushCondition = {
+                            condition = {
                                 load(i)
                                 load(n)
                             },
@@ -251,6 +283,7 @@ class ControlFlowSpec :
             val verified = BytecodeVerifier.verify(bytes)
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
 
+            clazz.getMethod("earlyReturn").invoke(null) shouldBe 42
             clazz.getMethod("sumOddsUpTo", Int::class.javaPrimitiveType).invoke(null, 7) shouldBe 16
             clazz.getMethod("factorial", Int::class.javaPrimitiveType).invoke(null, 5) shouldBe 120
             clazz.getMethod("factorial", Int::class.javaPrimitiveType).invoke(null, 0) shouldBe 1

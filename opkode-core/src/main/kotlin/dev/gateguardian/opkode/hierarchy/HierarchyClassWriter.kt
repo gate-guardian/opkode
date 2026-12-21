@@ -25,6 +25,10 @@ public open class HierarchyClassWriter : ClassWriter {
     private val baseHierarchy: ClassHierarchy
     private var activeHierarchy: ClassHierarchy
 
+    @get:JvmSynthetic
+    internal var registeredSelf: ClassInfo? = null
+        private set
+
     /**
      * Creates a writer computing frames against [hierarchy], optionally pre-seeding [self]
      * into the working hierarchy.
@@ -59,6 +63,7 @@ public open class HierarchyClassWriter : ClassWriter {
      * Registers [info] into this writer's working hierarchy for subsequent frame merges.
      */
     public fun registerSelf(info: ClassInfo) {
+        registeredSelf = info
         activeHierarchy = baseHierarchy.withSelf(info)
     }
 

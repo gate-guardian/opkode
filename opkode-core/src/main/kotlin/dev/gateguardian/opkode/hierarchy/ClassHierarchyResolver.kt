@@ -278,20 +278,10 @@ private class SelfOverrideClassHierarchyResolver(
 private class CompositeClassHierarchyResolver(
     private val delegates: Array<ClassHierarchyResolver>,
 ) : ClassHierarchyResolver {
-    override fun resolve(name: InternalName): ClassInfo? {
-        for (delegate in delegates) {
-            val resolved = delegate.resolve(name)
-            if (resolved != null) {
-                return resolved
-            }
-        }
-        return null
-    }
+    override fun resolve(name: InternalName): ClassInfo? = delegates.firstNotNullOfOrNull { it.resolve(name) }
 
     fun appendInto(target: MutableList<ClassHierarchyResolver>) {
-        for (delegate in delegates) {
-            target.add(delegate)
-        }
+        target.addAll(delegates)
     }
 }
 

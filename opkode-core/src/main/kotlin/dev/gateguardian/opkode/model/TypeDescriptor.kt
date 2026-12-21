@@ -234,11 +234,6 @@ public value class TypeDescriptor(
         }
 
         /**
-         * Returns an array [TypeDescriptor] with [dimensions] over reified element type [T].
-         */
-        public inline fun <reified T> arrayOf(dimensions: Int = 1): TypeDescriptor = of<T>().arrayOf(dimensions)
-
-        /**
          * Creates a [TypeDescriptor] from a JVM internal class or array name (e.g. `"java/lang/String"`
          * or `"[I"`).
          */
@@ -253,6 +248,12 @@ public value class TypeDescriptor(
             InternalName.fromBinaryName(binaryName).toTypeDescriptor()
     }
 }
+
+/**
+ * JVM descriptor of [T]. Nullable primitives are boxed and [Unit] is a reference type.
+ * Use [TypeDescriptor.Void] for a JVM void result.
+ */
+public inline fun <reified T> type(): TypeDescriptor = TypeDescriptor.of<T>()
 
 /**
  * Returns the [TypeDescriptor] for this [KClass].

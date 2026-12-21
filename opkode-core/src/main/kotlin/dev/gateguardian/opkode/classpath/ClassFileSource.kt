@@ -139,20 +139,10 @@ private object EmptyClassFileSource : ClassFileSource {
 private class CompositeClassFileSource(
     private val delegates: Array<ClassFileSource>,
 ) : ClassFileSource {
-    override fun readBytes(name: InternalName): ByteArray? {
-        for (delegate in delegates) {
-            val resolved = delegate.readBytes(name)
-            if (resolved != null) {
-                return resolved
-            }
-        }
-        return null
-    }
+    override fun readBytes(name: InternalName): ByteArray? = delegates.firstNotNullOfOrNull { it.readBytes(name) }
 
     fun appendInto(target: MutableList<ClassFileSource>) {
-        for (delegate in delegates) {
-            target.add(delegate)
-        }
+        target.addAll(delegates)
     }
 }
 

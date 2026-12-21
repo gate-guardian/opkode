@@ -4,6 +4,7 @@ import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
+import dev.gateguardian.opkode.model.type
 import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
 import dev.gateguardian.opkode.util.BytecodeVerifier
 import io.kotest.assertions.throwables.shouldThrow
@@ -108,6 +109,14 @@ class SwitchAndComparisonSpec :
             lkp.invoke(null, 7) shouldBe 0
         }
 
+        test("structured numeric branches use JVM comparison semantics for both operand positions") {
+            checkStructuredComparisons("Ints", listOf(-1, 0, 1))
+            checkStructuredComparisons("Longs", listOf(Long.MIN_VALUE, 0L, Long.MAX_VALUE))
+            val values = listOf(Double.NEGATIVE_INFINITY, -1.0, -0.0, 0.0, 1.0, Double.POSITIVE_INFINITY, Double.NaN)
+            checkStructuredComparisons("Floats", values.map { it.toFloat() })
+            checkStructuredComparisons("Doubles", values)
+        }
+
         test("jumpIfCompare follows Comparison and NaN semantics across long, float, and double") {
             val className = InternalName("dev/gateguardian/opkode/dsl/test/NumericJumpSample")
             val staticPublic = MethodAccess.Public + MethodAccess.Static
@@ -182,31 +191,20 @@ class SwitchAndComparisonSpec :
 
             val clazz = InMemoryClassLoader().defineAndVerify(BytecodeVerifier.verify(bytes))
             for (cmp in Comparison.entries.filter { it.isRelational }) {
-                val expectedFn: (Double, Double) -> Boolean = { a, b ->
-                    when (cmp) {
-                        Comparison.Eq -> a == b
-                        Comparison.Ne -> a != b
-                        Comparison.Lt -> a < b
-                        Comparison.Ge -> a >= b
-                        Comparison.Gt -> a > b
-                        Comparison.Le -> a <= b
-                        else -> error("non-relational comparison in numeric test")
-                    }
-                }
                 val lMethod =
                     clazz.getMethod(
                         "long${cmp.name}",
                         Long::class.javaPrimitiveType,
                         Long::class.javaPrimitiveType,
                     )
-                lMethod.invoke(null, 5L, 10L) shouldBe expectedFn(5.0, 10.0)
-                lMethod.invoke(null, 10L, 10L) shouldBe expectedFn(10.0, 10.0)
-                lMethod.invoke(null, 15L, 10L) shouldBe expectedFn(15.0, 10.0)
+                lMethod.invoke(null, 5L, 10L) shouldBe cmp.test(5.0, 10.0)
+                lMethod.invoke(null, 10L, 10L) shouldBe cmp.test(10.0, 10.0)
+                lMethod.invoke(null, 15L, 10L) shouldBe cmp.test(15.0, 10.0)
 
                 val fMethod =
                     clazz.getMethod("float${cmp.name}", Float::class.javaPrimitiveType, Float::class.javaPrimitiveType)
-                fMethod.invoke(null, 1.5f, 2.5f) shouldBe expectedFn(1.5, 2.5)
-                fMethod.invoke(null, Float.NaN, 1.0f) shouldBe expectedFn(Double.NaN, 1.0)
+                fMethod.invoke(null, 1.5f, 2.5f) shouldBe cmp.test(1.5, 2.5)
+                fMethod.invoke(null, Float.NaN, 1.0f) shouldBe cmp.test(Double.NaN, 1.0)
 
                 val dMethod =
                     clazz.getMethod(
@@ -214,8 +212,8 @@ class SwitchAndComparisonSpec :
                         Double::class.javaPrimitiveType,
                         Double::class.javaPrimitiveType,
                     )
-                dMethod.invoke(null, 2.5, 1.5) shouldBe expectedFn(2.5, 1.5)
-                dMethod.invoke(null, Double.NaN, Double.NaN) shouldBe expectedFn(Double.NaN, Double.NaN)
+                dMethod.invoke(null, 2.5, 1.5) shouldBe cmp.test(2.5, 1.5)
+                dMethod.invoke(null, Double.NaN, Double.NaN) shouldBe cmp.test(Double.NaN, Double.NaN)
             }
 
             val negGt =
@@ -225,3 +223,67 @@ class SwitchAndComparisonSpec :
             negGt.invoke(null, Double.NaN, 2.0) shouldBe false
         }
     })
+
+private fun Comparison.test(
+    a: Double,
+    b: Double,
+): Boolean =
+    when (this) {
+        Comparison.Eq -> a == b
+        Comparison.Ne -> a != b
+        Comparison.Lt -> a < b
+        Comparison.Ge -> a >= b
+        Comparison.Gt -> a > b
+        Comparison.Le -> a <= b
+        else -> error("Non-relational comparison in numeric test")
+    }
+
+private inline fun <reified T : Number> checkStructuredComparisons(
+    name: String,
+    values: List<T>,
+) {
+    val type = type<T>()
+    val descriptor = MethodDescriptor.of(TypeDescriptor.Int, type, type)
+    val comparisons = Comparison.entries.filter { it.isRelational }
+    val bytes =
+        buildClass(InternalName("test/Compare$name")) {
+            for (comparison in comparisons) {
+                method(comparison.name, descriptor, MethodAccess.Public + MethodAccess.Static) {
+                    val result: Local
+                    loadAllParams()
+                    ifThenElse(
+                        comparison,
+                        type,
+                        thenBlock = {
+                            result = newLocal<Int>()
+                            push(1)
+                        },
+                        elseBlock = { push(0) },
+                    )
+                    store(result)
+
+                    loadAllParams()
+                    ifThen(comparison, type) {
+                        iinc(result, 2)
+                    }
+                    whileLoop(comparison, type, condition = { loadAllParams() }) { loop ->
+                        iinc(result, 4)
+                        loop.breakLoop()
+                    }
+                    load(result)
+                    returnValue()
+                }
+            }
+        }
+    val clazz = InMemoryClassLoader().defineAndVerify(BytecodeVerifier.verify(bytes))
+    for (comparison in comparisons) {
+        val method = clazz.getMethod(comparison.name, T::class.javaPrimitiveType, T::class.javaPrimitiveType)
+        for (a in values) {
+            for (b in values) {
+                // Each construct sets its own bit when the comparison holds.
+                val expected = if (comparison.test(a.toDouble(), b.toDouble())) 7 else 0
+                method.invoke(null, a, b) shouldBe expected
+            }
+        }
+    }
+}
