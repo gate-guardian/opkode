@@ -172,7 +172,7 @@ jobs:
           cache-provider: basic
           cache-read-only: true
 
-      - name: Run checks (tests, ABI validation, Spotless, Detekt)
+      - name: Run checks (tests, Spotless, Detekt)
         run: ./gradlew check --no-daemon
 
   publish-private:

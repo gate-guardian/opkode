@@ -310,7 +310,6 @@ flowchart TD
 | :--- | :--- |
 | **Published Bytecode** | Java 8 (`major version 52`, compiled with `-Xjdk-release=8`) |
 | **Kotlin Compatibility** | `apiVersion` & `languageVersion` **2.2** (compiled with Kotlin 2.4.21, strict `explicitApi()`) |
-| **Binary Compatibility** | Enforced via Kotlin ABI Validation (`api/*.api` public binary snapshots) |
 | **OW2 ASM** | **9.11.1** |
 | **CI Runtime Matrix** | Tested on Eclipse Temurin JDK **17**, **21**, and **25** |
 
@@ -320,7 +319,7 @@ flowchart TD
 # Enable local Git hooks (Conventional Commits + pre-push Spotless check)
 ./gradlew installGitHooks
 
-# Run unit tests, Kotlin ABI validation, Spotless (ktlint), and Detekt
+# Run unit tests, Spotless (ktlint), and Detekt
 ./gradlew check
 
 # Run check + aggregated Dokka HTML docs + aggregated Kover XML coverage
@@ -329,9 +328,6 @@ flowchart TD
 # Generate aggregated Dokka API docs (build/dokka/html) or Kover reports (build/reports/kover)
 ./gradlew buildDocs
 ./gradlew coverageReport
-
-# Regenerate .api binary compatibility snapshots after intentional API changes
-./gradlew updateKotlinAbi
 
 # Format Kotlin sources and Gradle build scripts
 ./gradlew spotlessApply

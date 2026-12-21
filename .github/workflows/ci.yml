@@ -62,7 +62,7 @@ jobs:
           cache-provider: basic
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      - name: Run checks (tests, ABI validation, Spotless, Detekt)
+      - name: Run checks (tests, Spotless, Detekt)
         run: ./gradlew check --no-daemon
 
       - name: Verify aggregated Dokka documentation

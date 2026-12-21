@@ -106,6 +106,6 @@ Shared with `kodegen` — keep both AGENTS.md files in sync when editing.
 
 ## Verification
 
-`./gradlew :<module>:check` runs compile, tests, ktlint (Spotless), detekt, explicit-API
-checks, and Kotlin ABI validation (`<module>/api/<module>.api` dump).
+`./gradlew :<module>:check` runs compile, tests, ktlint (Spotless), detekt, and
+explicit-API checks.
   emitters bypassing the tracker), hatches degrade gracefully rather than fail.
