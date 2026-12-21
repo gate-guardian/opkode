@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("ControlFlow")
 @file:JvmMultifileClass
 
@@ -10,7 +11,6 @@ import kotlin.contracts.contract
 import org.objectweb.asm.Label
 
 /** Executes [thenBlock] when [comparison] succeeds, skipping past it otherwise. */
-@OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.ifThen(
     comparison: Comparison = Comparison.IsTrue,
     thenBlock: E.() -> Unit,
@@ -26,7 +26,6 @@ public inline fun <E : CodeEmitter> E.ifThen(
  * Executes [thenBlock] when the two numeric operands of [type] on top of the operand stack satisfy the relational
  * [comparison], skipping past it otherwise.
  */
-@OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.ifThen(
     comparison: Comparison,
     type: TypeDescriptor,
@@ -43,7 +42,6 @@ public inline fun <E : CodeEmitter> E.ifThen(
  * Executes [thenBlock] when [comparison] holds, or [elseBlock] otherwise, omitting any unreachable trailing `GOTO` when
  * [thenBlock] terminates abruptly.
  */
-@OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.ifThenElse(
     comparison: Comparison = Comparison.IsTrue,
     thenBlock: E.() -> Unit,
@@ -70,7 +68,6 @@ public inline fun <E : CodeEmitter> E.ifThenElse(
  * [comparison], or [elseBlock] otherwise, omitting any unreachable trailing `GOTO` when [thenBlock] terminates
  * abruptly.
  */
-@OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.ifThenElse(
     comparison: Comparison,
     type: TypeDescriptor,
@@ -97,7 +94,6 @@ public inline fun <E : CodeEmitter> E.ifThenElse(
  * Emits [body] as a block with an `exit` label marked just after it, for early exits out of arbitrarily nested
  * structured control flow: `block { exit -> ... goto(exit) }`.
  */
-@OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.block(body: E.(exit: Label) -> Unit) {
     contract { callsInPlace(body, InvocationKind.EXACTLY_ONCE) }
     val exit = newLabel()

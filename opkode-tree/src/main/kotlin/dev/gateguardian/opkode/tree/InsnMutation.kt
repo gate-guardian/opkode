@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("InsnMutations")
 @file:Suppress("MatchingDeclarationName", "TooManyFunctions")
 
@@ -37,7 +38,6 @@ public enum class RangePreservation {
  * them here fails fast; use the `InsnList` mutation overloads accepting a `MutableList<TryCatchBlockNode>` — or the
  * `MethodNode` variants — to merge them.
  */
-@OptIn(ExperimentalContracts::class)
 public fun buildInsnList(block: CodeEmitter.() -> Unit): InsnList {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     val (insns, tryCatchBlocks) = buildInsnBlock(block)
@@ -48,7 +48,6 @@ public fun buildInsnList(block: CodeEmitter.() -> Unit): InsnList {
     return insns
 }
 
-@OptIn(ExperimentalContracts::class)
 private fun buildInsnBlock(block: CodeEmitter.() -> Unit): Pair<InsnList, List<TryCatchBlockNode>> {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     val node = MethodNode(Opcodes.ASM9)
@@ -74,7 +73,6 @@ public fun CodeEmitter.emit(node: AbstractInsnNode): Unit = node.accept(mv)
 public fun CodeEmitter.emit(insns: InsnList): Unit = insns.accept(mv)
 
 /** Appends instructions emitted by [block] to the end of this [InsnList]. */
-@OptIn(ExperimentalContracts::class)
 public fun InsnList.add(block: CodeEmitter.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     add(buildInsnList(block))
@@ -84,7 +82,6 @@ public fun InsnList.add(block: CodeEmitter.() -> Unit) {
  * Appends instructions emitted by [block] to the end of this [InsnList], merging any try/catch blocks declared by
  * [block] into [tryCatchBlocks].
  */
-@OptIn(ExperimentalContracts::class)
 public fun InsnList.add(
     tryCatchBlocks: MutableList<TryCatchBlockNode>,
     block: CodeEmitter.() -> Unit,
@@ -96,7 +93,6 @@ public fun InsnList.add(
 }
 
 /** Inserts instructions emitted by [block] immediately before [anchor]. */
-@OptIn(ExperimentalContracts::class)
 public fun InsnList.insertBefore(
     anchor: AbstractInsnNode,
     block: CodeEmitter.() -> Unit,
@@ -109,7 +105,6 @@ public fun InsnList.insertBefore(
  * Inserts instructions emitted by [block] immediately before [anchor], merging any try/catch blocks declared by [block]
  * into [tryCatchBlocks].
  */
-@OptIn(ExperimentalContracts::class)
 public fun InsnList.insertBefore(
     anchor: AbstractInsnNode,
     tryCatchBlocks: MutableList<TryCatchBlockNode>,
@@ -122,7 +117,6 @@ public fun InsnList.insertBefore(
 }
 
 /** Replaces a single [target] instruction with instructions emitted by [block]. */
-@OptIn(ExperimentalContracts::class)
 public fun InsnList.replace(
     target: AbstractInsnNode,
     block: CodeEmitter.() -> Unit,
@@ -137,7 +131,6 @@ public fun InsnList.replace(
  * Replaces a single [target] instruction with instructions emitted by [block], merging any try/catch blocks declared by
  * [block] into [tryCatchBlocks].
  */
-@OptIn(ExperimentalContracts::class)
 public fun InsnList.replace(
     target: AbstractInsnNode,
     tryCatchBlocks: MutableList<TryCatchBlockNode>,
@@ -167,7 +160,6 @@ public fun InsnList.replaceRange(
 }
 
 /** Replaces the inclusive instruction range `[first, last]` with instructions emitted by [block]. */
-@OptIn(ExperimentalContracts::class)
 public fun InsnList.replaceRange(
     first: AbstractInsnNode,
     last: AbstractInsnNode,
@@ -182,7 +174,6 @@ public fun InsnList.replaceRange(
  * Replaces the inclusive instruction range `[first, last]` with instructions emitted by [block], merging any try/catch
  * blocks declared by [block] into [tryCatchBlocks].
  */
-@OptIn(ExperimentalContracts::class)
 public fun InsnList.replaceRange(
     first: AbstractInsnNode,
     last: AbstractInsnNode,
@@ -206,7 +197,6 @@ public fun InsnList.replaceRange(
 ): Unit = replaceRange(match.first, match.last, replacement, preservation)
 
 /** Replaces all instructions spanned by [match] with instructions emitted by [block]. */
-@OptIn(ExperimentalContracts::class)
 public fun InsnList.replaceRange(
     match: InsnMatch,
     preservation: RangePreservation = RangePreservation.LabelsAndFrames,
@@ -220,7 +210,6 @@ public fun InsnList.replaceRange(
  * Replaces all instructions spanned by [match] with instructions emitted by [block], merging any try/catch blocks
  * declared by [block] into [tryCatchBlocks].
  */
-@OptIn(ExperimentalContracts::class)
 public fun InsnList.replaceRange(
     match: InsnMatch,
     tryCatchBlocks: MutableList<TryCatchBlockNode>,
@@ -237,7 +226,6 @@ public fun InsnList.replaceRange(
  *
  * Equivalent to `emit { }` on the node, named after the [InsnList] mutation operations.
  */
-@OptIn(ExperimentalContracts::class)
 public fun MethodNode.addInsns(block: CodeEmitter.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     instructions.add(requireTryCatchBlocks(), block)
@@ -247,7 +235,6 @@ public fun MethodNode.addInsns(block: CodeEmitter.() -> Unit) {
  * Inserts instructions emitted by [block] into this method immediately before [anchor], merging any try/catch blocks
  * declared by [block] into [MethodNode.tryCatchBlocks].
  */
-@OptIn(ExperimentalContracts::class)
 public fun MethodNode.insertInsnsBefore(
     anchor: AbstractInsnNode,
     block: CodeEmitter.() -> Unit,
@@ -260,7 +247,6 @@ public fun MethodNode.insertInsnsBefore(
  * Replaces a single [target] instruction in this method with instructions emitted by [block], merging any try/catch
  * blocks declared by [block] into [MethodNode.tryCatchBlocks].
  */
-@OptIn(ExperimentalContracts::class)
 public fun MethodNode.replaceInsn(
     target: AbstractInsnNode,
     block: CodeEmitter.() -> Unit,
@@ -273,7 +259,6 @@ public fun MethodNode.replaceInsn(
  * Replaces this method's inclusive instruction range `[first, last]` with instructions emitted by [block], merging any
  * try/catch blocks declared by [block] into [MethodNode.tryCatchBlocks].
  */
-@OptIn(ExperimentalContracts::class)
 public fun MethodNode.replaceInsnRange(
     first: AbstractInsnNode,
     last: AbstractInsnNode,
@@ -288,7 +273,6 @@ public fun MethodNode.replaceInsnRange(
  * Replaces all instructions spanned by [match] in this method with instructions emitted by [block], merging any
  * try/catch blocks declared by [block] into [MethodNode.tryCatchBlocks].
  */
-@OptIn(ExperimentalContracts::class)
 public fun MethodNode.replaceInsnRange(
     match: InsnMatch,
     preservation: RangePreservation = RangePreservation.LabelsAndFrames,

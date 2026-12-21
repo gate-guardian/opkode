@@ -44,6 +44,7 @@ public class RecordComponent(
  * accessors, and `ObjectMethods.bootstrap`-backed `equals`, `hashCode`, and `toString` implementations when not
  * explicitly overridden.
  */
+@OptIn(ExperimentalContracts::class)
 @BytecodeDsl
 @Suppress("TooManyFunctions")
 public class RecordBuilder internal constructor(internal val classBuilder: ClassBuilder) :
@@ -55,7 +56,6 @@ public class RecordBuilder internal constructor(internal val classBuilder: Class
      * Declares a record component together with its backing `private final` field. For raw component metadata without
      * field synthesis use `ClassBuilder.recordComponent`.
      */
-    @OptIn(ExperimentalContracts::class)
     public fun component(
         name: String,
         type: TypeDescriptor,
@@ -77,7 +77,6 @@ public class RecordBuilder internal constructor(internal val classBuilder: Class
         noinline block: RecordComponentBuilder.() -> Unit = {},
     ): RecordComponent = component(name, TypeDescriptor.of<T>(), signature, block)
 
-    @OptIn(ExperimentalContracts::class)
     public fun field(
         name: String,
         type: TypeDescriptor,
@@ -98,7 +97,6 @@ public class RecordBuilder internal constructor(internal val classBuilder: Class
         noinline block: FieldBuilder.() -> Unit = {},
     ): Unit = field(name, TypeDescriptor.of<T>(), access, value, signature, block)
 
-    @OptIn(ExperimentalContracts::class)
     public fun method(
         name: String,
         descriptor: MethodDescriptor,
@@ -112,7 +110,6 @@ public class RecordBuilder internal constructor(internal val classBuilder: Class
         classBuilder.method(name, descriptor, access, exceptions, signature, body)
     }
 
-    @OptIn(ExperimentalContracts::class)
     public fun constructor(
         descriptor: MethodDescriptor,
         access: MethodAccess = MethodAccess.Public,
@@ -125,7 +122,6 @@ public class RecordBuilder internal constructor(internal val classBuilder: Class
         classBuilder.constructor(descriptor, access, exceptions, signature, body)
     }
 
-    @OptIn(ExperimentalContracts::class)
     public fun clinit(body: MethodBuilder.() -> Unit) {
         contract { callsInPlace(body, InvocationKind.AT_MOST_ONCE) }
         recordDeclaredMethod("<clinit>", MethodDescriptor.VoidNoArgs)

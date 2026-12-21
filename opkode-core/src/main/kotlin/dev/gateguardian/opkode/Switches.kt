@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("ControlFlow")
 @file:JvmMultifileClass
 
@@ -77,7 +78,6 @@ public class IntSwitchScope<E : CodeEmitter> internal constructor() {
  * Emits an `int` switch consuming the top `int` operand and automatically choosing between `TABLESWITCH` (dense keys)
  * and `LOOKUPSWITCH` (sparse keys) without fallthrough between cases.
  */
-@OptIn(ExperimentalContracts::class)
 public fun <E : CodeEmitter> E.intSwitch(block: IntSwitchScope<E>.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     val scope = IntSwitchScope<E>().apply(block)

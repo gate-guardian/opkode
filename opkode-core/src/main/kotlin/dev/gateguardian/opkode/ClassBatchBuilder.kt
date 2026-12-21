@@ -19,6 +19,7 @@ import org.objectweb.asm.ClassVisitor
  * superclass and interfaces to match its output. For example, pair `declare(ClassInfo.ofRecord(point))` with
  * `buildRecord(point) { ... }`.
  */
+@OptIn(ExperimentalContracts::class)
 @BytecodeDsl
 public class ClassBatchBuilder internal constructor(private val baseHierarchy: ClassHierarchy) {
     private val declared = LinkedHashMap<InternalName, ClassInfo>()
@@ -42,7 +43,6 @@ public class ClassBatchBuilder internal constructor(private val baseHierarchy: C
     }
 
     /** Emits the class declared as [name] (empty body allowed when [block] is omitted). */
-    @OptIn(ExperimentalContracts::class)
     public fun buildClass(
         name: InternalName,
         version: ClassVersion = ClassVersion.Java8,
@@ -56,7 +56,6 @@ public class ClassBatchBuilder internal constructor(private val baseHierarchy: C
     }
 
     /** Emits the interface declared as [name]. */
-    @OptIn(ExperimentalContracts::class)
     public fun buildInterface(
         name: InternalName,
         version: ClassVersion = ClassVersion.Java8,
@@ -70,7 +69,6 @@ public class ClassBatchBuilder internal constructor(private val baseHierarchy: C
     }
 
     /** Emits the `@interface` declared as [name]. */
-    @OptIn(ExperimentalContracts::class)
     public fun buildAnnotation(
         name: InternalName,
         version: ClassVersion = ClassVersion.Java8,
@@ -83,7 +81,6 @@ public class ClassBatchBuilder internal constructor(private val baseHierarchy: C
     }
 
     /** Emits the `enum` declared as [name]. */
-    @OptIn(ExperimentalContracts::class)
     public fun buildEnum(
         name: InternalName,
         version: ClassVersion = ClassVersion.Java8,
@@ -97,7 +94,6 @@ public class ClassBatchBuilder internal constructor(private val baseHierarchy: C
     }
 
     /** Emits the `record` declared as [name]. */
-    @OptIn(ExperimentalContracts::class)
     public fun buildRecord(
         name: InternalName,
         version: ClassVersion = ClassVersion.Java17,
@@ -110,7 +106,6 @@ public class ClassBatchBuilder internal constructor(private val baseHierarchy: C
         }
     }
 
-    @OptIn(ExperimentalContracts::class)
     private inline fun build(
         name: InternalName,
         kind: ClassAccess = ClassAccess.None,

@@ -15,6 +15,7 @@ import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.TypePath
 
+@OptIn(ExperimentalContracts::class)
 @BytecodeDsl
 @Suppress("TooManyFunctions")
 public class MethodBuilder
@@ -148,7 +149,6 @@ internal constructor(
      * Allocates a block-scoped local variable [Local] of [type], executes [block] returning [R], records an exact
      * `[scopeStart, scopeEnd]` LVT entry when [name] is provided, and releases the slot(s) for reuse.
      */
-    @OptIn(ExperimentalContracts::class)
     public fun <R> withLocal(
         type: TypeDescriptor,
         name: String? = null,
@@ -177,7 +177,6 @@ internal constructor(
      * Allocates a block-scoped local variable [Local] of reified type [T], executes [block], records an exact
      * `[scopeStart, scopeEnd]` LVT entry when [name] is provided, and releases the slot(s) for reuse.
      */
-    @OptIn(ExperimentalContracts::class)
     public inline fun <reified T> withLocal(
         name: String? = null,
         noinline block: MethodBuilder.(Local) -> Unit,
@@ -289,7 +288,6 @@ internal constructor(
     }
 
     /** Allocates and initializes an instance of reified type [T] inside this [MethodBuilder]. */
-    @OptIn(ExperimentalContracts::class)
     public inline fun <reified T : Any> construct(
         constructorDescriptor: MethodDescriptor = MethodDescriptor.VoidNoArgs,
         crossinline pushArguments: MethodBuilder.() -> Unit = {},
@@ -299,7 +297,6 @@ internal constructor(
     }
 
     /** Convenience single-handler `try { ... } catch (...) { ... }` for reified [Throwable] subtype [T]. */
-    @OptIn(ExperimentalContracts::class)
     public inline fun <reified T : Throwable> tryCatch(
         tryBlock: MethodBuilder.() -> Unit,
         catchBlock: MethodBuilder.() -> Unit,
@@ -318,7 +315,6 @@ internal constructor(
      * Must be invoked inside a `constructor { }` (or `<init>` method) body before this object's fields are touched; the
      * JVM verifier requires every constructor to delegate before returning.
      */
-    @OptIn(ExperimentalContracts::class)
     public fun invokeSuperConstructor(
         superName: InternalName,
         descriptor: MethodDescriptor = MethodDescriptor.VoidNoArgs,

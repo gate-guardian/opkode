@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("AnnotationEmitters")
 @file:Suppress("TooManyFunctions")
 
@@ -22,7 +23,6 @@ internal fun InternalName.requireAnnotationDescriptor(): String {
 }
 
 /** Populates an annotation using [AnnotationBuilder] and closes it with `visitEnd()`. */
-@OptIn(ExperimentalContracts::class)
 public fun AnnotationVisitor.emitAnnotation(block: AnnotationBuilder.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     AnnotationBuilder(this).block()
@@ -30,14 +30,12 @@ public fun AnnotationVisitor.emitAnnotation(block: AnnotationBuilder.() -> Unit)
 }
 
 /** Populates an annotation array using [AnnotationArrayBuilder] and closes it with `visitEnd()`. */
-@OptIn(ExperimentalContracts::class)
 public fun AnnotationVisitor.emitAnnotationArray(block: AnnotationArrayBuilder.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     AnnotationArrayBuilder(this).block()
     visitEnd()
 }
 
-@OptIn(ExperimentalContracts::class)
 internal fun ClassVisitor.annotate(
     type: InternalName,
     visible: Boolean = true,
@@ -47,7 +45,6 @@ internal fun ClassVisitor.annotate(
     visitAnnotation(type.requireAnnotationDescriptor(), visible)?.emitAnnotation(block)
 }
 
-@OptIn(ExperimentalContracts::class)
 internal fun ClassVisitor.emitTypeAnnotation(
     target: AnnotationTarget,
     path: TypePath? = null,
@@ -60,7 +57,6 @@ internal fun ClassVisitor.emitTypeAnnotation(
         ?.emitAnnotation(block)
 }
 
-@OptIn(ExperimentalContracts::class)
 internal fun FieldVisitor.annotate(
     type: InternalName,
     visible: Boolean = true,
@@ -70,7 +66,6 @@ internal fun FieldVisitor.annotate(
     visitAnnotation(type.requireAnnotationDescriptor(), visible)?.emitAnnotation(block)
 }
 
-@OptIn(ExperimentalContracts::class)
 internal fun FieldVisitor.emitTypeAnnotation(
     target: AnnotationTarget,
     path: TypePath? = null,
@@ -83,7 +78,6 @@ internal fun FieldVisitor.emitTypeAnnotation(
         ?.emitAnnotation(block)
 }
 
-@OptIn(ExperimentalContracts::class)
 internal fun MethodVisitor.annotate(
     type: InternalName,
     visible: Boolean = true,
@@ -93,7 +87,6 @@ internal fun MethodVisitor.annotate(
     visitAnnotation(type.requireAnnotationDescriptor(), visible)?.emitAnnotation(block)
 }
 
-@OptIn(ExperimentalContracts::class)
 internal fun MethodVisitor.emitParameterAnnotation(
     parameterIndex: Int,
     type: InternalName,
@@ -104,7 +97,6 @@ internal fun MethodVisitor.emitParameterAnnotation(
     visitParameterAnnotation(parameterIndex, type.requireAnnotationDescriptor(), visible)?.emitAnnotation(block)
 }
 
-@OptIn(ExperimentalContracts::class)
 internal fun MethodVisitor.emitTypeAnnotation(
     target: AnnotationTarget,
     path: TypePath? = null,
@@ -117,7 +109,6 @@ internal fun MethodVisitor.emitTypeAnnotation(
         ?.emitAnnotation(block)
 }
 
-@OptIn(ExperimentalContracts::class)
 internal fun RecordComponentVisitor.annotate(
     type: InternalName,
     visible: Boolean = true,
@@ -127,7 +118,6 @@ internal fun RecordComponentVisitor.annotate(
     visitAnnotation(type.requireAnnotationDescriptor(), visible)?.emitAnnotation(block)
 }
 
-@OptIn(ExperimentalContracts::class)
 internal fun RecordComponentVisitor.emitTypeAnnotation(
     target: AnnotationTarget,
     path: TypePath? = null,
@@ -140,7 +130,6 @@ internal fun RecordComponentVisitor.emitTypeAnnotation(
         ?.emitAnnotation(block)
 }
 
-@OptIn(ExperimentalContracts::class)
 internal fun MethodVisitor.emitInsnAnnotation(
     target: AnnotationTarget,
     path: TypePath? = null,
@@ -153,7 +142,6 @@ internal fun MethodVisitor.emitInsnAnnotation(
         ?.emitAnnotation(block)
 }
 
-@OptIn(ExperimentalContracts::class)
 internal fun MethodVisitor.emitTryCatchAnnotation(
     target: AnnotationTarget,
     path: TypePath? = null,
@@ -166,7 +154,6 @@ internal fun MethodVisitor.emitTryCatchAnnotation(
         ?.emitAnnotation(block)
 }
 
-@OptIn(ExperimentalContracts::class)
 internal fun MethodVisitor.emitLocalVariableAnnotation(
     target: AnnotationTarget,
     path: TypePath? = null,

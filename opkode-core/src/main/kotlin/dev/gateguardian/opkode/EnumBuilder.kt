@@ -16,6 +16,7 @@ import kotlin.contracts.contract
  * DSL scope for generating JVM `enum` classes, automatically synthesizing enum constant fields, `$VALUES`, default
  * `(String, Int)V` constructor (when none declared), `<clinit>`, `values()`, and `valueOf(String)`.
  */
+@OptIn(ExperimentalContracts::class)
 @BytecodeDsl
 @Suppress("TooManyFunctions")
 public class EnumBuilder internal constructor(internal val classBuilder: ClassBuilder) :
@@ -63,7 +64,6 @@ public class EnumBuilder internal constructor(internal val classBuilder: ClassBu
         registerConstant(name, constructorDescriptor, annotations, pushExtraArgs)
     }
 
-    @OptIn(ExperimentalContracts::class)
     public fun field(
         name: String,
         type: TypeDescriptor,
@@ -84,7 +84,6 @@ public class EnumBuilder internal constructor(internal val classBuilder: ClassBu
         noinline block: FieldBuilder.() -> Unit = {},
     ): Unit = field(name, TypeDescriptor.of<T>(), access, value, signature, block)
 
-    @OptIn(ExperimentalContracts::class)
     public fun method(
         name: String,
         descriptor: MethodDescriptor,
@@ -98,7 +97,6 @@ public class EnumBuilder internal constructor(internal val classBuilder: ClassBu
         classBuilder.method(name, descriptor, access, exceptions, signature, body)
     }
 
-    @OptIn(ExperimentalContracts::class)
     public fun constructor(
         descriptor: MethodDescriptor = DefaultEnumCtorDescriptor,
         access: MethodAccess = MethodAccess.Private,

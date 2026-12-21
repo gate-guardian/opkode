@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("MethodDescriptors")
 
 package dev.gateguardian.opkode.model
@@ -208,7 +209,6 @@ public class MethodDescriptorBuilder internal constructor() {
 }
 
 /** Builds a [MethodDescriptor] via [MethodDescriptorBuilder], defaulting to a `void` (`V`) return type. */
-@OptIn(ExperimentalContracts::class)
 public fun methodDescriptor(block: MethodDescriptorBuilder.() -> Unit): MethodDescriptor {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     return MethodDescriptorBuilder().apply(block).build()

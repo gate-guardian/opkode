@@ -122,6 +122,7 @@ protected constructor(
 }
 
 /** Structured class-definition DSL scope emitting declarations to an ASM [ClassVisitor]. */
+@OptIn(ExperimentalContracts::class)
 @BytecodeDsl
 public class ClassBuilder
 internal constructor(
@@ -145,7 +146,6 @@ internal constructor(
      * Declares a raw Java 16+ `Record` component metadata entry with optional annotations. For full component
      * declaration with backing field synthesis use `RecordBuilder.component`.
      */
-    @OptIn(ExperimentalContracts::class)
     public fun recordComponent(
         name: String,
         type: TypeDescriptor,
@@ -169,7 +169,6 @@ internal constructor(
     ): Unit = recordComponent(name, TypeDescriptor.of<T>(), signature, block)
 
     /** Declares a field with optional compile-time `ConstantValue` initializer [value] and annotations. */
-    @OptIn(ExperimentalContracts::class)
     public fun field(
         name: String,
         type: TypeDescriptor,
@@ -206,7 +205,6 @@ internal constructor(
     ): Unit = field(name, TypeDescriptor.of<T>(), access, value, signature, block)
 
     /** Declares and implements a concrete method using [MethodBuilder]. */
-    @OptIn(ExperimentalContracts::class)
     public fun method(
         name: String,
         descriptor: MethodDescriptor,
@@ -220,7 +218,6 @@ internal constructor(
     }
 
     /** Declares an abstract method without a `Code` attribute, configuring annotations or defaults. */
-    @OptIn(ExperimentalContracts::class)
     public fun abstractMethod(
         name: String,
         descriptor: MethodDescriptor,
@@ -240,7 +237,6 @@ internal constructor(
     }
 
     /** Declares a `native` method without a `Code` attribute, configuring annotations or parameters. */
-    @OptIn(ExperimentalContracts::class)
     public fun nativeMethod(
         name: String,
         descriptor: MethodDescriptor,
@@ -260,7 +256,6 @@ internal constructor(
     }
 
     /** Declares and implements a constructor (`<init>`). */
-    @OptIn(ExperimentalContracts::class)
     public fun constructor(
         descriptor: MethodDescriptor = MethodDescriptor.VoidNoArgs,
         access: MethodAccess = MethodAccess.Public,
@@ -283,7 +278,6 @@ internal constructor(
     }
 
     /** Declares and implements the static class initializer (`<clinit>`). */
-    @OptIn(ExperimentalContracts::class)
     public fun clinit(body: MethodBuilder.() -> Unit) {
         contract { callsInPlace(body, InvocationKind.AT_MOST_ONCE) }
         method("<clinit>", MethodDescriptor.VoidNoArgs, MethodAccess.Static, body = body)

@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("Builders")
 
 package dev.gateguardian.opkode
@@ -19,7 +20,6 @@ import org.objectweb.asm.ClassWriter
  * automatically. The class under construction registers itself into the working hierarchy, so self-referential frame
  * merges need no manual `withSelf` wiring. For raw ASM pipelines use `ClassVisitor.emitClass` instead.
  */
-@OptIn(ExperimentalContracts::class)
 public fun buildClass(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Super,
@@ -37,7 +37,6 @@ public fun buildClass(
 }
 
 /** Builds a JVM interface classfile into a [ByteArray]; see [buildClass]. */
-@OptIn(ExperimentalContracts::class)
 public fun buildInterface(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Interface + ClassAccess.Abstract,
@@ -54,7 +53,6 @@ public fun buildInterface(
 }
 
 /** Builds a JVM annotation type (`@interface`) classfile into a [ByteArray]; see [buildClass]. */
-@OptIn(ExperimentalContracts::class)
 public fun buildAnnotation(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Interface + ClassAccess.Abstract + ClassAccess.Annotation,
@@ -69,7 +67,6 @@ public fun buildAnnotation(
 }
 
 /** Builds a JVM `enum` classfile into a [ByteArray]; see [buildClass]. */
-@OptIn(ExperimentalContracts::class)
 public fun buildEnum(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Final + ClassAccess.Super + ClassAccess.Enum,
@@ -86,7 +83,6 @@ public fun buildEnum(
 }
 
 /** Builds a Java 16+ `record` classfile into a [ByteArray]; see [buildClass]. */
-@OptIn(ExperimentalContracts::class)
 public fun buildRecord(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Final + ClassAccess.Super + ClassAccess.Record,
@@ -106,7 +102,6 @@ public fun buildRecord(
  * Builds a Java 9+ `module-info` classfile into a [ByteArray]. `module-info` carries no bytecode, so no frame
  * computation or hierarchy resolution is needed.
  */
-@OptIn(ExperimentalContracts::class)
 public fun buildModule(
     name: String,
     access: ModuleAccess = ModuleAccess.None,
@@ -131,7 +126,6 @@ public fun buildModule(
  * Returns a [LinkedHashMap]-ordered map keyed by class name, in build order. The batch scope is single-threaded; a
  * shared resolver cache must be thread-safe.
  */
-@OptIn(ExperimentalContracts::class)
 public fun buildClasses(
     hierarchy: ClassHierarchy = ClassHierarchy.Default,
     block: ClassBatchBuilder.() -> Unit,

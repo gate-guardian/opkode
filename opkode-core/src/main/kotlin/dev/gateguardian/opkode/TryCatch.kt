@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("ControlFlow")
 @file:JvmMultifileClass
 @file:Suppress("MatchingDeclarationName")
@@ -91,7 +92,6 @@ public class TryCatchScope<E : CodeEmitter> internal constructor() {
  * Emits a structured `try { ... } catch (...) { ... }` block using a single [TryCatchScope] (`tryCatch { tryBlock { ...
  * }; catch<Ex> { ... } }`).
  */
-@OptIn(ExperimentalContracts::class)
 public fun <E : CodeEmitter> E.tryCatch(block: TryCatchScope<E>.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     val scope = TryCatchScope<E>().apply(block)
@@ -105,7 +105,6 @@ public fun <E : CodeEmitter> E.tryCatch(block: TryCatchScope<E>.() -> Unit) {
  * [catchBlock] is entered with the caught exception reference on top of the operand stack. For `finally` or multiple
  * handlers use the scope form `tryCatch { ... }`.
  */
-@OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.tryCatch(
     exceptionType: InternalName?,
     tryBlock: E.() -> Unit,
@@ -138,7 +137,6 @@ public inline fun <E : CodeEmitter> E.tryCatch(
 }
 
 /** Convenience single-handler `try { ... } catch (...) { ... }` for reified [Throwable] subtype [T]. */
-@OptIn(ExperimentalContracts::class)
 @JvmName("tryCatchTyped")
 public inline fun <reified T : Throwable> CodeEmitter.tryCatch(
     tryBlock: CodeEmitter.() -> Unit,

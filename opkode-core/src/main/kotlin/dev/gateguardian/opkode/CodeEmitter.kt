@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("CodeEmitters")
 
 package dev.gateguardian.opkode
@@ -737,7 +738,6 @@ public fun CodeEmitter.markLabel(key: Any): Label {
 }
 
 /** Allocates and initializes an instance of [type] (`NEW`, `DUP`, arguments, `INVOKESPECIAL <init>`). */
-@OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.construct(
     type: InternalName,
     constructorDescriptor: MethodDescriptor = MethodDescriptor.VoidNoArgs,
@@ -754,7 +754,6 @@ public inline fun <E : CodeEmitter> E.construct(
 }
 
 /** Allocates and initializes an instance of reified type [T] (`NEW`, `DUP`, arguments, `INVOKESPECIAL <init>`). */
-@OptIn(ExperimentalContracts::class)
 public inline fun <reified T : Any> CodeEmitter.construct(
     constructorDescriptor: MethodDescriptor = MethodDescriptor.VoidNoArgs,
     crossinline pushArguments: CodeEmitter.() -> Unit = {},
@@ -764,7 +763,6 @@ public inline fun <reified T : Any> CodeEmitter.construct(
 }
 
 /** Allocates and initializes an instance using [constructor] (`NEW`, `DUP`, arguments, `INVOKESPECIAL <init>`). */
-@OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.construct(
     constructor: MethodRef,
     crossinline pushArguments: E.() -> Unit = {},
@@ -792,7 +790,6 @@ public fun CodeEmitter(mv: MethodVisitor): CodeEmitter = MethodVisitorCodeEmitte
  * For generating or replacing a complete method with parameter/local slot allocation and automatic
  * `visitMaxs`/`visitEnd`, prefer `ClassVisitor.emitMethod` or `MethodVisitor.emitCode`.
  */
-@OptIn(ExperimentalContracts::class)
 public inline fun MethodVisitor.emit(block: CodeEmitter.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     CodeEmitter(this).block()

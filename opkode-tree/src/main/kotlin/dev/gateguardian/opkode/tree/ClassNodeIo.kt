@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("ClassNodeIo")
 @file:Suppress("TooManyFunctions", "LongParameterList")
 
@@ -33,7 +34,6 @@ import org.objectweb.asm.tree.FieldNode
 import org.objectweb.asm.tree.MethodNode
 
 /** Edits a Java 6+ class, reusing its constant pool and recomputing frames against [hierarchy]. */
-@OptIn(ExperimentalContracts::class)
 public fun ByteArray.transform(
     hierarchy: ClassHierarchy = ClassHierarchy.Default,
     block: ClassNode.() -> Unit,
@@ -47,7 +47,6 @@ public fun ByteArray.transform(
 }
 
 /** Edits exactly one method. Supply [descriptor] to disambiguate overloaded methods. */
-@OptIn(ExperimentalContracts::class)
 public fun ClassNode.modifyMethod(
     name: String,
     descriptor: MethodDescriptor? = null,
@@ -134,7 +133,6 @@ public fun ClassNode.toByteArray(hierarchy: ClassHierarchy = ClassHierarchy.Defa
     toByteArray(HierarchyClassWriter(hierarchy, self = toClassInfo()))
 
 /** Constructs a [ClassNode] using `ClassBuilder`. */
-@OptIn(ExperimentalContracts::class)
 public fun buildClassNode(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Super,
@@ -151,7 +149,6 @@ public fun buildClassNode(
 }
 
 /** Creates, populates via [FieldBuilder], attaches, and returns a new [FieldNode] on this [ClassNode]. */
-@OptIn(ExperimentalContracts::class)
 public fun ClassNode.addField(
     name: String,
     type: TypeDescriptor,
@@ -181,7 +178,6 @@ public inline fun <reified T> ClassNode.addField(
 ): FieldNode = addField(name, TypeDescriptor.of<T>(), access, value, signature, block)
 
 /** Creates, populates via [MethodBuilder], attaches, and returns a new concrete [MethodNode] on this [ClassNode]. */
-@OptIn(ExperimentalContracts::class)
 public fun ClassNode.addMethod(
     name: String,
     descriptor: MethodDescriptor,

@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("AnnotationQueries")
 @file:Suppress("TooManyFunctions")
 
@@ -183,7 +184,6 @@ public fun MethodNode.hasParameterAnnotation(
 ): Boolean = findParameterAnnotation(parameterIndex, type) != null
 
 /** Builds and attaches a parameter [AnnotationNode] to parameter [parameterIndex] on this [MethodNode]. */
-@OptIn(ExperimentalContracts::class)
 public fun MethodNode.addParameterAnnotation(
     parameterIndex: Int,
     type: InternalName,
@@ -239,7 +239,6 @@ public inline fun <reified A : Annotation> MethodNode.removeParameterAnnotation(
     removeParameterAnnotation(parameterIndex, InternalName.of<A>())
 
 /** Constructs a standalone [AnnotationNode] populated via [AnnotationBuilder]. */
-@OptIn(ExperimentalContracts::class)
 public fun buildAnnotationNode(
     type: InternalName,
     block: AnnotationBuilder.() -> Unit = {},
@@ -254,7 +253,6 @@ public inline fun <reified A : Annotation> buildAnnotationNode(
 ): AnnotationNode = buildAnnotationNode(InternalName.of<A>(), block)
 
 /** Builds and attaches an [AnnotationNode] to this [ClassNode]. */
-@OptIn(ExperimentalContracts::class)
 public fun ClassNode.addAnnotation(
     type: InternalName,
     visible: Boolean = true,
@@ -273,7 +271,6 @@ public inline fun <reified A : Annotation> ClassNode.addAnnotation(
 ): AnnotationNode = addAnnotation(InternalName.of<A>(), visible, block)
 
 /** Builds and attaches an [AnnotationNode] to this [FieldNode]. */
-@OptIn(ExperimentalContracts::class)
 public fun FieldNode.addAnnotation(
     type: InternalName,
     visible: Boolean = true,
@@ -292,7 +289,6 @@ public inline fun <reified A : Annotation> FieldNode.addAnnotation(
 ): AnnotationNode = addAnnotation(InternalName.of<A>(), visible, block)
 
 /** Builds and attaches an [AnnotationNode] to this [MethodNode]. */
-@OptIn(ExperimentalContracts::class)
 public fun MethodNode.addAnnotation(
     type: InternalName,
     visible: Boolean = true,
@@ -311,7 +307,6 @@ public inline fun <reified A : Annotation> MethodNode.addAnnotation(
 ): AnnotationNode = addAnnotation(InternalName.of<A>(), visible, block)
 
 /** Builds and attaches an [AnnotationNode] to this [RecordComponentNode]. */
-@OptIn(ExperimentalContracts::class)
 public fun RecordComponentNode.addAnnotation(
     type: InternalName,
     visible: Boolean = true,

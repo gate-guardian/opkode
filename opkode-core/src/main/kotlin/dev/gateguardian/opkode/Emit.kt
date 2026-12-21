@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("Emitters")
 @file:Suppress("TooManyFunctions")
 
@@ -24,7 +25,6 @@ import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 
 /** Emits a class structure directly into this [ClassVisitor]. */
-@OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitClass(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Super,
@@ -54,7 +54,6 @@ public fun ClassVisitor.emitClass(
 }
 
 /** Emits a JVM interface structure directly into this [ClassVisitor]. */
-@OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitInterface(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Interface + ClassAccess.Abstract,
@@ -77,7 +76,6 @@ public fun ClassVisitor.emitInterface(
 }
 
 /** Emits a JVM annotation type (`@interface`) structure directly into this [ClassVisitor]. */
-@OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitAnnotation(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Interface + ClassAccess.Abstract + ClassAccess.Annotation,
@@ -101,7 +99,6 @@ public fun ClassVisitor.emitAnnotation(
 }
 
 /** Emits a JVM `enum` class directly into this [ClassVisitor]. */
-@OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitEnum(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Final + ClassAccess.Super + ClassAccess.Enum,
@@ -130,7 +127,6 @@ public fun ClassVisitor.emitEnum(
 }
 
 /** Emits a Java 16+ `record` class directly into this [ClassVisitor]. */
-@OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitRecord(
     name: InternalName,
     access: ClassAccess = ClassAccess.Public + ClassAccess.Final + ClassAccess.Super + ClassAccess.Record,
@@ -157,7 +153,6 @@ public fun ClassVisitor.emitRecord(
 }
 
 /** Emits a Java 9+ `module-info` class directly into this [ClassVisitor]. */
-@OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitModule(
     name: String,
     access: ModuleAccess = ModuleAccess.None,
@@ -185,7 +180,6 @@ public fun ClassVisitor.emitModule(
  * When appending a brand-new method to a [org.objectweb.asm.ClassVisitor], prefer `ClassVisitor.emitMethod`. When
  * inserting instruction fragments into an ongoing [MethodVisitor], prefer `MethodVisitor.emit`.
  */
-@OptIn(ExperimentalContracts::class)
 public fun MethodVisitor.emitCode(
     owner: InternalName,
     name: String,
@@ -201,7 +195,6 @@ public fun MethodVisitor.emitCode(
 }
 
 /** Populates a [FieldVisitor] using [FieldBuilder] and closes it with `visitEnd()`. */
-@OptIn(ExperimentalContracts::class)
 public fun FieldVisitor.emitField(block: FieldBuilder.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     FieldBuilder(this).block()
@@ -212,7 +205,6 @@ public fun FieldVisitor.emitField(block: FieldBuilder.() -> Unit) {
  * Declares and implements a complete concrete method on this [ClassVisitor] using [MethodBuilder], ideal for appending
  * synthetic methods during streaming class transformations (e.g. inside `visitEnd()`).
  */
-@OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitMethod(
     owner: InternalName,
     name: String,
@@ -234,7 +226,6 @@ public fun ClassVisitor.emitMethod(
  * Declares a field with optional compile-time `ConstantValue` initializer [value] and annotations directly on this
  * [ClassVisitor].
  */
-@OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitField(
     name: String,
     type: TypeDescriptor,

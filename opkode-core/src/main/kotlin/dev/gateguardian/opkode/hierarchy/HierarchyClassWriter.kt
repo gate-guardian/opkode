@@ -20,6 +20,7 @@ private const val MODULE_INFO_NAME: String = "module-info"
  * automatically. Use [write], [asSelfRegisteringVisitor], the `self` constructor parameter, [registerSelf], or the
  * [ClassReader] constructor so self-referential frame merges resolve without manual `withSelf(...)` wiring.
  */
+@OptIn(ExperimentalContracts::class)
 public open class HierarchyClassWriter : ClassWriter {
     private val baseHierarchy: ClassHierarchy
     private var activeHierarchy: ClassHierarchy
@@ -87,7 +88,6 @@ public open class HierarchyClassWriter : ClassWriter {
         }
 
     /** Emits a class through [asSelfRegisteringVisitor] and returns the resulting classfile bytes. */
-    @OptIn(ExperimentalContracts::class)
     public inline fun write(block: ClassVisitor.() -> Unit): ByteArray {
         contract {
             callsInPlace(block, InvocationKind.EXACTLY_ONCE)

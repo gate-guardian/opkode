@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("ControlFlow")
 @file:JvmMultifileClass
 @file:Suppress("MatchingDeclarationName")
@@ -51,7 +52,6 @@ internal constructor(
 }
 
 /** Emits an infinite loop until broken via [LoopScope.breakLoop], [LoopScope.breakIf], or `return`. */
-@OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.loop(body: E.(LoopScope) -> Unit) {
     contract { callsInPlace(body, InvocationKind.EXACTLY_ONCE) }
     val startLabel = newLabel()
@@ -68,7 +68,6 @@ public inline fun <E : CodeEmitter> E.loop(body: E.(LoopScope) -> Unit) {
  * Emits a pre-test loop: [condition] pushes the value tested by [comparison] before each iteration. Reference identity
  * comparisons consume two references.
  */
-@OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.whileLoop(
     comparison: Comparison = Comparison.IsTrue,
     condition: E.() -> Unit,
@@ -94,7 +93,6 @@ public inline fun <E : CodeEmitter> E.whileLoop(
  * Emits a pre-test loop comparing two numeric operands of [type] pushed by [condition], repeating [body] while the
  * relational [comparison] holds.
  */
-@OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.whileLoop(
     comparison: Comparison,
     type: TypeDescriptor,
@@ -121,7 +119,6 @@ public inline fun <E : CodeEmitter> E.whileLoop(
  * Emits a post-test loop: [condition] pushes the value tested by [comparison] after [body]. Reference identity
  * comparisons consume two references.
  */
-@OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.doWhileLoop(
     comparison: Comparison = Comparison.IsTrue,
     body: E.(LoopScope) -> Unit,
@@ -148,7 +145,6 @@ public inline fun <E : CodeEmitter> E.doWhileLoop(
  * Emits a post-test loop comparing two numeric operands of [type] pushed by [condition]: executes [body] once, then
  * repeats while the relational [comparison] holds.
  */
-@OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.doWhileLoop(
     comparison: Comparison,
     type: TypeDescriptor,

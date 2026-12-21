@@ -99,6 +99,7 @@ private fun arrayElements(value: Any): List<Any?> =
  * [String], class literals ([TypeDescriptor]/[InternalName]), enum constants ([EnumConstant]/[Enum]), and
  * one-dimensional arrays thereof. Nested annotations and explicitly structured arrays use [annotation] and [array].
  */
+@OptIn(ExperimentalContracts::class)
 @BytecodeDsl
 public class AnnotationBuilder internal constructor(public val av: AnnotationVisitor) {
     public operator fun set(
@@ -106,7 +107,6 @@ public class AnnotationBuilder internal constructor(public val av: AnnotationVis
         value: Any,
     ): Unit = av.visitElementValue(name, value)
 
-    @OptIn(ExperimentalContracts::class)
     public fun annotation(
         name: String,
         type: InternalName,
@@ -121,7 +121,6 @@ public class AnnotationBuilder internal constructor(public val av: AnnotationVis
         noinline block: AnnotationBuilder.() -> Unit = {},
     ): Unit = annotation(name, InternalName.of<A>(), block)
 
-    @OptIn(ExperimentalContracts::class)
     public fun array(
         name: String,
         block: AnnotationArrayBuilder.() -> Unit,
@@ -137,11 +136,11 @@ public class AnnotationBuilder internal constructor(public val av: AnnotationVis
  * DSL scope for the unnamed `element_value`s inside an annotation `array_value` (JVMS §4.7.16.1). Accepts the same
  * closed value universe as [AnnotationBuilder.set].
  */
+@OptIn(ExperimentalContracts::class)
 @BytecodeDsl
 public class AnnotationArrayBuilder internal constructor(public val av: AnnotationVisitor) {
     public fun add(value: Any): Unit = av.visitElementValue(null, value)
 
-    @OptIn(ExperimentalContracts::class)
     public fun addAnnotation(
         type: InternalName,
         block: AnnotationBuilder.() -> Unit = {},
@@ -158,6 +157,7 @@ public class AnnotationArrayBuilder internal constructor(public val av: Annotati
  * DSL scope for the single `element_value` of an `AnnotationDefault` attribute (JVMS §4.7.22). Exactly one value must
  * be emitted; accepts the same closed value universe as [AnnotationBuilder.set].
  */
+@OptIn(ExperimentalContracts::class)
 @BytecodeDsl
 public class AnnotationDefaultBuilder internal constructor(public val av: AnnotationVisitor) {
     private var emitted: Boolean = false
@@ -176,7 +176,6 @@ public class AnnotationDefaultBuilder internal constructor(public val av: Annota
         av.visitElementValue(null, value)
     }
 
-    @OptIn(ExperimentalContracts::class)
     public fun annotation(
         type: InternalName,
         block: AnnotationBuilder.() -> Unit = {},
@@ -190,7 +189,6 @@ public class AnnotationDefaultBuilder internal constructor(public val av: Annota
     public inline fun <reified A : Annotation> annotation(noinline block: AnnotationBuilder.() -> Unit = {}): Unit =
         annotation(InternalName.of<A>(), block)
 
-    @OptIn(ExperimentalContracts::class)
     public fun array(block: AnnotationArrayBuilder.() -> Unit) {
         contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
         markEmitted()

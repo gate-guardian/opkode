@@ -85,6 +85,7 @@ public class RecordComponentBuilder internal constructor(public val rcv: RecordC
  * DSL scope for declaring annotations, type annotations, parameter metadata, and `@interface` `AnnotationDefault`
  * values on bodyless (`abstract` / `native`) methods.
  */
+@OptIn(ExperimentalContracts::class)
 @BytecodeDsl
 public class MethodHeaderBuilder
 internal constructor(
@@ -145,7 +146,6 @@ internal constructor(
     ): Unit = mv.visitAttribute(rawAttribute(name, data))
 
     /** Emits the `AnnotationDefault` attribute on an `@interface` method using [AnnotationDefaultBuilder]. */
-    @OptIn(ExperimentalContracts::class)
     public fun defaultValue(block: AnnotationDefaultBuilder.() -> Unit) {
         contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }
         val av = mv.visitAnnotationDefault() ?: return

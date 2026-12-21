@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("InsnMatchers")
 @file:Suppress("TooManyFunctions")
 
@@ -148,7 +149,6 @@ public class InsnPatternBuilder internal constructor() {
      * Groups one or more pattern steps emitted inside [block] under [name] for retrieval via [InsnMatch.capture] /
      * [InsnMatch.captureNodes].
      */
-    @OptIn(ExperimentalContracts::class)
     public fun capture(
         name: String,
         block: InsnPatternBuilder.() -> Unit,
@@ -353,7 +353,6 @@ public class InsnPatternBuilder internal constructor() {
 }
 
 /** Builds an [InsnPattern] using [InsnPatternBuilder]. */
-@OptIn(ExperimentalContracts::class)
 public fun insnPattern(block: InsnPatternBuilder.() -> Unit): InsnPattern {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     return InsnPatternBuilder().apply(block).build()
@@ -369,7 +368,6 @@ public fun InsnList.findFirstMatch(
 }
 
 /** Finds the first match of an inline [pattern] in this [InsnList], obeying [boundary]. */
-@OptIn(ExperimentalContracts::class)
 public fun InsnList.findFirstMatch(
     boundary: MatchBoundary = MatchBoundary.Label,
     pattern: InsnPatternBuilder.() -> Unit,
@@ -389,7 +387,6 @@ public fun InsnList.findMatches(
 }
 
 /** Finds all matches of an inline [pattern] in this [InsnList], obeying [boundary]. */
-@OptIn(ExperimentalContracts::class)
 public fun InsnList.findMatches(
     allowOverlapping: Boolean = false,
     boundary: MatchBoundary = MatchBoundary.Label,
@@ -446,7 +443,6 @@ public fun MethodNode.findFirstMatch(
 }
 
 /** Finds the first match of an inline [pattern] in this [MethodNode], obeying [boundary]. */
-@OptIn(ExperimentalContracts::class)
 public fun MethodNode.findFirstMatch(
     boundary: MatchBoundary = MatchBoundary.BasicBlock,
     pattern: InsnPatternBuilder.() -> Unit,
@@ -466,7 +462,6 @@ public fun MethodNode.findMatches(
 }
 
 /** Finds all matches of an inline [pattern] in this [MethodNode], obeying [boundary]. */
-@OptIn(ExperimentalContracts::class)
 public fun MethodNode.findMatches(
     allowOverlapping: Boolean = false,
     boundary: MatchBoundary = MatchBoundary.BasicBlock,

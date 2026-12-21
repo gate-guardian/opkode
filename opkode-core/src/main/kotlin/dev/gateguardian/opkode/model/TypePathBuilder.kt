@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("TypePaths")
 
 package dev.gateguardian.opkode.model
@@ -46,7 +47,6 @@ public class TypePathBuilder internal constructor() {
  * Builds an ASM [TypePath] locating a type annotation inside a composite type; an empty block yields `null` (the
  * annotation sits at the outermost type).
  */
-@OptIn(ExperimentalContracts::class)
 public fun typePath(block: TypePathBuilder.() -> Unit): TypePath? {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     return TypePathBuilder().apply(block).build()

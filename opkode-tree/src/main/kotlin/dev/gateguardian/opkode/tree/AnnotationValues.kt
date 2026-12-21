@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalContracts::class)
 @file:JvmName("AnnotationValues")
 @file:Suppress("TooManyFunctions")
 
@@ -161,7 +162,6 @@ public operator fun AnnotationNode.set(
 ): Unit = setRawValue(name, annotation)
 
 /** Sets or replaces an array-valued annotation attribute using [AnnotationArrayBuilder]. */
-@OptIn(ExperimentalContracts::class)
 public fun AnnotationNode.setArrayValue(
     name: String,
     block: AnnotationArrayBuilder.() -> Unit,
