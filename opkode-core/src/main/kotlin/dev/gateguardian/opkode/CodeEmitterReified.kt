@@ -10,70 +10,44 @@ import dev.gateguardian.opkode.model.TypeDescriptor
 import org.objectweb.asm.Label
 import org.objectweb.asm.TypePath
 
-/**
- * Pops one operand of reified type [T] from the stack (`POP`, `POP2`, or no-op for `void`).
- */
+/** Pops one operand of reified type [T] from the stack (`POP`, `POP2`, or no-op for `void`). */
 public inline fun <reified T> CodeEmitter.pop(): Unit = pop(TypeDescriptor.of<T>())
 
-/**
- * Duplicates the top operand of reified type [T] on the stack (`DUP`, `DUP2`, or no-op for `void`).
- */
+/** Duplicates the top operand of reified type [T] on the stack (`DUP`, `DUP2`, or no-op for `void`). */
 public inline fun <reified T> CodeEmitter.dup(): Unit = dup(TypeDescriptor.of<T>())
 
-/**
- * Pushes a class constant or primitive `TYPE` field for reified type [T].
- */
+/** Pushes a class constant or primitive `TYPE` field for reified type [T]. */
 public inline fun <reified T> CodeEmitter.pushType(): Unit = push(TypeDescriptor.of<T>())
 
-/**
- * Pushes the JVM default zero/null value for reified type [T].
- */
+/** Pushes the JVM default zero/null value for reified type [T]. */
 public inline fun <reified T> CodeEmitter.pushDefault(): Unit = pushDefault(TypeDescriptor.of<T>())
 
-/**
- * Loads local variable [slot] typed as reified [T].
- */
+/** Loads local variable [slot] typed as reified [T]. */
 public inline fun <reified T> CodeEmitter.load(slot: Int): Unit = load(slot, TypeDescriptor.of<T>())
 
-/**
- * Stores the top operand into local variable [slot] typed as reified [T].
- */
+/** Stores the top operand into local variable [slot] typed as reified [T]. */
 public inline fun <reified T> CodeEmitter.store(slot: Int): Unit = store(slot, TypeDescriptor.of<T>())
 
-/**
- * Returns the top operand as reified type [T].
- */
+/** Returns the top operand as reified type [T]. */
 public inline fun <reified T> CodeEmitter.returnValue(): Unit = returnValue(TypeDescriptor.of<T>())
 
-/**
- * Pushes the default value for reified type [T] and returns it.
- */
+/** Pushes the default value for reified type [T] and returns it. */
 public inline fun <reified T> CodeEmitter.returnDefault(): Unit = returnDefault(TypeDescriptor.of<T>())
 
-/**
- * Emits `NEW` for reified reference type [T].
- */
+/** Emits `NEW` for reified reference type [T]. */
 public inline fun <reified T : Any> CodeEmitter.newObject(): Unit = newObject(InternalName.of<T>())
 
-/**
- * Emits `ANEWARRAY` or `NEWARRAY` for reified element type [T].
- */
+/** Emits `ANEWARRAY` or `NEWARRAY` for reified element type [T]. */
 public inline fun <reified T> CodeEmitter.newArray(): Unit = newArray(TypeDescriptor.of<T>())
 
-/**
- * Emits `MULTIANEWARRAY` allocating [dimensions] dimensions of reified array type [T].
- */
+/** Emits `MULTIANEWARRAY` allocating [dimensions] dimensions of reified array type [T]. */
 public inline fun <reified T> CodeEmitter.newMultiArray(dimensions: Int): Unit =
     newMultiArray(TypeDescriptor.of<T>(), dimensions)
 
-/**
- * Loads an element from an array whose element type is reified [T].
- */
+/** Loads an element from an array whose element type is reified [T]. */
 public inline fun <reified T> CodeEmitter.arrayLoad(): Unit = arrayLoad(TypeDescriptor.of<T>())
 
-/**
- * Stores an element into an array whose element type is reified [T].
- */
+/** Stores an element into an array whose element type is reified [T]. */
 public inline fun <reified T> CodeEmitter.arrayStore(): Unit = arrayStore(TypeDescriptor.of<T>())
 
 public inline fun <reified T> CodeEmitter.add(): Unit = add(TypeDescriptor.of<T>())
@@ -100,35 +74,23 @@ public inline fun <reified T> CodeEmitter.bitOr(): Unit = bitOr(TypeDescriptor.o
 
 public inline fun <reified T> CodeEmitter.bitXor(): Unit = bitXor(TypeDescriptor.of<T>())
 
-/**
- * Emits a primitive widening/narrowing conversion from [From] to [To].
- */
+/** Emits a primitive widening/narrowing conversion from [From] to [To]. */
 public inline fun <reified From, reified To> CodeEmitter.convertPrimitive(): Unit =
     convertPrimitive(TypeDescriptor.of<From>(), TypeDescriptor.of<To>())
 
-/**
- * Boxes primitive reified type [T] via `Wrapper.valueOf(...)`.
- */
+/** Boxes primitive reified type [T] via `Wrapper.valueOf(...)`. */
 public inline fun <reified T> CodeEmitter.box(): Unit = box(TypeDescriptor.of<T>())
 
-/**
- * Unboxes a boxed wrapper into primitive reified type [T] via exact wrapper `CHECKCAST`.
- */
+/** Unboxes a boxed wrapper into primitive reified type [T] via exact wrapper `CHECKCAST`. */
 public inline fun <reified T> CodeEmitter.unbox(): Unit = unbox(TypeDescriptor.of<T>())
 
-/**
- * Unboxes a `java.lang.Number` into numeric primitive reified type [T].
- */
+/** Unboxes a `java.lang.Number` into numeric primitive reified type [T]. */
 public inline fun <reified T> CodeEmitter.unboxNumber(): Unit = unboxNumber(TypeDescriptor.of<T>())
 
-/**
- * Emits `CHECKCAST` to reified reference type [T].
- */
+/** Emits `CHECKCAST` to reified reference type [T]. */
 public inline fun <reified T : Any> CodeEmitter.checkCast(): Unit = checkCast(InternalName.of<T>())
 
-/**
- * Emits `INSTANCEOF` against reified reference type [T].
- */
+/** Emits `INSTANCEOF` against reified reference type [T]. */
 public inline fun <reified T : Any> CodeEmitter.instanceOf(): Unit = instanceOf(InternalName.of<T>())
 
 public inline fun <reified Owner : Any, reified Type> CodeEmitter.getField(name: String): Unit =
@@ -166,10 +128,7 @@ public inline fun <reified Owner : Any> CodeEmitter.invokeInterface(
     descriptor: MethodDescriptor,
 ): Unit = invokeInterface(InternalName.of<Owner>(), name, descriptor)
 
-/**
- * Emits an instruction-level type annotation of reified annotation [A] on the most recently emitted
- * instruction.
- */
+/** Emits an instruction-level type annotation of reified annotation [A] on the most recently emitted instruction. */
 public inline fun <reified A : Annotation> CodeEmitter.insnAnnotation(
     target: AnnotationTarget,
     path: TypePath? = null,
@@ -177,9 +136,7 @@ public inline fun <reified A : Annotation> CodeEmitter.insnAnnotation(
     noinline block: AnnotationBuilder.() -> Unit = {},
 ): Unit = insnAnnotation(target, path, InternalName.of<A>(), visible, block)
 
-/**
- * Emits a type annotation of reified annotation [A] on a catch block's exception parameter.
- */
+/** Emits a type annotation of reified annotation [A] on a catch block's exception parameter. */
 public inline fun <reified A : Annotation> CodeEmitter.tryCatchAnnotation(
     target: AnnotationTarget,
     path: TypePath? = null,
@@ -188,8 +145,8 @@ public inline fun <reified A : Annotation> CodeEmitter.tryCatchAnnotation(
 ): Unit = tryCatchAnnotation(target, path, InternalName.of<A>(), visible, block)
 
 /**
- * Emits a type annotation of reified annotation [A] on local variables occupying [index] slots over
- * the parallel [start]/[end] label ranges.
+ * Emits a type annotation of reified annotation [A] on local variables occupying [index] slots over the parallel
+ * [start]/[end] label ranges.
  */
 public inline fun <reified A : Annotation> CodeEmitter.localVariableAnnotation(
     target: AnnotationTarget,

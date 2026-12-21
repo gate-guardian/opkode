@@ -19,6 +19,16 @@ import org.objectweb.asm.Opcodes
 
 class ControlFlowSpec :
     FunSpec({
+        test("failed cases leave their keys available for retry") {
+            val scope = IntSwitchScope<CodeEmitter>()
+            scope.case(3) {}
+            shouldThrow<IllegalArgumentException> { scope.case(1..3) {} }
+            shouldThrow<IllegalArgumentException> { scope.case(1, 1) {} }
+            scope.case(sequenceOf(1, 2).constrainOnce().asIterable()) {}
+            scope.cases.size shouldBe 2
+            scope.keyToLabel.keys shouldBe setOf(1, 2, 3)
+        }
+
         test("untyped control flow preserves custom emitter receivers") {
             val visitor = object : MethodVisitor(Opcodes.ASM9) {}
             val custom =
@@ -367,12 +377,14 @@ class ControlFlowSpec :
             collectMethodOpcodes(verified, "denseSwitch")
                 .filter {
                     it == Opcodes.TABLESWITCH || it == Opcodes.LOOKUPSWITCH
-                }.shouldContainExactly(Opcodes.TABLESWITCH)
+                }
+                .shouldContainExactly(Opcodes.TABLESWITCH)
 
             collectMethodOpcodes(verified, "sparseSwitch")
                 .filter {
                     it == Opcodes.TABLESWITCH || it == Opcodes.LOOKUPSWITCH
-                }.shouldContainExactly(Opcodes.LOOKUPSWITCH)
+                }
+                .shouldContainExactly(Opcodes.LOOKUPSWITCH)
 
             val clazz = InMemoryClassLoader().defineAndVerify(verified)
             val dense = clazz.getMethod("denseSwitch", Int::class.javaPrimitiveType)
@@ -482,50 +494,51 @@ private fun collectMethodOpcodes(
     methodName: String,
 ): List<Int> {
     val opcodes = ArrayList<Int>()
-    ClassReader(bytecode).accept(
-        object : ClassVisitor(Opcodes.ASM9) {
-            override fun visitMethod(
-                access: Int,
-                name: String,
-                descriptor: String,
-                signature: String?,
-                exceptions: Array<out String>?,
-            ): MethodVisitor? {
-                if (name != methodName) {
-                    return null
+    ClassReader(bytecode)
+        .accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? {
+                    if (name != methodName) {
+                        return null
+                    }
+                    return object : MethodVisitor(Opcodes.ASM9) {
+                        override fun visitInsn(opcode: Int) {
+                            opcodes += opcode
+                        }
+
+                        override fun visitJumpInsn(
+                            opcode: Int,
+                            label: Label,
+                        ) {
+                            opcodes += opcode
+                        }
+
+                        override fun visitTableSwitchInsn(
+                            min: Int,
+                            max: Int,
+                            dflt: Label,
+                            vararg labels: Label,
+                        ) {
+                            opcodes += Opcodes.TABLESWITCH
+                        }
+
+                        override fun visitLookupSwitchInsn(
+                            dflt: Label,
+                            keys: IntArray,
+                            labels: Array<out Label>,
+                        ) {
+                            opcodes += Opcodes.LOOKUPSWITCH
+                        }
+                    }
                 }
-                return object : MethodVisitor(Opcodes.ASM9) {
-                    override fun visitInsn(opcode: Int) {
-                        opcodes += opcode
-                    }
-
-                    override fun visitJumpInsn(
-                        opcode: Int,
-                        label: Label,
-                    ) {
-                        opcodes += opcode
-                    }
-
-                    override fun visitTableSwitchInsn(
-                        min: Int,
-                        max: Int,
-                        dflt: Label,
-                        vararg labels: Label,
-                    ) {
-                        opcodes += Opcodes.TABLESWITCH
-                    }
-
-                    override fun visitLookupSwitchInsn(
-                        dflt: Label,
-                        keys: IntArray,
-                        labels: Array<out Label>,
-                    ) {
-                        opcodes += Opcodes.LOOKUPSWITCH
-                    }
-                }
-            }
-        },
-        0,
-    )
+            },
+            0,
+        )
     return opcodes
 }

@@ -4,6 +4,9 @@
 package dev.gateguardian.opkode.tree
 
 import dev.gateguardian.opkode.CodeEmitter
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.AbstractInsnNode
 import org.objectweb.asm.tree.FrameNode
@@ -14,13 +17,8 @@ import org.objectweb.asm.tree.LabelNode
 import org.objectweb.asm.tree.LdcInsnNode
 import org.objectweb.asm.tree.MethodNode
 import org.objectweb.asm.tree.TryCatchBlockNode
-import kotlin.contracts.ExperimentalContracts
-import kotlin.contracts.InvocationKind
-import kotlin.contracts.contract
 
-/**
- * Controls which pseudo-nodes inside a mutated `[first, last]` instruction range are kept intact.
- */
+/** Controls which pseudo-nodes inside a mutated `[first, last]` instruction range are kept intact. */
 public enum class RangePreservation {
     /** Keeps both interior [LabelNode]s and [FrameNode]s (safest default for jump/frame integrity). */
     LabelsAndFrames,
@@ -35,9 +33,9 @@ public enum class RangePreservation {
 /**
  * Builds an [InsnList] using [CodeEmitter] primitives (including structured control flow).
  *
- * Try/catch blocks declared by [block] (e.g. via `tryCatch { }`) have nowhere to land in a
- * bare [InsnList], so emitting them here fails fast; use the `InsnList` mutation overloads
- * accepting a `MutableList<TryCatchBlockNode>` — or the `MethodNode` variants — to merge them.
+ * Try/catch blocks declared by [block] (e.g. via `tryCatch { }`) have nowhere to land in a bare [InsnList], so emitting
+ * them here fails fast; use the `InsnList` mutation overloads accepting a `MutableList<TryCatchBlockNode>` — or the
+ * `MethodNode` variants — to merge them.
  */
 @OptIn(ExperimentalContracts::class)
 public fun buildInsnList(block: CodeEmitter.() -> Unit): InsnList {
@@ -50,7 +48,9 @@ public fun buildInsnList(block: CodeEmitter.() -> Unit): InsnList {
     return insns
 }
 
+@OptIn(ExperimentalContracts::class)
 private fun buildInsnBlock(block: CodeEmitter.() -> Unit): Pair<InsnList, List<TryCatchBlockNode>> {
+    contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     val node = MethodNode(Opcodes.ASM9)
     CodeEmitter(node).block()
     return node.instructions to node.tryCatchBlocks.orEmpty()
@@ -62,21 +62,18 @@ private fun MethodNode.requireTryCatchBlocks(): MutableList<TryCatchBlockNode> =
     tryCatchBlocks ?: ArrayList<TryCatchBlockNode>().also { tryCatchBlocks = it }
 
 /**
- * Emits the prebuilt [node] at the current position (`AbstractInsnNode.accept`). Use this to
- * splice hand-constructed, cloned, or captured instructions into an `emit { }` stream.
+ * Emits the prebuilt [node] at the current position (`AbstractInsnNode.accept`). Use this to splice hand-constructed,
+ * cloned, or captured instructions into an `emit { }` stream.
  */
 public fun CodeEmitter.emit(node: AbstractInsnNode): Unit = node.accept(mv)
 
 /**
- * Emits every node of [insns] at the current position (`InsnList.accept`), merging a captured
- * or rebuilt instruction fragment into an `emit { }` stream. The source list keeps its nodes —
- * they are visited, not moved.
+ * Emits every node of [insns] at the current position (`InsnList.accept`), merging a captured or rebuilt instruction
+ * fragment into an `emit { }` stream. The source list keeps its nodes — they are visited, not moved.
  */
 public fun CodeEmitter.emit(insns: InsnList): Unit = insns.accept(mv)
 
-/**
- * Appends instructions emitted by [block] to the end of this [InsnList].
- */
+/** Appends instructions emitted by [block] to the end of this [InsnList]. */
 @OptIn(ExperimentalContracts::class)
 public fun InsnList.add(block: CodeEmitter.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
@@ -84,8 +81,8 @@ public fun InsnList.add(block: CodeEmitter.() -> Unit) {
 }
 
 /**
- * Appends instructions emitted by [block] to the end of this [InsnList], merging any
- * try/catch blocks declared by [block] into [tryCatchBlocks].
+ * Appends instructions emitted by [block] to the end of this [InsnList], merging any try/catch blocks declared by
+ * [block] into [tryCatchBlocks].
  */
 @OptIn(ExperimentalContracts::class)
 public fun InsnList.add(
@@ -98,9 +95,7 @@ public fun InsnList.add(
     tryCatchBlocks.addAll(blocks)
 }
 
-/**
- * Inserts instructions emitted by [block] immediately before [anchor].
- */
+/** Inserts instructions emitted by [block] immediately before [anchor]. */
 @OptIn(ExperimentalContracts::class)
 public fun InsnList.insertBefore(
     anchor: AbstractInsnNode,
@@ -111,8 +106,8 @@ public fun InsnList.insertBefore(
 }
 
 /**
- * Inserts instructions emitted by [block] immediately before [anchor], merging any
- * try/catch blocks declared by [block] into [tryCatchBlocks].
+ * Inserts instructions emitted by [block] immediately before [anchor], merging any try/catch blocks declared by [block]
+ * into [tryCatchBlocks].
  */
 @OptIn(ExperimentalContracts::class)
 public fun InsnList.insertBefore(
@@ -126,9 +121,7 @@ public fun InsnList.insertBefore(
     tryCatchBlocks.addAll(blocks)
 }
 
-/**
- * Replaces a single [target] instruction with instructions emitted by [block].
- */
+/** Replaces a single [target] instruction with instructions emitted by [block]. */
 @OptIn(ExperimentalContracts::class)
 public fun InsnList.replace(
     target: AbstractInsnNode,
@@ -141,8 +134,8 @@ public fun InsnList.replace(
 }
 
 /**
- * Replaces a single [target] instruction with instructions emitted by [block], merging any
- * try/catch blocks declared by [block] into [tryCatchBlocks].
+ * Replaces a single [target] instruction with instructions emitted by [block], merging any try/catch blocks declared by
+ * [block] into [tryCatchBlocks].
  */
 @OptIn(ExperimentalContracts::class)
 public fun InsnList.replace(
@@ -159,8 +152,8 @@ public fun InsnList.replace(
 }
 
 /**
- * Replaces the inclusive instruction range `[first, last]` with [replacement], preserving
- * pseudo-nodes according to [preservation].
+ * Replaces the inclusive instruction range `[first, last]` with [replacement], preserving pseudo-nodes according to
+ * [preservation].
  */
 public fun InsnList.replaceRange(
     first: AbstractInsnNode,
@@ -173,9 +166,7 @@ public fun InsnList.replaceRange(
     removeNodesInRange(first, last, preservation)
 }
 
-/**
- * Replaces the inclusive instruction range `[first, last]` with instructions emitted by [block].
- */
+/** Replaces the inclusive instruction range `[first, last]` with instructions emitted by [block]. */
 @OptIn(ExperimentalContracts::class)
 public fun InsnList.replaceRange(
     first: AbstractInsnNode,
@@ -188,8 +179,8 @@ public fun InsnList.replaceRange(
 }
 
 /**
- * Replaces the inclusive instruction range `[first, last]` with instructions emitted by [block],
- * merging any try/catch blocks declared by [block] into [tryCatchBlocks].
+ * Replaces the inclusive instruction range `[first, last]` with instructions emitted by [block], merging any try/catch
+ * blocks declared by [block] into [tryCatchBlocks].
  */
 @OptIn(ExperimentalContracts::class)
 public fun InsnList.replaceRange(
@@ -206,8 +197,7 @@ public fun InsnList.replaceRange(
 }
 
 /**
- * Replaces all instructions spanned by [match] with [replacement], preserving pseudo-nodes
- * according to [preservation].
+ * Replaces all instructions spanned by [match] with [replacement], preserving pseudo-nodes according to [preservation].
  */
 public fun InsnList.replaceRange(
     match: InsnMatch,
@@ -215,9 +205,7 @@ public fun InsnList.replaceRange(
     preservation: RangePreservation = RangePreservation.LabelsAndFrames,
 ): Unit = replaceRange(match.first, match.last, replacement, preservation)
 
-/**
- * Replaces all instructions spanned by [match] with instructions emitted by [block].
- */
+/** Replaces all instructions spanned by [match] with instructions emitted by [block]. */
 @OptIn(ExperimentalContracts::class)
 public fun InsnList.replaceRange(
     match: InsnMatch,
@@ -229,8 +217,8 @@ public fun InsnList.replaceRange(
 }
 
 /**
- * Replaces all instructions spanned by [match] with instructions emitted by [block], merging any
- * try/catch blocks declared by [block] into [tryCatchBlocks].
+ * Replaces all instructions spanned by [match] with instructions emitted by [block], merging any try/catch blocks
+ * declared by [block] into [tryCatchBlocks].
  */
 @OptIn(ExperimentalContracts::class)
 public fun InsnList.replaceRange(
@@ -244,8 +232,8 @@ public fun InsnList.replaceRange(
 }
 
 /**
- * Appends instructions emitted by [block] to this method's instruction list, merging any
- * try/catch blocks declared by [block] into [MethodNode.tryCatchBlocks].
+ * Appends instructions emitted by [block] to this method's instruction list, merging any try/catch blocks declared by
+ * [block] into [MethodNode.tryCatchBlocks].
  *
  * Equivalent to `emit { }` on the node, named after the [InsnList] mutation operations.
  */
@@ -256,8 +244,8 @@ public fun MethodNode.addInsns(block: CodeEmitter.() -> Unit) {
 }
 
 /**
- * Inserts instructions emitted by [block] into this method immediately before [anchor], merging
- * any try/catch blocks declared by [block] into [MethodNode.tryCatchBlocks].
+ * Inserts instructions emitted by [block] into this method immediately before [anchor], merging any try/catch blocks
+ * declared by [block] into [MethodNode.tryCatchBlocks].
  */
 @OptIn(ExperimentalContracts::class)
 public fun MethodNode.insertInsnsBefore(
@@ -269,8 +257,8 @@ public fun MethodNode.insertInsnsBefore(
 }
 
 /**
- * Replaces a single [target] instruction in this method with instructions emitted by [block],
- * merging any try/catch blocks declared by [block] into [MethodNode.tryCatchBlocks].
+ * Replaces a single [target] instruction in this method with instructions emitted by [block], merging any try/catch
+ * blocks declared by [block] into [MethodNode.tryCatchBlocks].
  */
 @OptIn(ExperimentalContracts::class)
 public fun MethodNode.replaceInsn(
@@ -282,8 +270,8 @@ public fun MethodNode.replaceInsn(
 }
 
 /**
- * Replaces this method's inclusive instruction range `[first, last]` with instructions emitted
- * by [block], merging any try/catch blocks declared by [block] into [MethodNode.tryCatchBlocks].
+ * Replaces this method's inclusive instruction range `[first, last]` with instructions emitted by [block], merging any
+ * try/catch blocks declared by [block] into [MethodNode.tryCatchBlocks].
  */
 @OptIn(ExperimentalContracts::class)
 public fun MethodNode.replaceInsnRange(
@@ -297,8 +285,8 @@ public fun MethodNode.replaceInsnRange(
 }
 
 /**
- * Replaces all instructions spanned by [match] in this method with instructions emitted by
- * [block], merging any try/catch blocks declared by [block] into [MethodNode.tryCatchBlocks].
+ * Replaces all instructions spanned by [match] in this method with instructions emitted by [block], merging any
+ * try/catch blocks declared by [block] into [MethodNode.tryCatchBlocks].
  */
 @OptIn(ExperimentalContracts::class)
 public fun MethodNode.replaceInsnRange(
@@ -310,10 +298,7 @@ public fun MethodNode.replaceInsnRange(
     instructions.replaceRange(match, requireTryCatchBlocks(), preservation, block)
 }
 
-/**
- * Removes instructions in the inclusive range `[first, last]`, preserving pseudo-nodes according
- * to [preservation].
- */
+/** Removes instructions in the inclusive range `[first, last]`, preserving pseudo-nodes according to [preservation]. */
 public fun InsnList.removeRange(
     first: AbstractInsnNode,
     last: AbstractInsnNode,
@@ -323,9 +308,7 @@ public fun InsnList.removeRange(
     removeNodesInRange(first, last, preservation)
 }
 
-/**
- * Removes all instructions spanned by [match], preserving pseudo-nodes according to [preservation].
- */
+/** Removes all instructions spanned by [match], preserving pseudo-nodes according to [preservation]. */
 public fun InsnList.removeRange(
     match: InsnMatch,
     preservation: RangePreservation = RangePreservation.LabelsAndFrames,
@@ -367,9 +350,8 @@ private fun InsnList.removeNodesInRange(
 }
 
 /**
- * Builds the single [AbstractInsnNode] that pushes [value] with the most compact encoding
- * (`ICONST_*` → `BIPUSH` → `SIPUSH` → `LDC`), mirroring [CodeEmitter.push] for tree-side
- * construction.
+ * Builds the single [AbstractInsnNode] that pushes [value] with the most compact encoding (`ICONST_*` → `BIPUSH` →
+ * `SIPUSH` → `LDC`), mirroring [CodeEmitter.push] for tree-side construction.
  */
 public fun pushInsn(value: Int): AbstractInsnNode =
     when (value) {
@@ -380,8 +362,8 @@ public fun pushInsn(value: Int): AbstractInsnNode =
     }
 
 /**
- * Builds the single [AbstractInsnNode] that pushes [value] (`LCONST_*` or `LDC`), mirroring
- * [CodeEmitter.push] for tree-side construction.
+ * Builds the single [AbstractInsnNode] that pushes [value] (`LCONST_*` or `LDC`), mirroring [CodeEmitter.push] for
+ * tree-side construction.
  */
 public fun pushInsn(value: Long): AbstractInsnNode =
     when (value) {
@@ -391,9 +373,8 @@ public fun pushInsn(value: Long): AbstractInsnNode =
     }
 
 /**
- * Builds the single [AbstractInsnNode] that pushes [value] (`FCONST_*` or `LDC`), mirroring
- * [CodeEmitter.push] for tree-side construction. `-0.0f` goes through `LDC` to preserve its
- * sign bit.
+ * Builds the single [AbstractInsnNode] that pushes [value] (`FCONST_*` or `LDC`), mirroring [CodeEmitter.push] for
+ * tree-side construction. `-0.0f` goes through `LDC` to preserve its sign bit.
  */
 public fun pushInsn(value: Float): AbstractInsnNode =
     when {
@@ -404,9 +385,8 @@ public fun pushInsn(value: Float): AbstractInsnNode =
     }
 
 /**
- * Builds the single [AbstractInsnNode] that pushes [value] (`DCONST_*` or `LDC`), mirroring
- * [CodeEmitter.push] for tree-side construction. `-0.0` goes through `LDC` to preserve its
- * sign bit.
+ * Builds the single [AbstractInsnNode] that pushes [value] (`DCONST_*` or `LDC`), mirroring [CodeEmitter.push] for
+ * tree-side construction. `-0.0` goes through `LDC` to preserve its sign bit.
  */
 public fun pushInsn(value: Double): AbstractInsnNode =
     when {

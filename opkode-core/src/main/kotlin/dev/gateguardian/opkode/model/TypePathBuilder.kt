@@ -3,14 +3,14 @@
 package dev.gateguardian.opkode.model
 
 import dev.gateguardian.opkode.BytecodeDsl
-import org.objectweb.asm.TypePath
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
+import org.objectweb.asm.TypePath
 
 /**
- * DSL builder for a JVMS `type_path` (§4.7.20.2) locating a type annotation inside a
- * composite type (generic arguments, array dimensions, inner classes, wildcards).
+ * DSL builder for a JVMS `type_path` (§4.7.20.2) locating a type annotation inside a composite type (generic arguments,
+ * array dimensions, inner classes, wildcards).
  */
 @BytecodeDsl
 public class TypePathBuilder internal constructor() {
@@ -43,8 +43,8 @@ public class TypePathBuilder internal constructor() {
 }
 
 /**
- * Builds an ASM [TypePath] locating a type annotation inside a composite type; an empty
- * block yields `null` (the annotation sits at the outermost type).
+ * Builds an ASM [TypePath] locating a type annotation inside a composite type; an empty block yields `null` (the
+ * annotation sits at the outermost type).
  */
 @OptIn(ExperimentalContracts::class)
 public fun typePath(block: TypePathBuilder.() -> Unit): TypePath? {

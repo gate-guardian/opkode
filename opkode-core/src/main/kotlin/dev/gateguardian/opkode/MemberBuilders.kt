@@ -1,35 +1,27 @@
-@file:Suppress("TooManyFunctions", "MatchingDeclarationName")
-
 package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.model.AnnotationTarget
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.ParameterAccess
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.RecordComponentVisitor
 import org.objectweb.asm.TypePath
-import kotlin.contracts.ExperimentalContracts
-import kotlin.contracts.InvocationKind
-import kotlin.contracts.contract
 
-/**
- * DSL scope for declaring annotations and type annotations on a field inside `ClassBuilder.field`.
- */
+/** DSL scope for declaring annotations and type annotations on a field inside `ClassBuilder.field`. */
 @BytecodeDsl
-public class FieldBuilder internal constructor(
-    public val fv: FieldVisitor,
-) : AnnotatableBuilder {
+public class FieldBuilder internal constructor(public val fv: FieldVisitor) : AnnotatableBuilder {
     override fun annotation(
         type: InternalName,
         visible: Boolean,
         block: AnnotationBuilder.() -> Unit,
     ): Unit = fv.annotate(type, visible, block)
 
-    /**
-     * Emits a field-level type annotation (`visitTypeAnnotation`).
-     */
+    /** Emits a field-level type annotation (`visitTypeAnnotation`). */
     public fun typeAnnotation(
         target: AnnotationTarget,
         path: TypePath? = null,
@@ -38,9 +30,7 @@ public class FieldBuilder internal constructor(
         block: AnnotationBuilder.() -> Unit = {},
     ): Unit = fv.emitTypeAnnotation(target, path, type, visible, block)
 
-    /**
-     * Emits a reified field-level type annotation of annotation class [A].
-     */
+    /** Emits a reified field-level type annotation of annotation class [A]. */
     public inline fun <reified A : Annotation> typeAnnotation(
         target: AnnotationTarget,
         path: TypePath? = null,
@@ -48,9 +38,7 @@ public class FieldBuilder internal constructor(
         noinline block: AnnotationBuilder.() -> Unit = {},
     ): Unit = typeAnnotation(target, path, InternalName.of<A>(), visible, block)
 
-    /**
-     * Emits a custom field-level `attribute_info` entry (JVMS §4.7) not modeled by the DSL.
-     */
+    /** Emits a custom field-level `attribute_info` entry (JVMS §4.7) not modeled by the DSL. */
     public fun attribute(
         name: String,
         data: ByteArray,
@@ -62,18 +50,14 @@ public class FieldBuilder internal constructor(
  * `ClassBuilder.recordComponent`.
  */
 @BytecodeDsl
-public class RecordComponentBuilder internal constructor(
-    public val rcv: RecordComponentVisitor,
-) : AnnotatableBuilder {
+public class RecordComponentBuilder internal constructor(public val rcv: RecordComponentVisitor) : AnnotatableBuilder {
     override fun annotation(
         type: InternalName,
         visible: Boolean,
         block: AnnotationBuilder.() -> Unit,
     ): Unit = rcv.annotate(type, visible, block)
 
-    /**
-     * Emits a record-component type annotation (`visitTypeAnnotation`).
-     */
+    /** Emits a record-component type annotation (`visitTypeAnnotation`). */
     public fun typeAnnotation(
         target: AnnotationTarget,
         path: TypePath? = null,
@@ -82,9 +66,7 @@ public class RecordComponentBuilder internal constructor(
         block: AnnotationBuilder.() -> Unit = {},
     ): Unit = rcv.emitTypeAnnotation(target, path, type, visible, block)
 
-    /**
-     * Emits a reified record-component type annotation of annotation class [A].
-     */
+    /** Emits a reified record-component type annotation of annotation class [A]. */
     public inline fun <reified A : Annotation> typeAnnotation(
         target: AnnotationTarget,
         path: TypePath? = null,
@@ -92,9 +74,7 @@ public class RecordComponentBuilder internal constructor(
         noinline block: AnnotationBuilder.() -> Unit = {},
     ): Unit = typeAnnotation(target, path, InternalName.of<A>(), visible, block)
 
-    /**
-     * Emits a custom record-component `attribute_info` entry (JVMS §4.7) not modeled by the DSL.
-     */
+    /** Emits a custom record-component `attribute_info` entry (JVMS §4.7) not modeled by the DSL. */
     public fun attribute(
         name: String,
         data: ByteArray,
@@ -102,11 +82,12 @@ public class RecordComponentBuilder internal constructor(
 }
 
 /**
- * DSL scope for declaring annotations, type annotations, parameter metadata, and `@interface`
- * `AnnotationDefault` values on bodyless (`abstract` / `native`) methods.
+ * DSL scope for declaring annotations, type annotations, parameter metadata, and `@interface` `AnnotationDefault`
+ * values on bodyless (`abstract` / `native`) methods.
  */
 @BytecodeDsl
-public class MethodHeaderBuilder internal constructor(
+public class MethodHeaderBuilder
+internal constructor(
     public val mv: MethodVisitor,
     public val descriptor: MethodDescriptor,
 ) : AnnotatableBuilder {
@@ -116,9 +97,7 @@ public class MethodHeaderBuilder internal constructor(
         block: AnnotationBuilder.() -> Unit,
     ): Unit = mv.annotate(type, visible, block)
 
-    /**
-     * Emits an annotation onto parameter [parameterIndex].
-     */
+    /** Emits an annotation onto parameter [parameterIndex]. */
     public fun paramAnnotation(
         parameterIndex: Int,
         type: InternalName,
@@ -129,18 +108,14 @@ public class MethodHeaderBuilder internal constructor(
         mv.emitParameterAnnotation(parameterIndex, type, visible, block)
     }
 
-    /**
-     * Emits a reified annotation of annotation class [A] onto parameter [parameterIndex].
-     */
+    /** Emits a reified annotation of annotation class [A] onto parameter [parameterIndex]. */
     public inline fun <reified A : Annotation> paramAnnotation(
         parameterIndex: Int,
         visible: Boolean = true,
         noinline block: AnnotationBuilder.() -> Unit = {},
     ): Unit = paramAnnotation(parameterIndex, InternalName.of<A>(), visible, block)
 
-    /**
-     * Emits a method-level type annotation (`visitTypeAnnotation`).
-     */
+    /** Emits a method-level type annotation (`visitTypeAnnotation`). */
     public fun typeAnnotation(
         target: AnnotationTarget,
         path: TypePath? = null,
@@ -149,9 +124,7 @@ public class MethodHeaderBuilder internal constructor(
         block: AnnotationBuilder.() -> Unit = {},
     ): Unit = mv.emitTypeAnnotation(target, path, type, visible, block)
 
-    /**
-     * Emits a reified method-level type annotation of annotation class [A].
-     */
+    /** Emits a reified method-level type annotation of annotation class [A]. */
     public inline fun <reified A : Annotation> typeAnnotation(
         target: AnnotationTarget,
         path: TypePath? = null,
@@ -159,25 +132,19 @@ public class MethodHeaderBuilder internal constructor(
         noinline block: AnnotationBuilder.() -> Unit = {},
     ): Unit = typeAnnotation(target, path, InternalName.of<A>(), visible, block)
 
-    /**
-     * Records a `MethodParameters` entry (`visitParameter`).
-     */
+    /** Records a `MethodParameters` entry (`visitParameter`). */
     public fun paramInfo(
         name: String?,
         access: ParameterAccess = ParameterAccess.None,
     ): Unit = mv.visitParameter(name, access.raw)
 
-    /**
-     * Emits a custom method-level `attribute_info` entry (JVMS §4.7) not modeled by the DSL.
-     */
+    /** Emits a custom method-level `attribute_info` entry (JVMS §4.7) not modeled by the DSL. */
     public fun attribute(
         name: String,
         data: ByteArray,
     ): Unit = mv.visitAttribute(rawAttribute(name, data))
 
-    /**
-     * Emits the `AnnotationDefault` attribute on an `@interface` method using [AnnotationDefaultBuilder].
-     */
+    /** Emits the `AnnotationDefault` attribute on an `@interface` method using [AnnotationDefaultBuilder]. */
     @OptIn(ExperimentalContracts::class)
     public fun defaultValue(block: AnnotationDefaultBuilder.() -> Unit) {
         contract { callsInPlace(block, InvocationKind.AT_MOST_ONCE) }

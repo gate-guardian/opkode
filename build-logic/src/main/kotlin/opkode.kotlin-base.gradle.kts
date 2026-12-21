@@ -5,28 +5,24 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
-    id("com.diffplug.spotless")
+    id("opkode.spotless")
     id("dev.detekt")
 }
 
-group = providers.gradleProperty("GROUP").get()
-version = providers.gradleProperty("VERSION_NAME").get()
-
 val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
-val ktlintVersion = libs.findVersion("ktlint").get().requiredVersion
 
 java {
     sourceCompatibility = JavaVersion.VERSION_1_8
     targetCompatibility = JavaVersion.VERSION_1_8
 }
 
-tasks.named<JavaCompile>("compileJava") {
-    options.release.set(8)
-    options.compilerArgs.add("-Xlint:-options")
-}
-
 tasks.withType<JavaCompile>().configureEach {
-    if (name != "compileJava") options.release.set(17)
+    if (name == "compileJava") {
+        options.release.set(8)
+        options.compilerArgs.add("-Xlint:-options")
+    } else {
+        options.release.set(17)
+    }
 }
 
 kotlin {
@@ -37,16 +33,11 @@ kotlin {
     }
 }
 
-tasks.named<KotlinJvmCompile>("compileKotlin") {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_1_8)
-        freeCompilerArgs.add("-Xjdk-release=8")
-    }
-}
-
 tasks.withType<KotlinJvmCompile>().configureEach {
+    val main = name == "compileKotlin"
     compilerOptions {
-        if (name != "compileKotlin") jvmTarget.set(JvmTarget.JVM_17)
+        jvmTarget.set(if (main) JvmTarget.JVM_1_8 else JvmTarget.JVM_17)
+        if (main) freeCompilerArgs.add("-Xjdk-release=8")
     }
 }
 
@@ -59,22 +50,8 @@ tasks.withType<Test>().configureEach {
     useJUnitPlatform()
 }
 
-spotless {
-    kotlin {
-        target("src/**/*.kt")
-        targetExclude("build/**/*.kt")
-        ktlint(ktlintVersion)
-    }
-    kotlinGradle {
-        target("*.gradle.kts")
-        targetExclude("build/**/*.kts")
-        ktlint(ktlintVersion)
-    }
-}
-
 detekt {
     buildUponDefaultConfig.set(true)
-    allRules.set(false)
     parallel.set(true)
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
 }

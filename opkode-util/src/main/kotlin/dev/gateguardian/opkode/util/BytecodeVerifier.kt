@@ -13,6 +13,9 @@ import dev.gateguardian.opkode.model.ClassVersion
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
+import java.io.PrintWriter
+import java.io.StringWriter
+import java.util.Collections
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
@@ -28,24 +31,19 @@ import org.objectweb.asm.tree.analysis.SimpleVerifier
 import org.objectweb.asm.util.CheckClassAdapter
 import org.objectweb.asm.util.Textifier
 import org.objectweb.asm.util.TraceMethodVisitor
-import java.io.PrintWriter
-import java.io.StringWriter
-import java.util.Collections
 
 private const val CLASS_MINOR_OFFSET: Int = 4
 private const val CLASS_MAJOR_OFFSET: Int = 6
 
-/**
- * Thrown when ASM structural, frame, or data-flow bytecode verification fails.
- */
+/** Thrown when ASM structural, frame, or data-flow bytecode verification fails. */
 public class BytecodeVerificationException(
     message: String,
     cause: Throwable? = null,
 ) : AssertionError(message, cause)
 
 /**
- * Classfile-level attributes introduced in newer JVM releases that bytecode-backporting tools may
- * deliberately retain in downgraded classfiles.
+ * Classfile-level attributes introduced in newer JVM releases that bytecode-backporting tools may deliberately retain
+ * in downgraded classfiles.
  */
 public enum class ClassAttribute {
     /** Java 11+ `NestHost` and `NestMembers` attributes. */
@@ -58,9 +56,7 @@ public enum class ClassAttribute {
     PermittedSubclasses,
 }
 
-/**
- * Immutable configuration for [BytecodeVerifier].
- */
+/** Immutable configuration for [BytecodeVerifier]. */
 @Suppress("LongParameterList")
 public class VerificationOptions(
     public val computeFrames: Boolean = true,
@@ -72,9 +68,7 @@ public class VerificationOptions(
 ) {
     public val allowedLegacyAttributes: Set<ClassAttribute> = allowedLegacyAttributes.toSet()
 
-    /**
-     * Returns a modified copy of these options with the specified properties replaced.
-     */
+    /** Returns a modified copy of these options with the specified properties replaced. */
     public fun copy(
         computeFrames: Boolean = this.computeFrames,
         hierarchy: ClassHierarchy = this.hierarchy,
@@ -94,15 +88,13 @@ public class VerificationOptions(
 
     override fun equals(other: Any?): Boolean =
         this === other ||
-            (
-                other is VerificationOptions &&
-                    computeFrames == other.computeFrames &&
-                    hierarchy == other.hierarchy &&
-                    checkDataFlow == other.checkDataFlow &&
-                    minVersion == other.minVersion &&
-                    maxVersion == other.maxVersion &&
-                    allowedLegacyAttributes == other.allowedLegacyAttributes
-            )
+            (other is VerificationOptions &&
+                computeFrames == other.computeFrames &&
+                hierarchy == other.hierarchy &&
+                checkDataFlow == other.checkDataFlow &&
+                minVersion == other.minVersion &&
+                maxVersion == other.maxVersion &&
+                allowedLegacyAttributes == other.allowedLegacyAttributes)
 
     override fun hashCode(): Int {
         var result = computeFrames.hashCode()
@@ -121,36 +113,31 @@ public class VerificationOptions(
 
     public companion object {
         /**
-         * Default [VerificationOptions] using `COMPUTE_FRAMES`, [ClassHierarchy.Default],
-         * strict hierarchy checks, and full data-flow verification.
+         * Default [VerificationOptions] using `COMPUTE_FRAMES`, [ClassHierarchy.Default], strict hierarchy checks, and
+         * full data-flow verification.
          */
         public val Default: VerificationOptions = VerificationOptions()
 
-        /**
-         * Legacy pre-Java 6 [VerificationOptions] using `COMPUTE_MAXS` instead of `COMPUTE_FRAMES`.
-         */
+        /** Legacy pre-Java 6 [VerificationOptions] using `COMPUTE_MAXS` instead of `COMPUTE_FRAMES`. */
         public val Legacy: VerificationOptions = VerificationOptions(computeFrames = false)
     }
 }
 
 /**
- * Non-reflective ASM bytecode verification utilities combining [CheckClassAdapter],
- * [HierarchyClassWriter] frame computation, version bounds, and [ClassHierarchy]-backed
- * data-flow analysis.
+ * Non-reflective ASM bytecode verification utilities combining [CheckClassAdapter], [HierarchyClassWriter] frame
+ * computation, version bounds, and [ClassHierarchy]-backed data-flow analysis.
  */
 public object BytecodeVerifier {
     /**
-     * Verifies [bytecode] using [options] (`COMPUTE_FRAMES` / `COMPUTE_MAXS`, version bounds,
-     * legacy attribute allowances, and data-flow verification).
+     * Verifies [bytecode] using [options] (`COMPUTE_FRAMES` / `COMPUTE_MAXS`, version bounds, legacy attribute
+     * allowances, and data-flow verification).
      */
     public fun verify(
         bytecode: ByteArray,
         options: VerificationOptions = VerificationOptions.Default,
     ): ByteArray = verifyInternal(bytecode, options)
 
-    /**
-     * Serializes and verifies a [ClassNode] using [options].
-     */
+    /** Serializes and verifies a [ClassNode] using [options]. */
     public fun verify(
         classNode: ClassNode,
         options: VerificationOptions = VerificationOptions.Default,
@@ -171,7 +158,7 @@ public object BytecodeVerifier {
                     checkDataFlow = options.checkDataFlow,
                     options = options,
                     enforceVersionBounds = true,
-                ),
+                )
             )
         }
         val output = writer.toByteArray()
@@ -182,8 +169,8 @@ public object BytecodeVerifier {
     }
 
     /**
-     * Runs multi-error verification on [bytecode] without aborting on the first failure,
-     * returning all [VerificationDiagnostic]s across header, structural, and method data-flow phases.
+     * Runs multi-error verification on [bytecode] without aborting on the first failure, returning all
+     * [VerificationDiagnostic]s across header, structural, and method data-flow phases.
      */
     public fun diagnose(
         bytecode: ByteArray,
@@ -216,8 +203,8 @@ public object BytecodeVerifier {
     }
 
     /**
-     * Runs multi-error verification on [classNode] without aborting on the first failure,
-     * returning all [VerificationDiagnostic]s across header, structural, and method data-flow phases.
+     * Runs multi-error verification on [classNode] without aborting on the first failure, returning all
+     * [VerificationDiagnostic]s across header, structural, and method data-flow phases.
      */
     public fun diagnose(
         classNode: ClassNode,
@@ -237,7 +224,7 @@ public object BytecodeVerifier {
                         checkDataFlow = false,
                         options = options,
                         enforceVersionBounds = false,
-                    ),
+                    )
                 )
             }
         if (options.checkDataFlow) {
@@ -258,15 +245,16 @@ public object BytecodeVerifier {
         val effectiveHierarchy = options.hierarchy.withSelf(selfInfo)
         val writer = createWriter(options.computeFrames, effectiveHierarchy)
         runStructuralCheck("Bytecode") {
-            ClassReader(bytecode).accept(
-                VerificationClassAdapter(
-                    downstream = writer,
-                    checkDataFlow = options.checkDataFlow,
-                    options = options,
-                    enforceVersionBounds = true,
-                ),
-                0,
-            )
+            ClassReader(bytecode)
+                .accept(
+                    VerificationClassAdapter(
+                        downstream = writer,
+                        checkDataFlow = options.checkDataFlow,
+                        options = options,
+                        enforceVersionBounds = true,
+                    ),
+                    0,
+                )
         }
         val output = writer.toByteArray()
         if (options.checkDataFlow) {
@@ -301,15 +289,16 @@ public object BytecodeVerifier {
     ) {
         val cn = ClassNode()
         runStructuralCheck("Bytecode") {
-            ClassReader(bytecode).accept(
-                VerificationClassAdapter(
-                    downstream = cn,
-                    checkDataFlow = false,
-                    options = options,
-                    enforceVersionBounds = false,
-                ),
-                ClassReader.SKIP_DEBUG,
-            )
+            ClassReader(bytecode)
+                .accept(
+                    VerificationClassAdapter(
+                        downstream = cn,
+                        checkDataFlow = false,
+                        options = options,
+                        enforceVersionBounds = false,
+                    ),
+                    ClassReader.SKIP_DEBUG,
+                )
         }
         val classType = Type.getObjectType(cn.name)
         val superType = cn.superName?.let(Type::getObjectType)
@@ -382,7 +371,7 @@ public object BytecodeVerifier {
                     phase = VerificationPhase.Header,
                     message = ex.message ?: "Malformed classfile header.",
                     cause = ex,
-                ),
+                )
             )
             null
         }
@@ -405,7 +394,7 @@ public object BytecodeVerifier {
                     phase = VerificationPhase.Header,
                     message = ex.message ?: "Invalid ClassNode header.",
                     cause = ex,
-                ),
+                )
             )
             null
         }
@@ -425,7 +414,7 @@ public object BytecodeVerifier {
                     message = ex.message ?: "Invalid ClassNode version $rawVersion.",
                     owner = owner,
                     cause = ex,
-                ),
+                )
             )
         }
     }
@@ -443,7 +432,7 @@ public object BytecodeVerifier {
                         phase = VerificationPhase.Header,
                         message = "Class '${owner.value}' version $actualVersion is below minimum required $min.",
                         owner = owner,
-                    ),
+                    )
                 )
             }
         }
@@ -454,7 +443,7 @@ public object BytecodeVerifier {
                         phase = VerificationPhase.Header,
                         message = "Class '${owner.value}' version $actualVersion exceeds maximum allowed $max.",
                         owner = owner,
-                    ),
+                    )
                 )
             }
         }
@@ -477,7 +466,7 @@ public object BytecodeVerifier {
                     ex.message ?: "$subject structural check failed.",
                     owner = owner,
                     cause = ex,
-                ),
+                )
             )
             false
         } catch (ex: IllegalStateException) {
@@ -487,7 +476,7 @@ public object BytecodeVerifier {
                     ex.message ?: "$subject structural check failed.",
                     owner = owner,
                     cause = ex,
-                ),
+                )
             )
             false
         } catch (ex: IndexOutOfBoundsException) {
@@ -497,7 +486,7 @@ public object BytecodeVerifier {
                     ex.message ?: "$subject frame computation failed.",
                     owner = owner,
                     cause = ex,
-                ),
+                )
             )
             false
         } catch (ex: ClassResolutionException) {
@@ -507,7 +496,7 @@ public object BytecodeVerifier {
                     ex.message ?: "$subject hierarchy resolution failed.",
                     owner = owner,
                     cause = ex,
-                ),
+                )
             )
             false
         }
@@ -522,15 +511,16 @@ public object BytecodeVerifier {
         val cn = ClassNode()
         val parsed =
             runDiagnosticStructure("Bytecode", owner, diagnostics) {
-                ClassReader(bytecode).accept(
-                    VerificationClassAdapter(
-                        downstream = cn,
-                        checkDataFlow = false,
-                        options = options,
-                        enforceVersionBounds = false,
-                    ),
-                    ClassReader.SKIP_DEBUG,
-                )
+                ClassReader(bytecode)
+                    .accept(
+                        VerificationClassAdapter(
+                            downstream = cn,
+                            checkDataFlow = false,
+                            options = options,
+                            enforceVersionBounds = false,
+                        ),
+                        ClassReader.SKIP_DEBUG,
+                    )
             }
         if (parsed) {
             collectClassNodeDataFlowDiagnostics(cn, hierarchy, diagnostics)
@@ -582,7 +572,7 @@ public object BytecodeVerifier {
                     methodDescriptor = descriptor,
                     instructionIndex = insnIndex,
                     cause = ex,
-                ),
+                )
             )
         } catch (ex: ClassResolutionException) {
             diagnostics.add(
@@ -593,7 +583,7 @@ public object BytecodeVerifier {
                     methodName = method.name,
                     methodDescriptor = descriptor,
                     cause = ex,
-                ),
+                )
             )
         } catch (ex: IllegalArgumentException) {
             diagnostics.add(dataFlowDiagnostic(owner, method, descriptor, ex))
@@ -641,14 +631,14 @@ private class VerificationClassAdapter(
             options.minVersion?.let { min ->
                 if (actualVersion < min) {
                     throw BytecodeVerificationException(
-                        "Class '$name' version $actualVersion is below minimum required $min.",
+                        "Class '$name' version $actualVersion is below minimum required $min."
                     )
                 }
             }
             options.maxVersion?.let { max ->
                 if (actualVersion > max) {
                     throw BytecodeVerificationException(
-                        "Class '$name' version $actualVersion exceeds maximum allowed $max.",
+                        "Class '$name' version $actualVersion exceeds maximum allowed $max."
                     )
                 }
             }
@@ -790,7 +780,7 @@ private class HierarchySimpleVerifier(
 
     override fun getClass(type: Type): Class<*> =
         throw UnsupportedOperationException(
-            "HierarchySimpleVerifier does not load classes reflectively (requested '${type.className}').",
+            "HierarchySimpleVerifier does not load classes reflectively (requested '${type.className}')."
         )
 
     private fun unwrapArrayType(
@@ -818,28 +808,20 @@ private class HierarchySimpleVerifier(
     }
 }
 
-/**
- * Verifies these JVM classfile bytes using [BytecodeVerifier.verify] with [options].
- */
+/** Verifies these JVM classfile bytes using [BytecodeVerifier.verify] with [options]. */
 public fun ByteArray.verify(options: VerificationOptions = VerificationOptions.Default): ByteArray =
     BytecodeVerifier.verify(this, options)
 
-/**
- * Serializes and verifies this [ClassNode] using [BytecodeVerifier.verify] with [options].
- */
+/** Serializes and verifies this [ClassNode] using [BytecodeVerifier.verify] with [options]. */
 public fun ClassNode.verify(options: VerificationOptions = VerificationOptions.Default): ByteArray =
     BytecodeVerifier.verify(this, options)
 
-/**
- * Runs multi-error verification on these JVM classfile bytes using [BytecodeVerifier.diagnose].
- */
+/** Runs multi-error verification on these JVM classfile bytes using [BytecodeVerifier.diagnose]. */
 public fun ByteArray.diagnose(
-    options: VerificationOptions = VerificationOptions.Default,
+    options: VerificationOptions = VerificationOptions.Default
 ): List<VerificationDiagnostic> = BytecodeVerifier.diagnose(this, options)
 
-/**
- * Runs multi-error verification on this [ClassNode] using [BytecodeVerifier.diagnose].
- */
+/** Runs multi-error verification on this [ClassNode] using [BytecodeVerifier.diagnose]. */
 public fun ClassNode.diagnose(
-    options: VerificationOptions = VerificationOptions.Default,
+    options: VerificationOptions = VerificationOptions.Default
 ): List<VerificationDiagnostic> = BytecodeVerifier.diagnose(this, options)

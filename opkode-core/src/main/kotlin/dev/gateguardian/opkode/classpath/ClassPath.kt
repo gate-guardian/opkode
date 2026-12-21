@@ -9,64 +9,52 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Resource-owning [ClassFileSource] representing a classfile container (directory, JAR / MRJAR,
- * `.jmod`, `jrt:/` runtime image, JDK home, or `ct.sym` release stub archive) with entry enumeration.
+ * Resource-owning [ClassFileSource] representing a classfile container (directory, JAR / MRJAR, `.jmod`, `jrt:/`
+ * runtime image, JDK home, or `ct.sym` release stub archive) with entry enumeration.
  */
-public interface ClassPath :
-    ClassFileSource,
-    Closeable {
+public interface ClassPath : ClassFileSource, Closeable {
     /**
-     * Returns all class [InternalName]s exposed by this container (excluding `module-info` and
-     * internal metadata entries).
+     * Returns all class [InternalName]s exposed by this container (excluding `module-info` and internal metadata
+     * entries).
      */
     public fun entries(): Set<InternalName>
 
-    /**
-     * Chains this container with [fallback], querying [fallback] on misses and closing both on [close].
-     */
+    /** Chains this container with [fallback], querying [fallback] on misses and closing both on [close]. */
     public operator fun plus(fallback: ClassPath): ClassPath = combineClassPaths(this, fallback)
 
     override fun close()
 
     public companion object {
-        /**
-         * An empty [ClassPath] resolving nothing and owning no resources.
-         */
+        /** An empty [ClassPath] resolving nothing and owning no resources. */
         public val Empty: ClassPath = EmptyClassPath
 
-        /**
-         * Opens a directory-backed [ClassPath] rooted at [root].
-         */
+        /** Opens a directory-backed [ClassPath] rooted at [root]. */
         public fun ofDirectory(root: Path): ClassPath = DirectoryClassPath(root)
 
         /**
-         * Opens a JAR or ZIP [ClassPath] at [path], honoring Multi-Release JAR (JEP 238) overrides
-         * up to [targetVersion] (defaults to [ClassVersion.currentRuntime]).
+         * Opens a JAR or ZIP [ClassPath] at [path], honoring Multi-Release JAR (JEP 238) overrides up to
+         * [targetVersion] (defaults to [ClassVersion.currentRuntime]).
          */
         public fun ofJar(
             path: Path,
             targetVersion: ClassVersion = ClassVersion.currentRuntime(),
         ): ClassPath = JarClassPath(path, targetVersion)
 
-        /**
-         * Opens a `.jmod` archive [ClassPath] at [path] (reading from `classes/`).
-         */
+        /** Opens a `.jmod` archive [ClassPath] at [path] (reading from `classes/`). */
         public fun ofJmod(path: Path): ClassPath = JmodClassPath(path)
 
-        /**
-         * Opens a non-closing [ClassPath] over the running JVM's `jrt:/` runtime image (Java 9+).
-         */
+        /** Opens a non-closing [ClassPath] over the running JVM's `jrt:/` runtime image (Java 9+). */
         public fun ofJrt(): ClassPath = openCurrentJrtClassPath()
 
         /**
-         * Opens a [ClassPath] over an external or current JDK home directory [jdkHome], supporting
-         * both Java 9+ modular images (`lib/modules` + `lib/jrt-fs.jar`) and Java 8 (`jre/lib/rt.jar`).
+         * Opens a [ClassPath] over an external or current JDK home directory [jdkHome], supporting both Java 9+ modular
+         * images (`lib/modules` + `lib/jrt-fs.jar`) and Java 8 (`jre/lib/rt.jar`).
          */
         public fun ofJdkHome(jdkHome: Path): ClassPath = openJdkHomeClassPath(jdkHome)
 
         /**
-         * Opens historical JDK platform stubs for [targetVersion] from `lib/ct.sym` under [jdkHome]
-         * (defaults to `java.home`).
+         * Opens historical JDK platform stubs for [targetVersion] from `lib/ct.sym` under [jdkHome] (defaults to
+         * `java.home`).
          */
         public fun ofJdkRelease(
             targetVersion: ClassVersion,
@@ -74,8 +62,8 @@ public interface ClassPath :
         ): ClassPath = openJdkReleaseClassPath(targetVersion, jdkHome)
 
         /**
-         * Opens and combines [paths] in order, auto-detecting directories, JAR/ZIP archives
-         * (with MRJAR [targetVersion]), `.jmod` files, and JDK home directories.
+         * Opens and combines [paths] in order, auto-detecting directories, JAR/ZIP archives (with MRJAR
+         * [targetVersion]), `.jmod` files, and JDK home directories.
          */
         public fun of(
             vararg paths: Path,
@@ -83,8 +71,8 @@ public interface ClassPath :
         ): ClassPath = of(paths.asList(), targetVersion)
 
         /**
-         * Opens and combines [paths] in order, auto-detecting directories, JAR/ZIP archives
-         * (with MRJAR [targetVersion]), `.jmod` files, and JDK home directories.
+         * Opens and combines [paths] in order, auto-detecting directories, JAR/ZIP archives (with MRJAR
+         * [targetVersion]), `.jmod` files, and JDK home directories.
          */
         @Suppress("TooGenericExceptionCaught")
         public fun of(
@@ -128,11 +116,7 @@ private fun openDetectedClassPath(
     require(Files.isRegularFile(normalized)) {
         "ClassPath entry does not exist or is neither a directory nor a regular file: '$normalized'"
     }
-    val fileName =
-        normalized.fileName
-            ?.toString()
-            ?.lowercase()
-            .orEmpty()
+    val fileName = normalized.fileName?.toString()?.lowercase().orEmpty()
     return when {
         fileName.endsWith(".jmod") -> ClassPath.ofJmod(normalized)
         fileName.endsWith(".jar") || fileName.endsWith(".zip") -> ClassPath.ofJar(normalized, targetVersion)
@@ -145,13 +129,10 @@ private object EmptyClassPath : ClassPath {
 
     override fun entries(): Set<InternalName> = emptySet()
 
-    @Suppress("EmptyFunctionBlock")
-    override fun close() {}
+    @Suppress("EmptyFunctionBlock") override fun close() {}
 }
 
-internal class CompositeClassPath(
-    private val delegates: Array<ClassPath>,
-) : ClassPath {
+internal class CompositeClassPath(private val delegates: Array<ClassPath>) : ClassPath {
     override fun readBytes(name: InternalName): ByteArray? = delegates.firstNotNullOfOrNull { it.readBytes(name) }
 
     override fun entries(): Set<InternalName> {

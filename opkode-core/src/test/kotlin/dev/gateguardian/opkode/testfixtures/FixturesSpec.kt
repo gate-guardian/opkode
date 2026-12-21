@@ -23,9 +23,7 @@ class FixturesSpec :
         test("HierarchyFixtures exposes expected package and constructor visibility boundaries") {
             val privateSuper =
                 ClassNode().also {
-                    ClassReader(
-                        HierarchyFixtures.privateOnlyCtorSuperClass(),
-                    ).accept(it, 0)
+                    ClassReader(HierarchyFixtures.privateOnlyCtorSuperClass()).accept(it, 0)
                 }
             val privateCtors = privateSuper.methods.filter { it.name == "<init>" }
             privateCtors.size shouldBe 1
@@ -36,10 +34,9 @@ class FixturesSpec :
                 HierarchyFixtures.MULTI_VISIBILITY_SUPER.substringBeforeLast('/')
 
             val crossSub = ClassNode().also { ClassReader(HierarchyFixtures.crossPackageSubClass()).accept(it, 0) }
-            (
-                crossSub.name.substringBeforeLast('/') !=
-                    HierarchyFixtures.MULTI_VISIBILITY_SUPER.substringBeforeLast('/')
-            ).shouldBeTrue()
+            (crossSub.name.substringBeforeLast('/') !=
+                    HierarchyFixtures.MULTI_VISIBILITY_SUPER.substringBeforeLast('/'))
+                .shouldBeTrue()
         }
 
         test("AccessFlagFixtures exposes ACC_VOLATILE, ACC_BRIDGE, and ConstantValue flags") {

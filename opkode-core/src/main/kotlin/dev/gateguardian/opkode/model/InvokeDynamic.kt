@@ -7,9 +7,7 @@ import org.objectweb.asm.ConstantDynamic
 import org.objectweb.asm.Handle
 import org.objectweb.asm.Type
 
-/**
- * Target functional-interface SAM method signature used by `CodeEmitter.lambda`.
- */
+/** Target functional-interface SAM method signature used by `CodeEmitter.lambda`. */
 public class SamMethod(
     public val name: String,
     public val erasedDescriptor: MethodDescriptor,
@@ -21,12 +19,10 @@ public class SamMethod(
 
     override fun equals(other: Any?): Boolean =
         this === other ||
-            (
-                other is SamMethod &&
-                    name == other.name &&
-                    erasedDescriptor == other.erasedDescriptor &&
-                    instantiatedDescriptor == other.instantiatedDescriptor
-            )
+            (other is SamMethod &&
+                name == other.name &&
+                erasedDescriptor == other.erasedDescriptor &&
+                instantiatedDescriptor == other.instantiatedDescriptor)
 
     override fun hashCode(): Int {
         var result = name.hashCode()
@@ -41,8 +37,8 @@ public class SamMethod(
 }
 
 /**
- * Builds an ASM [ConstantDynamic] (`CONSTANT_Dynamic_info`), automatically converting opkode descriptor
- * value types ([TypeDescriptor], [MethodDescriptor], [InternalName]) in [bootstrapArgs] to ASM [Type]s.
+ * Builds an ASM [ConstantDynamic] (`CONSTANT_Dynamic_info`), automatically converting opkode descriptor value types
+ * ([TypeDescriptor], [MethodDescriptor], [InternalName]) in [bootstrapArgs] to ASM [Type]s.
  */
 public fun constantDynamic(
     name: String,
@@ -56,9 +52,7 @@ public fun constantDynamic(
     return ConstantDynamic(name, type.value, bootstrapMethod, *normalized)
 }
 
-/**
- * Builds an ASM [ConstantDynamic] (`CONSTANT_Dynamic_info`) from variadic [bootstrapArgs].
- */
+/** Builds an ASM [ConstantDynamic] (`CONSTANT_Dynamic_info`) from variadic [bootstrapArgs]. */
 public fun constantDynamic(
     name: String,
     type: TypeDescriptor,
@@ -84,7 +78,14 @@ internal fun normalizeBootstrapArgs(args: List<Any>): Array<Any> =
                 arg.toAsmType()
             }
 
-            is Int, is Long, is Float, is Double, is String, is Type, is Handle, is ConstantDynamic -> {
+            is Int,
+            is Long,
+            is Float,
+            is Double,
+            is String,
+            is Type,
+            is Handle,
+            is ConstantDynamic -> {
                 arg
             }
 

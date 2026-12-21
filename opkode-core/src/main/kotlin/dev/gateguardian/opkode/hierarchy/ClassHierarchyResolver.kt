@@ -11,11 +11,9 @@ import java.io.InputStream
 /**
  * Low-level SPI resolving JVM [ClassInfo] metadata by [InternalName].
  *
- * Carries all source construction and combinator logic (`+`, [withSelf], [map], [cached]);
- * wrap into a [ClassHierarchy] via [toHierarchy] (or [ClassHierarchy.of]) to run subtype
- * and common-superclass queries.
+ * Carries all source construction and combinator logic (`+`, [withSelf], [map], [cached]); wrap into a [ClassHierarchy]
+ * via [toHierarchy] (or [ClassHierarchy.of]) to run subtype and common-superclass queries.
  */
-@Suppress("TooManyFunctions")
 public fun interface ClassHierarchyResolver {
     /**
      * Resolves the [ClassInfo] for [name], or returns `null` if unknown.
@@ -24,20 +22,14 @@ public fun interface ClassHierarchyResolver {
      */
     public fun resolve(name: InternalName): ClassInfo?
 
-    /**
-     * Operator alias for [resolve].
-     */
+    /** Operator alias for [resolve]. */
     public operator fun get(name: InternalName): ClassInfo? = resolve(name)
 
-    /**
-     * Chains this resolver with [fallback], querying [fallback] whenever this resolver returns `null`.
-     */
+    /** Chains this resolver with [fallback], querying [fallback] whenever this resolver returns `null`. */
     public operator fun plus(fallback: ClassHierarchyResolver): ClassHierarchyResolver =
         combineResolvers(this, fallback)
 
-    /**
-     * Returns a resolver answering [info] for [ClassInfo.name] before delegating to this resolver.
-     */
+    /** Returns a resolver answering [info] for [ClassInfo.name] before delegating to this resolver. */
     public fun withSelf(info: ClassInfo): ClassHierarchyResolver =
         if (this === EmptyClassHierarchyResolver) {
             SingleClassHierarchyResolver(info)
@@ -45,16 +37,12 @@ public fun interface ClassHierarchyResolver {
             SelfOverrideClassHierarchyResolver(info, this)
         }
 
-    /**
-     * Transforms each resolved [ClassInfo] using [transform] (returning `null` to omit a class).
-     */
-    public fun map(transform: (ClassInfo) -> ClassInfo?): ClassHierarchyResolver =
-        ClassHierarchyResolver { name -> resolve(name)?.let(transform) }
+    /** Transforms each resolved [ClassInfo] using [transform] (returning `null` to omit a class). */
+    public fun map(transform: (ClassInfo) -> ClassInfo?): ClassHierarchyResolver = ClassHierarchyResolver { name ->
+        resolve(name)?.let(transform)
+    }
 
-    /**
-     * Wraps this resolver in an unbounded thread-safe cache storing resolved [ClassInfo] instances
-     * and misses.
-     */
+    /** Wraps this resolver in an unbounded thread-safe cache storing resolved [ClassInfo] instances and misses. */
     public fun cached(): ClassHierarchyResolver =
         if (this === EmptyClassHierarchyResolver || this is CachedClassHierarchyResolver) {
             this
@@ -62,9 +50,7 @@ public fun interface ClassHierarchyResolver {
             CachedClassHierarchyResolver(this, HierarchyCache.unbounded())
         }
 
-    /**
-     * Wraps this resolver in a thread-safe bounded LRU cache retaining at most [maxEntries] entries.
-     */
+    /** Wraps this resolver in a thread-safe bounded LRU cache retaining at most [maxEntries] entries. */
     public fun cached(maxEntries: Int): ClassHierarchyResolver =
         if (this === EmptyClassHierarchyResolver) {
             this
@@ -72,9 +58,7 @@ public fun interface ClassHierarchyResolver {
             CachedClassHierarchyResolver(this, HierarchyCache.lru(maxEntries))
         }
 
-    /**
-     * Wraps this resolver with a custom [cache] strategy.
-     */
+    /** Wraps this resolver with a custom [cache] strategy. */
     public fun cached(cache: HierarchyCache): ClassHierarchyResolver =
         if (this === EmptyClassHierarchyResolver) {
             this
@@ -82,27 +66,19 @@ public fun interface ClassHierarchyResolver {
             CachedClassHierarchyResolver(this, cache)
         }
 
-    /**
-     * Builds a [ClassHierarchy] query facade backed by this resolver.
-     */
+    /** Builds a [ClassHierarchy] query facade backed by this resolver. */
     public fun toHierarchy(lenient: Boolean = false): ClassHierarchy =
         ClassHierarchy.of(this).let { hierarchy -> if (lenient) hierarchy.lenient() else hierarchy }
 
     public companion object {
-        /**
-         * A [ClassHierarchyResolver] that resolves nothing (always returns `null`).
-         */
+        /** A [ClassHierarchyResolver] that resolves nothing (always returns `null`). */
         public val Empty: ClassHierarchyResolver = EmptyClassHierarchyResolver
 
-        /**
-         * Default cached [ClassHierarchyResolver] reading `.class` resources from opkode's [ClassLoader].
-         */
+        /** Default cached [ClassHierarchyResolver] reading `.class` resources from opkode's [ClassLoader]. */
         public val Default: ClassHierarchyResolver =
             ofClassLoader(ClassHierarchyResolver::class.java.classLoader).cached()
 
-        /**
-         * Creates an in-memory [ClassHierarchyResolver] backed by [infos].
-         */
+        /** Creates an in-memory [ClassHierarchyResolver] backed by [infos]. */
         public fun of(infos: Iterable<ClassInfo>): ClassHierarchyResolver {
             val map = infos.associateBy { it.name }
             return when (map.size) {
@@ -112,9 +88,7 @@ public fun interface ClassHierarchyResolver {
             }
         }
 
-        /**
-         * Creates an in-memory [ClassHierarchyResolver] backed by [infos].
-         */
+        /** Creates an in-memory [ClassHierarchyResolver] backed by [infos]. */
         public fun of(vararg infos: ClassInfo): ClassHierarchyResolver =
             when (infos.size) {
                 0 -> Empty
@@ -146,9 +120,8 @@ public fun interface ClassHierarchyResolver {
         }
 
         /**
-         * Declarative constructor inspired by `java.lang.classfile.ClassHierarchyResolver.of`:
-         * builds lightweight [ClassInfo] entries from [interfaces] and class-to-superclass
-         * [superClasses] without classfile bytes.
+         * Declarative constructor inspired by `java.lang.classfile.ClassHierarchyResolver.of`: builds lightweight
+         * [ClassInfo] entries from [interfaces] and class-to-superclass [superClasses] without classfile bytes.
          */
         public fun of(
             interfaces: Collection<InternalName>,
@@ -178,66 +151,55 @@ public fun interface ClassHierarchyResolver {
         }
 
         /**
-         * Adapts a [ClassFileSource] into a header-parsing [ClassHierarchyResolver], wrapping
-         * I/O or malformed classfile failures into [BadClassFileException].
+         * Adapts a [ClassFileSource] into a header-parsing [ClassHierarchyResolver], wrapping I/O or malformed
+         * classfile failures into [BadClassFileException].
          */
         public fun ofSource(
             source: ClassFileSource,
             description: String? = null,
-        ): ClassHierarchyResolver =
-            ClassHierarchyResolver { name ->
-                if (name.isArray) {
-                    null
-                } else {
-                    readFromSource(source, name, description)
-                }
+        ): ClassHierarchyResolver = ClassHierarchyResolver { name ->
+            if (name.isArray) {
+                null
+            } else {
+                readFromSource(source, name, description)
             }
+        }
 
-        /**
-         * Creates an in-memory [ClassHierarchyResolver] parsing classfile headers from [bytecodes].
-         */
+        /** Creates an in-memory [ClassHierarchyResolver] parsing classfile headers from [bytecodes]. */
         public fun ofBytes(bytecodes: Iterable<ByteArray>): ClassHierarchyResolver =
             of(bytecodes.map(ClassInfo::ofBytes))
 
-        /**
-         * Creates an in-memory [ClassHierarchyResolver] parsing classfile headers from [bytecodes].
-         */
+        /** Creates an in-memory [ClassHierarchyResolver] parsing classfile headers from [bytecodes]. */
         public fun ofBytes(vararg bytecodes: ByteArray): ClassHierarchyResolver =
             if (bytecodes.isEmpty()) Empty else of(bytecodes.map(ClassInfo::ofBytes))
 
-        /**
-         * Creates a lazy [ClassHierarchyResolver] parsing classfile headers on demand from [bytecodes].
-         */
+        /** Creates a lazy [ClassHierarchyResolver] parsing classfile headers on demand from [bytecodes]. */
         public fun ofBytes(bytecodes: Map<InternalName, ByteArray>): ClassHierarchyResolver =
             if (bytecodes.isEmpty()) Empty else ofSource(ClassFileSource.ofBytes(bytecodes))
 
-        /**
-         * Creates a lazy [ClassHierarchyResolver] parsing classfile headers from bytes supplied by [provider].
-         */
+        /** Creates a lazy [ClassHierarchyResolver] parsing classfile headers from bytes supplied by [provider]. */
         public fun ofBytes(provider: (InternalName) -> ByteArray?): ClassHierarchyResolver =
             ofSource(ClassFileSource.ofBytes(provider))
 
         /**
-         * Creates a lazy [ClassHierarchyResolver] parsing classfile headers from streams supplied by [opener]
-         * (closing each stream after reading).
+         * Creates a lazy [ClassHierarchyResolver] parsing classfile headers from streams supplied by [opener] (closing
+         * each stream after reading).
          */
         public fun ofStream(opener: (InternalName) -> InputStream?): ClassHierarchyResolver =
             ofSource(ClassFileSource.ofStream(opener))
 
         /**
-         * Creates a [ClassHierarchyResolver] reading `.class` resources via [ClassFileSource.ofClassLoader]
-         * without loading or initializing the target classes.
+         * Creates a [ClassHierarchyResolver] reading `.class` resources via [ClassFileSource.ofClassLoader] without
+         * loading or initializing the target classes.
          */
         public fun ofClassLoader(
             loader: ClassLoader? =
-                Thread.currentThread().contextClassLoader ?: ClassHierarchyResolver::class.java.classLoader,
+                Thread.currentThread().contextClassLoader ?: ClassHierarchyResolver::class.java.classLoader
         ): ClassHierarchyResolver = ofSource(ClassFileSource.ofClassLoader(loader), "ClassLoader")
     }
 }
 
-/**
- * Resolves the [ClassInfo] for reified type [T], or returns `null` if unknown.
- */
+/** Resolves the [ClassInfo] for reified type [T], or returns `null` if unknown. */
 public inline fun <reified T : Any> ClassHierarchyResolver.resolve(): ClassInfo? = resolve(InternalName.of<T>())
 
 @Suppress("TooGenericExceptionCaught")
@@ -262,9 +224,7 @@ private object EmptyClassHierarchyResolver : ClassHierarchyResolver {
     override fun resolve(name: InternalName): ClassInfo? = null
 }
 
-private class SingleClassHierarchyResolver(
-    private val info: ClassInfo,
-) : ClassHierarchyResolver {
+private class SingleClassHierarchyResolver(private val info: ClassInfo) : ClassHierarchyResolver {
     override fun resolve(name: InternalName): ClassInfo? = if (name == info.name) info else null
 }
 
@@ -275,9 +235,8 @@ private class SelfOverrideClassHierarchyResolver(
     override fun resolve(name: InternalName): ClassInfo? = if (name == self.name) self else delegate.resolve(name)
 }
 
-private class CompositeClassHierarchyResolver(
-    private val delegates: Array<ClassHierarchyResolver>,
-) : ClassHierarchyResolver {
+private class CompositeClassHierarchyResolver(private val delegates: Array<ClassHierarchyResolver>) :
+    ClassHierarchyResolver {
     override fun resolve(name: InternalName): ClassInfo? = delegates.firstNotNullOfOrNull { it.resolve(name) }
 
     fun appendInto(target: MutableList<ClassHierarchyResolver>) {

@@ -48,12 +48,12 @@ class TypeRemappingSpec :
                 )
             val unchangedDesc = MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.Int)
             unchangedDesc.remap(mapper) shouldBe unchangedDesc
-            MethodDescriptor
-                .of(
+            MethodDescriptor.of(
                     oldFoo.toTypeDescriptor(),
                     TypeDescriptor.Int,
                     oldBar.toTypeDescriptor(),
-                ).remap(mapper) shouldBe methodDesc
+                )
+                .remap(mapper) shouldBe methodDesc
 
             val fieldRef = FieldRef(oldFoo, "bar", oldBar.toTypeDescriptor())
             fieldRef.remap(mapper) shouldBe FieldRef(newFoo, "bar", newBar.toTypeDescriptor())

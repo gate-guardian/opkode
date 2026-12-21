@@ -29,7 +29,7 @@ updates:
           - "io.kotest*"
           - "com.diffplug.spotless*"
           - "dev.detekt*"
-          - "com.pinterest.ktlint*"
+          - "com.facebook:ktfmt"
       publishing:
         patterns:
           - "com.vanniktech*"

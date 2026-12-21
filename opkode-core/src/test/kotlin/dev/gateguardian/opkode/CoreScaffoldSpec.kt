@@ -15,22 +15,20 @@ class CoreScaffoldSpec :
     FunSpec({
         test("BytecodeDsl carries DslMarker meta-annotation") {
             val annotations = mutableListOf<Pair<String, Boolean>>()
-            val classBytes =
-                BytecodeDsl::class.java
-                    .getResourceAsStream("BytecodeDsl.class")!!
-                    .use { it.readBytes() }
-            ClassReader(classBytes).accept(
-                object : ClassVisitor(Opcodes.ASM9) {
-                    override fun visitAnnotation(
-                        descriptor: String,
-                        visible: Boolean,
-                    ): AnnotationVisitor? {
-                        annotations += descriptor to visible
-                        return null
-                    }
-                },
-                ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
-            )
+            val classBytes = BytecodeDsl::class.java.getResourceAsStream("BytecodeDsl.class")!!.use { it.readBytes() }
+            ClassReader(classBytes)
+                .accept(
+                    object : ClassVisitor(Opcodes.ASM9) {
+                        override fun visitAnnotation(
+                            descriptor: String,
+                            visible: Boolean,
+                        ): AnnotationVisitor? {
+                            annotations += descriptor to visible
+                            return null
+                        }
+                    },
+                    ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG or ClassReader.SKIP_FRAMES,
+                )
             annotations shouldContain ("Lkotlin/DslMarker;" to false)
         }
 

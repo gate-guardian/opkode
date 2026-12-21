@@ -1,42 +1,31 @@
 @file:JvmName("MethodDescriptors")
-@file:Suppress("TooManyFunctions")
 
 package dev.gateguardian.opkode.model
 
 import dev.gateguardian.opkode.BytecodeDsl
-import org.objectweb.asm.Type
 import java.lang.reflect.Constructor
 import java.lang.reflect.Method
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
+import org.objectweb.asm.Type
 
-/**
- * Typed wrapper around a JVM method descriptor (JVMS §4.3.3).
- */
+/** Typed wrapper around a JVM method descriptor (JVMS §4.3.3). */
 @JvmInline
-public value class MethodDescriptor(
-    public val value: String,
-) {
+public value class MethodDescriptor(public val value: String) {
     init {
         require(isValidMethodDescriptor(value)) { "Invalid JVM method descriptor: '$value'" }
     }
 
-    /**
-     * Parameter-list prefix including parentheses (e.g. `"(ILjava/lang/String;)"`).
-     */
+    /** Parameter-list prefix including parentheses (e.g. `"(ILjava/lang/String;)"`). */
     public val parameterPrefix: String
         get() = value.substring(0, value.indexOf(')') + 1)
 
-    /**
-     * Return type descriptor following the closing `')'`.
-     */
+    /** Return type descriptor following the closing `')'`. */
     public val returnType: TypeDescriptor
         get() = TypeDescriptor(value.substring(value.indexOf(')') + 1))
 
-    /**
-     * Number of declared parameters without allocating intermediate lists.
-     */
+    /** Number of declared parameters without allocating intermediate lists. */
     public val parameterCount: Int
         get() {
             var count = 0
@@ -48,9 +37,7 @@ public value class MethodDescriptor(
             return count
         }
 
-    /**
-     * Total JVM local-variable slots consumed by the method parameters (excluding `this`).
-     */
+    /** Total JVM local-variable slots consumed by the method parameters (excluding `this`). */
     public val parameterSlots: Int
         get() {
             var slots = 0
@@ -62,28 +49,23 @@ public value class MethodDescriptor(
             return slots
         }
 
-    /**
-     * Ordered list of parameter [TypeDescriptor]s.
-     */
+    /** Ordered list of parameter [TypeDescriptor]s. */
     public val parameterTypes: List<TypeDescriptor>
-        get() =
-            buildList {
-                var index = 1
-                while (value[index] != ')') {
-                    val next = parseNextTypeDescriptor(value, index, allowVoid = false)
-                    add(TypeDescriptor(value.substring(index, next)))
-                    index = next
-                }
+        get() = buildList {
+            var index = 1
+            while (value[index] != ')') {
+                val next = parseNextTypeDescriptor(value, index, allowVoid = false)
+                add(TypeDescriptor(value.substring(index, next)))
+                index = next
             }
+        }
 
-    /**
-     * Total JVM local-variable slots consumed by parameters plus optional `this` slot.
-     */
+    /** Total JVM local-variable slots consumed by parameters plus optional `this` slot. */
     public fun totalParameterSlots(isStatic: Boolean): Int = parameterSlots + if (isStatic) 0 else 1
 
     /**
-     * Returns the JVM local-variable slot index for parameter [parameterIndex],
-     * accounting for `this` (when non-static) and 2-slot `J`/`D` parameters.
+     * Returns the JVM local-variable slot index for parameter [parameterIndex], accounting for `this` (when non-static)
+     * and 2-slot `J`/`D` parameters.
      */
     public fun parameterSlotOffset(
         parameterIndex: Int,
@@ -101,16 +83,12 @@ public value class MethodDescriptor(
             currentIndex++
         }
         if (currentIndex < parameterIndex || value[descIndex] == ')') {
-            throw IndexOutOfBoundsException(
-                "Parameter index $parameterIndex out of bounds for descriptor '$value'",
-            )
+            throw IndexOutOfBoundsException("Parameter index $parameterIndex out of bounds for descriptor '$value'")
         }
         return slot
     }
 
-    /**
-     * Converts this descriptor into an ASM method [Type].
-     */
+    /** Converts this descriptor into an ASM method [Type]. */
     public fun toAsmType(): Type = Type.getMethodType(value)
 
     override fun toString(): String = value
@@ -118,31 +96,23 @@ public value class MethodDescriptor(
     public companion object {
         public val VoidNoArgs: MethodDescriptor = MethodDescriptor("()V")
 
-        /**
-         * Builds a zero-argument [MethodDescriptor] returning [returnType].
-         */
+        /** Builds a zero-argument [MethodDescriptor] returning [returnType]. */
         public fun of(returnType: TypeDescriptor): MethodDescriptor = MethodDescriptor("()${returnType.value}")
 
-        /**
-         * Builds a 1-parameter [MethodDescriptor] returning [returnType].
-         */
+        /** Builds a 1-parameter [MethodDescriptor] returning [returnType]. */
         public fun of(
             returnType: TypeDescriptor,
             p0: TypeDescriptor,
         ): MethodDescriptor = MethodDescriptor("(${requireParam(p0)})${returnType.value}")
 
-        /**
-         * Builds a 2-parameter [MethodDescriptor] returning [returnType].
-         */
+        /** Builds a 2-parameter [MethodDescriptor] returning [returnType]. */
         public fun of(
             returnType: TypeDescriptor,
             p0: TypeDescriptor,
             p1: TypeDescriptor,
         ): MethodDescriptor = MethodDescriptor("(${requireParam(p0)}${requireParam(p1)})${returnType.value}")
 
-        /**
-         * Builds a 3-parameter [MethodDescriptor] returning [returnType].
-         */
+        /** Builds a 3-parameter [MethodDescriptor] returning [returnType]. */
         public fun of(
             returnType: TypeDescriptor,
             p0: TypeDescriptor,
@@ -151,9 +121,7 @@ public value class MethodDescriptor(
         ): MethodDescriptor =
             MethodDescriptor("(${requireParam(p0)}${requireParam(p1)}${requireParam(p2)})${returnType.value}")
 
-        /**
-         * Builds a 4-parameter [MethodDescriptor] returning [returnType].
-         */
+        /** Builds a 4-parameter [MethodDescriptor] returning [returnType]. */
         public fun of(
             returnType: TypeDescriptor,
             p0: TypeDescriptor,
@@ -162,43 +130,34 @@ public value class MethodDescriptor(
             p3: TypeDescriptor,
         ): MethodDescriptor =
             MethodDescriptor(
-                "(${requireParam(p0)}${requireParam(p1)}${requireParam(p2)}${requireParam(p3)})${returnType.value}",
+                "(${requireParam(p0)}${requireParam(p1)}${requireParam(p2)}${requireParam(p3)})${returnType.value}"
             )
 
-        /**
-         * Builds a [MethodDescriptor] from [returnType] and [parameterTypes].
-         */
+        /** Builds a [MethodDescriptor] from [returnType] and [parameterTypes]. */
         public fun of(
             returnType: TypeDescriptor,
             parameterTypes: Iterable<TypeDescriptor>,
         ): MethodDescriptor {
-            val built =
-                buildString {
-                    append('(')
-                    for (param in parameterTypes) {
-                        require(!param.isVoid) { "Method parameter cannot have void ('V') type" }
-                        append(param.value)
-                    }
-                    append(')')
-                    append(returnType.value)
+            val built = buildString {
+                append('(')
+                for (param in parameterTypes) {
+                    require(!param.isVoid) { "Method parameter cannot have void ('V') type" }
+                    append(param.value)
                 }
+                append(')')
+                append(returnType.value)
+            }
             return MethodDescriptor(built)
         }
 
-        /**
-         * Builds a `void` (`V`) [MethodDescriptor] from [parameterTypes].
-         */
+        /** Builds a `void` (`V`) [MethodDescriptor] from [parameterTypes]. */
         public fun void(parameterTypes: Iterable<TypeDescriptor>): MethodDescriptor =
             of(TypeDescriptor.Void, parameterTypes)
 
-        /**
-         * Builds a [MethodDescriptor] from a reflective [Method].
-         */
+        /** Builds a [MethodDescriptor] from a reflective [Method]. */
         public fun of(method: Method): MethodDescriptor = MethodDescriptor(Type.getMethodDescriptor(method))
 
-        /**
-         * Builds a [MethodDescriptor] from a reflective [Constructor].
-         */
+        /** Builds a [MethodDescriptor] from a reflective [Constructor]. */
         public fun of(constructor: Constructor<*>): MethodDescriptor =
             MethodDescriptor(Type.getConstructorDescriptor(constructor))
 
@@ -209,9 +168,7 @@ public value class MethodDescriptor(
          */
         public inline fun <reified R> of(): MethodDescriptor = of(TypeDescriptor.of<R>())
 
-        /**
-         * Converts an ASM method [Type] (`Type.METHOD`) into a [MethodDescriptor].
-         */
+        /** Converts an ASM method [Type] (`Type.METHOD`) into a [MethodDescriptor]. */
         public fun of(asmMethodType: Type): MethodDescriptor {
             require(asmMethodType.sort == Type.METHOD) {
                 "ASM Type '${asmMethodType.descriptor}' is not a method descriptor"
@@ -221,14 +178,10 @@ public value class MethodDescriptor(
     }
 }
 
-/**
- * Converts this ASM method [Type] (`Type.METHOD`) into a [MethodDescriptor].
- */
+/** Converts this ASM method [Type] (`Type.METHOD`) into a [MethodDescriptor]. */
 public fun Type.toMethodDescriptor(): MethodDescriptor = MethodDescriptor.of(this)
 
-/**
- * DSL builder for constructing [MethodDescriptor] instances of arbitrary arity (defaulting to `void` return).
- */
+/** DSL builder for constructing [MethodDescriptor] instances of arbitrary arity (defaulting to `void` return). */
 @BytecodeDsl
 public class MethodDescriptorBuilder internal constructor() {
     private val parameterTypes = ArrayList<TypeDescriptor>()
@@ -254,9 +207,7 @@ public class MethodDescriptorBuilder internal constructor() {
     internal fun build(): MethodDescriptor = MethodDescriptor.of(returnType, parameterTypes)
 }
 
-/**
- * Builds a [MethodDescriptor] via [MethodDescriptorBuilder], defaulting to a `void` (`V`) return type.
- */
+/** Builds a [MethodDescriptor] via [MethodDescriptorBuilder], defaulting to a `void` (`V`) return type. */
 @OptIn(ExperimentalContracts::class)
 public fun methodDescriptor(block: MethodDescriptorBuilder.() -> Unit): MethodDescriptor {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
@@ -279,6 +230,8 @@ private fun isValidMethodDescriptor(desc: String): Boolean {
             index = next
         }
     }
-    return valid && index < desc.length && desc[index] == ')' &&
+    return valid &&
+        index < desc.length &&
+        desc[index] == ')' &&
         parseNextTypeDescriptor(desc, index + 1, allowVoid = true) == desc.length
 }

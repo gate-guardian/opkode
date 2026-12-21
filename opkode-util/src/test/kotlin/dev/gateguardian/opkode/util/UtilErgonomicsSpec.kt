@@ -10,9 +10,9 @@ import dev.gateguardian.opkode.model.internalName
 import dev.gateguardian.opkode.testfixtures.InMemoryClassLoader
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
+import java.util.function.Supplier
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.tree.ClassNode
-import java.util.function.Supplier
 
 class UtilErgonomicsSpec :
     FunSpec({
@@ -31,7 +31,8 @@ class UtilErgonomicsSpec :
                                 returnValue(TypeDescriptor.Object)
                             }
                         }
-                    }.toByteArray()
+                    }
+                    .toByteArray()
                     .verify()
 
             val loader = InMemoryClassLoader()

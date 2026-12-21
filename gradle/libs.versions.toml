@@ -5,7 +5,7 @@ kotest = "6.2.7"
 dokka = "2.3.0"
 vanniktechPublish = "0.37.0"
 spotless = "8.12.0"
-ktlint = "1.8.0"
+ktfmt = "0.64"
 detekt = "2.0.0-alpha.7"
 kover = "0.9.11"
 
@@ -27,7 +27,4 @@ kover-gradle-plugin = { module = "org.jetbrains.kotlinx:kover-gradle-plugin", ve
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
-vanniktech-publish = { id = "com.vanniktech.maven.publish", version.ref = "vanniktechPublish" }
-spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
-detekt = { id = "dev.detekt", version.ref = "detekt" }
 kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

@@ -33,15 +33,14 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import java.lang.annotation.RetentionPolicy
+import java.util.function.IntUnaryOperator
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
-import java.lang.annotation.RetentionPolicy
-import java.util.function.IntUnaryOperator
 
 annotation class SampleMeta(
     val tag: String,
@@ -50,9 +49,7 @@ annotation class SampleMeta(
     val target: kotlin.reflect.KClass<*> = Any::class,
 )
 
-class FieldBox(
-    @JvmField var value: Int = 0,
-)
+class FieldBox(@JvmField var value: Int = 0)
 
 class KotlinErgonomicsSpec :
     FunSpec({
@@ -82,18 +79,17 @@ class KotlinErgonomicsSpec :
             MethodDescriptor.void(listOf(TypeDescriptor.String, TypeDescriptor.Int)) shouldBe
                 MethodDescriptor("(Ljava/lang/String;I)V")
 
-            val multiDesc =
-                methodDescriptor {
-                    param<Int>()
-                    param<Long>()
-                    param<String>()
-                    param<Double>()
-                    param<Boolean>()
-                    returns<String>()
-                }
+            val multiDesc = methodDescriptor {
+                param<Int>()
+                param<Long>()
+                param<String>()
+                param<Double>()
+                param<Boolean>()
+                returns<String>()
+            }
             multiDesc shouldBe
                 MethodDescriptor(
-                    "(ILjava/lang/Long;Ljava/lang/String;DZ)Ljava/lang/String;".replace("Ljava/lang/Long;", "J"),
+                    "(ILjava/lang/Long;Ljava/lang/String;DZ)Ljava/lang/String;".replace("Ljava/lang/Long;", "J")
                 )
             methodDescriptor { param<Int>() } shouldBe MethodDescriptor("(I)V")
 
@@ -102,8 +98,7 @@ class KotlinErgonomicsSpec :
             fName shouldBe "out"
             fType shouldBe TypeDescriptor.of<java.io.PrintStream>()
 
-            val (mOwner, mName, mDesc, mItf) =
-                MethodRef.of<CharSequence>("length", MethodDescriptor.of<Int>())
+            val (mOwner, mName, mDesc, mItf) = MethodRef.of<CharSequence>("length", MethodDescriptor.of<Int>())
             mOwner shouldBe InternalName.of<CharSequence>()
             mName shouldBe "length"
             mDesc shouldBe MethodDescriptor.of<Int>()
@@ -151,252 +146,254 @@ class KotlinErgonomicsSpec :
 
             val bytes =
                 emitClass(
-                    className,
-                    access = ClassAccess { Public + Final + Super },
-                    interfaces = listOf(IntUnaryOperator::class.internalName),
-                ) {
-                    tagWith("class-level")
-                    defaultConstructor()
-                    field<Int>("counter", FieldAccess { Private }) {
-                        tagWith("field-level")
-                    }
-                    field<Int>("STATIC_COUNT", FieldAccess { Public + Static }, value = 0)
-
-                    method("applyAsInt", MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int)) {
-                        tagWith("method-level")
-                        val input by param(0)
-                        val acc by newLocal<Long>()
-                        val i by newLocal<Int>()
-                        val loopStart by label()
-
-                        // Verify callsInPlace on inline control flow and value-returning withLocal
-                        val initializedInIf: String
-                        push(true)
-                        ifThen(Comparison.IsTrue) {
-                            initializedInIf = "branch-ok"
+                        className,
+                        access = ClassAccess { Public + Final + Super },
+                        interfaces = listOf(IntUnaryOperator::class.internalName),
+                    ) {
+                        tagWith("class-level")
+                        defaultConstructor()
+                        field<Int>("counter", FieldAccess { Private }) {
+                            tagWith("field-level")
                         }
-                        val scopedSlot =
-                            withLocal(TypeDescriptor.Int, "tmp") { tmp ->
-                                push(1)
-                                store(tmp)
-                                tmp.slot
+                        field<Int>("STATIC_COUNT", FieldAccess { Public + Static }, value = 0)
+
+                        method("applyAsInt", MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int)) {
+                            tagWith("method-level")
+                            val input by param(0)
+                            val acc by newLocal<Long>()
+                            val i by newLocal<Int>()
+                            val loopStart by label()
+
+                            // Verify callsInPlace on inline control flow and value-returning withLocal
+                            val initializedInIf: String
+                            push(true)
+                            ifThen(Comparison.IsTrue) {
+                                initializedInIf = "branch-ok"
                             }
-                        withLocal<Int>("scoped") { extra ->
-                            push(2)
-                            store(extra)
-                        }
-                        (scopedSlot >= 0).shouldBeTrue()
-                        initializedInIf shouldBe "branch-ok"
+                            val scopedSlot =
+                                withLocal(TypeDescriptor.Int, "tmp") { tmp ->
+                                    push(1)
+                                    store(tmp)
+                                    tmp.slot
+                                }
+                            withLocal<Int>("scoped") { extra ->
+                                push(2)
+                                store(extra)
+                            }
+                            (scopedSlot >= 0).shouldBeTrue()
+                            initializedInIf shouldBe "branch-ok"
 
-                        // Ensure val initialized inside control flow is definitely assigned
-                        load(input)
-                        convertPrimitive<Int, Long>()
-                        store(acc)
-
-                        push(0)
-                        store(i)
-                        goto(loopStart)
-
-                        markLabel(loopStart)
-                        whileLoop(
-                            comparison = Comparison.Lt,
-                            type = TypeDescriptor.Int,
-                            condition = {
-                                load(i)
-                                push(3)
-                            },
-                        ) { _ ->
-                            load(acc)
-                            load(i)
+                            // Ensure val initialized inside control flow is definitely assigned
+                            load(input)
                             convertPrimitive<Int, Long>()
-                            add<Long>()
                             store(acc)
-                            iinc(i, 1)
+
+                            push(0)
+                            store(i)
+                            goto(loopStart)
+
+                            markLabel(loopStart)
+                            whileLoop(
+                                comparison = Comparison.Lt,
+                                type = TypeDescriptor.Int,
+                                condition = {
+                                    load(i)
+                                    push(3)
+                                },
+                            ) { _ ->
+                                load(acc)
+                                load(i)
+                                convertPrimitive<Int, Long>()
+                                add<Long>()
+                                store(acc)
+                                iinc(i, 1)
+                            }
+
+                            load(acc)
+                            convertPrimitive<Long, Int>()
+                            loadThis()
+                            getField(className, "counter", TypeDescriptor.Int)
+                            pop<Int>()
+                            pop<Int>()
+
+                            // Exercise reified getField/putField against a real FieldBox instance
+                            construct<FieldBox>()
+                            dup()
+                            push(99)
+                            putField<FieldBox, Int>("value")
+                            getField<FieldBox, Int>("value")
+                            pop<Int>()
+
+                            load(acc)
+                            convertPrimitive<Long, Int>()
+                            returnValue<Int>()
                         }
 
-                        load(acc)
-                        convertPrimitive<Long, Int>()
-                        loadThis()
-                        getField(className, "counter", TypeDescriptor.Int)
-                        pop<Int>()
-                        pop<Int>()
-
-                        // Exercise reified getField/putField against a real FieldBox instance
-                        construct<FieldBox>()
-                        dup()
-                        push(99)
-                        putField<FieldBox, Int>("value")
-                        getField<FieldBox, Int>("value")
-                        pop<Int>()
-
-                        load(acc)
-                        convertPrimitive<Long, Int>()
-                        returnValue<Int>()
-                    }
-
-                    method(
-                        "switchRange",
-                        MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.Int),
-                        MethodAccess { Public + Static },
-                    ) {
-                        loadParam(0)
-                        intSwitch {
-                            case(1..3) {
-                                push("small")
-                                returnValue<String>()
-                            }
-                            case(listOf(10, 20)) {
-                                push("tens")
-                                returnValue<String>()
-                            }
-                            default {
-                                push("other")
-                                returnValue<String>()
-                            }
-                        }
-                    }
-
-                    method(
-                        "singleBlockTry",
-                        MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.Int),
-                        MethodAccess { Public + Static },
-                    ) {
-                        val out by newLocal<String>()
-                        tryCatch {
-                            tryBlock {
-                                loadParam(0)
-                                intSwitch {
-                                    case(0) {
-                                        construct<IllegalArgumentException>(
-                                            MethodDescriptor.void(listOf(TypeDescriptor.String)),
-                                        ) {
-                                            push("bad-arg")
-                                        }
-                                        throwException()
-                                    }
-                                    case(1) {
-                                        construct<IllegalStateException>(
-                                            MethodDescriptor.void(listOf(TypeDescriptor.String)),
-                                        ) {
-                                            push("bad-state")
-                                        }
-                                        throwException()
-                                    }
-                                    default {
-                                        push("fine")
-                                        store(out)
-                                    }
+                        method(
+                            "switchRange",
+                            MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.Int),
+                            MethodAccess { Public + Static },
+                        ) {
+                            loadParam(0)
+                            intSwitch {
+                                case(1..3) {
+                                    push("small")
+                                    returnValue<String>()
+                                }
+                                case(listOf(10, 20)) {
+                                    push("tens")
+                                    returnValue<String>()
+                                }
+                                default {
+                                    push("other")
+                                    returnValue<String>()
                                 }
                             }
-                            catch<IllegalArgumentException> {
-                                invokeVirtual<Throwable>("getMessage", MethodDescriptor.of<String>())
-                                store(out)
-                            }
-                            catchLocal<IllegalStateException>("ise") { ise ->
-                                load(ise)
-                                invokeVirtual<Throwable>("getMessage", MethodDescriptor.of<String>())
-                                store(out)
-                            }
-                            catchAll {
-                                pop()
-                                push("any")
-                                store(out)
-                            }
                         }
-                        load(out)
-                        returnValue<String>()
-                    }
 
-                    method(
-                        "arraysAndBoxes",
-                        MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
-                        MethodAccess { Public + Static },
-                    ) {
-                        push(2)
-                        newArray<Int>()
-                        dup()
-                        push(0)
-                        loadParam(0)
-                        arrayStore<Int>()
-                        dup()
-                        push(1)
-                        loadParam(0)
-                        box<Int>()
-                        unbox<Int>()
-                        arrayStore<Int>()
-                        push(0)
-                        arrayLoad<Int>()
-                        returnValue<Int>()
-                    }
-
-                    method(
-                        "defaultString",
-                        MethodDescriptor.of<String>(),
-                        MethodAccess { Public + Static },
-                    ) {
-                        returnDefault<String>()
-                    }
-
-                    method(
-                        "typedTryAndTryLocal",
-                        MethodDescriptor.of<Int>(),
-                        MethodAccess { Public + Static },
-                    ) {
-                        var caught = 0
-                        tryCatch<IllegalArgumentException>(
-                            tryBlock = {
-                                construct<IllegalArgumentException>()
-                                throwException()
-                            },
-                            catchBlock = {
-                                pop()
-                                caught++
-                                push(10)
-                            },
-                        )
-                        tryCatch {
-                            tryBlock {
-                                pop()
-                                construct<IllegalStateException>()
-                                throwException()
+                        method(
+                            "singleBlockTry",
+                            MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.Int),
+                            MethodAccess { Public + Static },
+                        ) {
+                            val out by newLocal<String>()
+                            tryCatch {
+                                tryBlock {
+                                    loadParam(0)
+                                    intSwitch {
+                                        case(0) {
+                                            construct<IllegalArgumentException>(
+                                                MethodDescriptor.void(listOf(TypeDescriptor.String))
+                                            ) {
+                                                push("bad-arg")
+                                            }
+                                            throwException()
+                                        }
+                                        case(1) {
+                                            construct<IllegalStateException>(
+                                                MethodDescriptor.void(listOf(TypeDescriptor.String))
+                                            ) {
+                                                push("bad-state")
+                                            }
+                                            throwException()
+                                        }
+                                        default {
+                                            push("fine")
+                                            store(out)
+                                        }
+                                    }
+                                }
+                                catch<IllegalArgumentException> {
+                                    invokeVirtual<Throwable>("getMessage", MethodDescriptor.of<String>())
+                                    store(out)
+                                }
+                                catchLocal<IllegalStateException>("ise") { ise ->
+                                    load(ise)
+                                    invokeVirtual<Throwable>("getMessage", MethodDescriptor.of<String>())
+                                    store(out)
+                                }
+                                catchAll {
+                                    pop()
+                                    push("any")
+                                    store(out)
+                                }
                             }
-                            catchLocal<IllegalStateException>("iseEx") { _ ->
-                                caught++
-                                push(20)
-                            }
+                            load(out)
+                            returnValue<String>()
                         }
-                        caught shouldBe 2
-                        returnValue<Int>()
+
+                        method(
+                            "arraysAndBoxes",
+                            MethodDescriptor.of(TypeDescriptor.Int, TypeDescriptor.Int),
+                            MethodAccess { Public + Static },
+                        ) {
+                            push(2)
+                            newArray<Int>()
+                            dup()
+                            push(0)
+                            loadParam(0)
+                            arrayStore<Int>()
+                            dup()
+                            push(1)
+                            loadParam(0)
+                            box<Int>()
+                            unbox<Int>()
+                            arrayStore<Int>()
+                            push(0)
+                            arrayLoad<Int>()
+                            returnValue<Int>()
+                        }
+
+                        method(
+                            "defaultString",
+                            MethodDescriptor.of<String>(),
+                            MethodAccess { Public + Static },
+                        ) {
+                            returnDefault<String>()
+                        }
+
+                        method(
+                            "typedTryAndTryLocal",
+                            MethodDescriptor.of<Int>(),
+                            MethodAccess { Public + Static },
+                        ) {
+                            var caught = 0
+                            tryCatch<IllegalArgumentException>(
+                                tryBlock = {
+                                    construct<IllegalArgumentException>()
+                                    throwException()
+                                },
+                                catchBlock = {
+                                    pop()
+                                    caught++
+                                    push(10)
+                                },
+                            )
+                            tryCatch {
+                                tryBlock {
+                                    pop()
+                                    construct<IllegalStateException>()
+                                    throwException()
+                                }
+                                catchLocal<IllegalStateException>("iseEx") { _ ->
+                                    caught++
+                                    push(20)
+                                }
+                            }
+                            caught shouldBe 2
+                            returnValue<Int>()
+                        }
                     }
-                }.verify()
+                    .verify()
 
             // Inspect LVT names generated by `by param(0)` / `by newLocal<T>()`
-            ClassReader(bytes).accept(
-                object : ClassVisitor(Opcodes.ASM9) {
-                    override fun visitMethod(
-                        access: Int,
-                        name: String,
-                        descriptor: String,
-                        signature: String?,
-                        exceptions: Array<out String>?,
-                    ): MethodVisitor? {
-                        if (name != "applyAsInt") return null
-                        return object : MethodVisitor(Opcodes.ASM9) {
-                            override fun visitLocalVariable(
-                                varName: String,
-                                varDesc: String,
-                                varSig: String?,
-                                start: Label,
-                                end: Label,
-                                index: Int,
-                            ) {
-                                lvtEntries += Triple(varName, varDesc, index)
+            ClassReader(bytes)
+                .accept(
+                    object : ClassVisitor(Opcodes.ASM9) {
+                        override fun visitMethod(
+                            access: Int,
+                            name: String,
+                            descriptor: String,
+                            signature: String?,
+                            exceptions: Array<out String>?,
+                        ): MethodVisitor? {
+                            if (name != "applyAsInt") return null
+                            return object : MethodVisitor(Opcodes.ASM9) {
+                                override fun visitLocalVariable(
+                                    varName: String,
+                                    varDesc: String,
+                                    varSig: String?,
+                                    start: Label,
+                                    end: Label,
+                                    index: Int,
+                                ) {
+                                    lvtEntries += Triple(varName, varDesc, index)
+                                }
                             }
                         }
-                    }
-                },
-                0,
-            )
+                    },
+                    0,
+                )
             lvtEntries.map { it.first } shouldContainExactly listOf("input", "acc", "i", "tmp", "scoped")
             lvtEntries[1].second shouldBe "J"
 
@@ -423,50 +420,52 @@ class KotlinErgonomicsSpec :
             // RecordBuilder.component<T> and ModuleBuilder.provides<Service, Impl>
             val recBytes =
                 emitRecord(InternalName("dev/gateguardian/opkode/test/PairRecord")) {
-                    component<Int>("x")
-                    component<String>("label")
-                }.verify()
+                        component<Int>("x")
+                        component<String>("label")
+                    }
+                    .verify()
             val recCls = InMemoryClassLoader().defineAndVerify(recBytes)
             recCls.recordComponents.map { it.name }.shouldContainExactly("x", "label")
 
             emitModule("dev.gateguardian.ergo.mod") {
-                requires("java.base")
-                provides<CharSequence, String>()
-            }.verify()
+                    requires("java.base")
+                    provides<CharSequence, String>()
+                }
+                .verify()
 
             // Check pushType/instanceOf/checkCast compile & verify cleanly
             val castBytes =
                 emitClass(InternalName("dev/gateguardian/opkode/test/CastCheck")) {
-                    method(
-                        "castStr",
-                        MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.Object),
-                        MethodAccess {
-                            Public +
-                                Static
-                        },
-                    ) {
-                        pushType<String>()
-                        pop()
-                        pushDefault<Int>()
-                        pop<Int>()
-                        loadParam(0)
-                        ifThenElse(
-                            Comparison.IsNonNull,
-                            thenBlock = {
-                                loadParam(0)
-                                instanceOf<String>()
-                                ifThen(Comparison.IsTrue) {
-                                    loadParam(0)
-                                    checkCast<String>()
-                                    returnValue<String>()
-                                }
+                        method(
+                            "castStr",
+                            MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.Object),
+                            MethodAccess {
+                                Public + Static
                             },
-                            elseBlock = {},
-                        )
-                        push("")
-                        returnValue<String>()
+                        ) {
+                            pushType<String>()
+                            pop()
+                            pushDefault<Int>()
+                            pop<Int>()
+                            loadParam(0)
+                            ifThenElse(
+                                Comparison.IsNonNull,
+                                thenBlock = {
+                                    loadParam(0)
+                                    instanceOf<String>()
+                                    ifThen(Comparison.IsTrue) {
+                                        loadParam(0)
+                                        checkCast<String>()
+                                        returnValue<String>()
+                                    }
+                                },
+                                elseBlock = {},
+                            )
+                            push("")
+                            returnValue<String>()
+                        }
                     }
-                }.verify()
+                    .verify()
             val castCls = InMemoryClassLoader().defineAndVerify(castBytes)
             castCls.getMethod("castStr", Any::class.java).invoke(null, "hi") shouldBe "hi"
             castCls.getMethod("castStr", Any::class.java).invoke(null, 123) shouldBe ""

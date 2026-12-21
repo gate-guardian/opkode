@@ -3,19 +3,13 @@ package dev.gateguardian.opkode.model
 /**
  * A JVM generic `Signature` attribute string (JVMS §4.7.9.1).
  *
- * The raw grammar is opaque — construct via `classSignature`, `methodSignature`, or
- * `fieldSignature`. [JvmSignature] itself is a transparent wrapper; passing a raw string
- * (`JvmSignature("Ljava/util/List<LFoo;>;")`) remains possible as an escape hatch.
+ * The raw grammar is opaque — construct via `classSignature`, `methodSignature`, or `fieldSignature`. [JvmSignature]
+ * itself is a transparent wrapper; passing a raw string (`JvmSignature("Ljava/util/List<LFoo;>;")`) remains possible as
+ * an escape hatch.
  */
-@JvmInline
-public value class JvmSignature(
-    public val value: String,
-)
+@JvmInline public value class JvmSignature(public val value: String)
 
-/**
- * A `JavaTypeSignature`/`ReferenceTypeSignature` term inside a generic signature
- * (JVMS §4.7.9.1).
- */
+/** A `JavaTypeSignature`/`ReferenceTypeSignature` term inside a generic signature (JVMS §4.7.9.1). */
 public sealed interface TypeSignature {
     /** A class, type variable, or array signature. */
     public sealed interface Reference : TypeSignature
@@ -24,9 +18,7 @@ public sealed interface TypeSignature {
     public sealed interface ThrowsType : Reference
 
     /** A primitive base type. Void is a method result only. */
-    public data class Primitive(
-        public val descriptor: TypeDescriptor,
-    ) : TypeSignature {
+    public data class Primitive(public val descriptor: TypeDescriptor) : TypeSignature {
         init {
             require(descriptor.isPrimitive) {
                 "Signature base type requires a primitive descriptor, got '${descriptor.value}'"
@@ -35,9 +27,7 @@ public sealed interface TypeSignature {
     }
 
     /** A `TypeVariableSignature` (`Tname;`). */
-    public data class TypeVariable(
-        public val name: String,
-    ) : ThrowsType {
+    public data class TypeVariable(public val name: String) : ThrowsType {
         init {
             require(name.isNotEmpty()) { "Type variable name must not be empty" }
             require(name.none { it in ".;[/<>:" }) {
@@ -47,13 +37,11 @@ public sealed interface TypeSignature {
     }
 
     /** An `ArrayTypeSignature` (`[elem`). */
-    public class Array(
-        public val element: TypeSignature,
-    ) : Reference
+    public class Array(public val element: TypeSignature) : Reference
 
     /**
-     * A `ClassTypeSignature` (`Lowner<args>.suffix<args>;`) — [owner] is the outermost binary
-     * name, [suffixes] carry inner-class segments each with their own type arguments.
+     * A `ClassTypeSignature` (`Lowner<args>.suffix<args>;`) — [owner] is the outermost binary name, [suffixes] carry
+     * inner-class segments each with their own type arguments.
      */
     public class ClassType(
         public val owner: InternalName,
@@ -75,19 +63,13 @@ public sealed interface TypeSignature {
 /** A `TypeArgument` inside a class type signature's `<...>` (JVMS §4.7.9.1). */
 public sealed interface TypeArgument {
     /** An exact type argument (`Foo`). */
-    public class Exact(
-        public val type: TypeSignature.Reference,
-    ) : TypeArgument
+    public class Exact(public val type: TypeSignature.Reference) : TypeArgument
 
     /** An upper-bounded wildcard (`? extends Foo`). */
-    public class Extends(
-        public val bound: TypeSignature.Reference,
-    ) : TypeArgument
+    public class Extends(public val bound: TypeSignature.Reference) : TypeArgument
 
     /** A lower-bounded wildcard (`? super Foo`). */
-    public class Super(
-        public val bound: TypeSignature.Reference,
-    ) : TypeArgument
+    public class Super(public val bound: TypeSignature.Reference) : TypeArgument
 
     /** An unbounded wildcard (`?` → `*`). */
     public data object Any : TypeArgument

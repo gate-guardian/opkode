@@ -1,5 +1,3 @@
-@file:Suppress("TooManyFunctions", "LongParameterList")
-
 package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.model.InternalName
@@ -10,11 +8,11 @@ import dev.gateguardian.opkode.model.requireClassName
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ModuleVisitor
 
-/**
- * DSL scope for generating Java 9+ JPMS `module-info.class` descriptors.
- */
+/** DSL scope for generating Java 9+ JPMS `module-info.class` descriptors. */
 @BytecodeDsl
-public class ModuleBuilder internal constructor(
+@Suppress("TooManyFunctions")
+public class ModuleBuilder
+internal constructor(
     public val cv: ClassVisitor,
     public val moduleName: String,
     public val moduleAccess: ModuleAccess,
@@ -33,34 +31,28 @@ public class ModuleBuilder internal constructor(
         block: AnnotationBuilder.() -> Unit,
     ): Unit = cv.annotate(type, visible, block)
 
-    /**
-     * Emits a custom `module-info` `attribute_info` entry (JVMS §4.7) not modeled by the DSL.
-     */
+    /** Emits a custom `module-info` `attribute_info` entry (JVMS §4.7) not modeled by the DSL. */
     public fun attribute(
         name: String,
         data: ByteArray,
     ): Unit = cv.visitAttribute(rawAttribute(name, data))
 
-    /**
-     * Records the `ModuleMainClass` attribute (`visitMainClass`).
-     */
+    /** Records the `ModuleMainClass` attribute (`visitMainClass`). */
     public fun mainClass(mainClass: InternalName) {
         require(!mainClass.isArray) { "Module main class cannot be an array type ('${mainClass.value}')" }
         actions.add { mv -> mv.visitMainClass(mainClass.value) }
     }
 
     /**
-     * Declares an exported/concealed package in `ModulePackages` (`visitPackage`). Accepts either
-     * slash-separated (`"com/example/pkg"`) or dot-separated (`"com.example.pkg"`) package names.
+     * Declares an exported/concealed package in `ModulePackages` (`visitPackage`). Accepts either slash-separated
+     * (`"com/example/pkg"`) or dot-separated (`"com.example.pkg"`) package names.
      */
     public fun packageName(packageName: String) {
         val internal = normalizePackageName(packageName)
         actions.add { mv -> mv.visitPackage(internal) }
     }
 
-    /**
-     * Declares a `requires` directive (`visitRequire`).
-     */
+    /** Declares a `requires` directive (`visitRequire`). */
     public fun requires(
         module: String,
         access: ModuleRequireAccess = ModuleRequireAccess.None,
@@ -71,8 +63,8 @@ public class ModuleBuilder internal constructor(
     }
 
     /**
-     * Declares an `exports` directive (`visitExport`), optionally qualified to [toModules].
-     * Accepts either slash-separated or dot-separated [packageName].
+     * Declares an `exports` directive (`visitExport`), optionally qualified to [toModules]. Accepts either
+     * slash-separated or dot-separated [packageName].
      */
     public fun exports(
         packageName: String,
@@ -85,8 +77,8 @@ public class ModuleBuilder internal constructor(
     }
 
     /**
-     * Declares an `opens` directive (`visitOpen`), optionally qualified to [toModules].
-     * Accepts either slash-separated or dot-separated [packageName].
+     * Declares an `opens` directive (`visitOpen`), optionally qualified to [toModules]. Accepts either slash-separated
+     * or dot-separated [packageName].
      */
     public fun opens(
         packageName: String,
@@ -98,17 +90,13 @@ public class ModuleBuilder internal constructor(
         actions.add { mv -> mv.visitOpen(internal, access.raw, *targets) }
     }
 
-    /**
-     * Declares a `uses` service dependency (`visitUse`).
-     */
+    /** Declares a `uses` service dependency (`visitUse`). */
     public fun uses(service: InternalName) {
         require(!service.isArray) { "Module service interface cannot be an array type ('${service.value}')" }
         actions.add { mv -> mv.visitUse(service.value) }
     }
 
-    /**
-     * Declares a `provides <service> with <implementations...>` directive (`visitProvide`).
-     */
+    /** Declares a `provides <service> with <implementations...>` directive (`visitProvide`). */
     public fun provides(
         service: InternalName,
         implementations: List<InternalName>,
@@ -122,17 +110,13 @@ public class ModuleBuilder internal constructor(
         actions.add { mv -> mv.visitProvide(service.value, *implNames) }
     }
 
-    /**
-     * Declares a `provides <service> with <implementation>` directive (`visitProvide`).
-     */
+    /** Declares a `provides <service> with <implementation>` directive (`visitProvide`). */
     public fun provides(
         service: InternalName,
         implementation: InternalName,
     ): Unit = provides(service, listOf(implementation))
 
-    /**
-     * Declares a `provides <Service> with <Impl>` directive using reified types.
-     */
+    /** Declares a `provides <Service> with <Impl>` directive using reified types. */
     public inline fun <reified Service : Any, reified Impl : Service> provides(): Unit =
         provides(InternalName.of<Service>(), InternalName.of<Impl>())
 

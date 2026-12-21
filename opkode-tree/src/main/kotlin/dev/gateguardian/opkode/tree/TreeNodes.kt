@@ -47,9 +47,7 @@ public var ClassNode.classVersion: ClassVersion
         version = value.raw
     }
 
-/**
- * Finds the first method matching [name] and optional [descriptor].
- */
+/** Finds the first method matching [name] and optional [descriptor]. */
 public fun ClassNode.findMethod(
     name: String,
     descriptor: MethodDescriptor? = null,
@@ -58,29 +56,19 @@ public fun ClassNode.findMethod(
         method.name == name && (descriptor == null || method.desc == descriptor.value)
     }
 
-/**
- * Returns all methods in this [ClassNode] named [name].
- */
+/** Returns all methods in this [ClassNode] named [name]. */
 public fun ClassNode.findMethods(name: String): List<MethodNode> = methods.orEmpty().filter { it.name == name }
 
-/**
- * Returns all constructors (`<init>`) declared in this [ClassNode].
- */
+/** Returns all constructors (`<init>`) declared in this [ClassNode]. */
 public fun ClassNode.findConstructors(): List<MethodNode> = findMethods("<init>")
 
-/**
- * Returns the static initializer (`<clinit>`) of this [ClassNode], or `null` if none exists.
- */
+/** Returns the static initializer (`<clinit>`) of this [ClassNode], or `null` if none exists. */
 public fun ClassNode.findClinit(): MethodNode? = findMethod("<clinit>", MethodDescriptor.VoidNoArgs)
 
-/**
- * Finds the first field named [name].
- */
+/** Finds the first field named [name]. */
 public fun ClassNode.findField(name: String): FieldNode? = fields.orEmpty().firstOrNull { field -> field.name == name }
 
-/**
- * Finds the first field matching [name] and optional [type].
- */
+/** Finds the first field matching [name] and optional [type]. */
 public fun ClassNode.findField(
     name: String,
     type: TypeDescriptor? = null,
@@ -89,9 +77,7 @@ public fun ClassNode.findField(
         field.name == name && (type == null || field.desc == type.value)
     }
 
-/**
- * Finds the first field named [name] with reified type [T].
- */
+/** Finds the first field named [name] with reified type [T]. */
 @JvmName("findFieldTyped")
 public inline fun <reified T> ClassNode.findField(name: String): FieldNode? = findField(name, TypeDescriptor.of<T>())
 
@@ -105,8 +91,8 @@ public val FieldNode.typeDescriptor: TypeDescriptor
     get() = TypeDescriptor(desc)
 
 /**
- * Whether this [FieldNode] declares a JVM compile-time `ConstantValue` (`static final`, non-null
- * constant [FieldNode.value], and primitive or `String` type).
+ * Whether this [FieldNode] declares a JVM compile-time `ConstantValue` (`static final`, non-null constant
+ * [FieldNode.value], and primitive or `String` type).
  */
 public val FieldNode.isCompileTimeConstant: Boolean
     get() {
@@ -158,41 +144,33 @@ public val InvokeDynamicInsnNode.methodDescriptor: MethodDescriptor
     get() = MethodDescriptor(desc)
 
 /**
- * The [LabelNode] wrapping this [Label], created and cached in [Label.info] on first access —
- * the bridge from visitor-land `label(key)`/`markLabel` labels to tree-land anchors for
- * `insertBefore`, `JumpInsnNode`, `FrameNode`, or `LineNumberNode` construction. Labels that
- * already flowed through a `MethodNode`/`InsnList` resolve to their existing node.
+ * The [LabelNode] wrapping this [Label], created and cached in [Label.info] on first access — the bridge from
+ * visitor-land `label(key)`/`markLabel` labels to tree-land anchors for `insertBefore`, `JumpInsnNode`, `FrameNode`, or
+ * `LineNumberNode` construction. Labels that already flowed through a `MethodNode`/`InsnList` resolve to their existing
+ * node.
  */
 public val Label.labelNode: LabelNode
     get() = info as? LabelNode ?: LabelNode(this).also { info = it }
 
-/**
- * A [FieldRef] targeting this field as a member of [owner].
- */
+/** A [FieldRef] targeting this field as a member of [owner]. */
 public fun FieldNode.fieldRef(owner: ClassNode): FieldRef = fieldRef(owner.internalName)
 
-/**
- * A [FieldRef] targeting this field as a member of [owner].
- */
+/** A [FieldRef] targeting this field as a member of [owner]. */
 public fun FieldNode.fieldRef(owner: InternalName): FieldRef = FieldRef(owner, name, typeDescriptor)
 
-/**
- * A [MethodRef] targeting this method as a member of [owner].
- */
+/** A [MethodRef] targeting this method as a member of [owner]. */
 public fun MethodNode.methodRef(owner: ClassNode): MethodRef =
     methodRef(owner.internalName, owner.classAccess.isInterface)
 
-/**
- * A [MethodRef] targeting this method as a member of [owner].
- */
+/** A [MethodRef] targeting this method as a member of [owner]. */
 public fun MethodNode.methodRef(
     owner: InternalName,
     isInterface: Boolean = false,
 ): MethodRef = MethodRef(owner, name, methodDescriptor, isInterface)
 
 /**
- * Lifts this field instruction into its matching `H_*` [Handle] (`getField`/`getStatic`/
- * `putField`/`putStatic`), e.g. to feed `invokeDynamic` bootstrap arguments.
+ * Lifts this field instruction into its matching `H_*` [Handle] (`getField`/`getStatic`/ `putField`/`putStatic`), e.g.
+ * to feed `invokeDynamic` bootstrap arguments.
  */
 public fun FieldInsnNode.toHandle(): Handle =
     when (opcode) {
@@ -204,8 +182,8 @@ public fun FieldInsnNode.toHandle(): Handle =
     }
 
 /**
- * Lifts this invocation into its matching `H_INVOKE*` [Handle] — `<init>` calls become
- * `H_NEWINVOKESPECIAL` — e.g. to feed `invokeDynamic` bootstrap arguments.
+ * Lifts this invocation into its matching `H_INVOKE*` [Handle] — `<init>` calls become `H_NEWINVOKESPECIAL` — e.g. to
+ * feed `invokeDynamic` bootstrap arguments.
  */
 public fun MethodInsnNode.toHandle(): Handle =
     when (opcode) {

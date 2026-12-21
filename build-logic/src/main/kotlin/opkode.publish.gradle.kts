@@ -4,6 +4,7 @@ plugins {
 }
 
 group = providers.gradleProperty("GROUP").get()
+
 version = providers.gradleProperty("VERSION_NAME").get()
 
 mavenPublishing {
@@ -23,7 +24,7 @@ mavenPublishing {
         description.set(
             provider {
                 project.description ?: "Opkode JVM bytecode library module (${project.name})."
-            },
+            }
         )
         inceptionYear.set("2026")
         url.set("https://github.com/gate-guardian/opkode")

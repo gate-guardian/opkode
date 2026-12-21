@@ -1,16 +1,13 @@
 plugins {
     id("java-platform")
     id("opkode.publish")
-    id("com.diffplug.spotless")
+    id("opkode.spotless")
 }
 
 description = "Bill of Materials (BOM) aligning all published Opkode module versions."
 
 mavenPublishing {
-    configure(
-        com.vanniktech.maven.publish
-            .JavaPlatform(),
-    )
+    configure(com.vanniktech.maven.publish.JavaPlatform())
 }
 
 dependencies {
@@ -18,13 +15,5 @@ dependencies {
         api(projects.opkodeCore)
         api(projects.opkodeTree)
         api(projects.opkodeUtil)
-    }
-}
-
-spotless {
-    kotlinGradle {
-        target("*.gradle.kts")
-        targetExclude("build/**/*.kts")
-        ktlint(libs.versions.ktlint.get())
     }
 }

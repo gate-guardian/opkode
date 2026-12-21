@@ -15,8 +15,6 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.Opcodes
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.nio.file.Files
@@ -26,6 +24,8 @@ import java.util.jar.Manifest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Opcodes
 
 class ClassPathSpec :
     FunSpec({
@@ -51,19 +51,18 @@ class ClassPathSpec :
             bytesSource.openStream(fooName)?.use { it.readBytes().size } shouldBe fooBytes.size
 
             var closed = false
-            val streamSource =
-                ClassFileSource.ofStream { name ->
-                    if (name == barName) {
-                        object : ByteArrayInputStream(barBytes) {
-                            override fun close() {
-                                closed = true
-                                super.close()
-                            }
+            val streamSource = ClassFileSource.ofStream { name ->
+                if (name == barName) {
+                    object : ByteArrayInputStream(barBytes) {
+                        override fun close() {
+                            closed = true
+                            super.close()
                         }
-                    } else {
-                        null
                     }
+                } else {
+                    null
                 }
+            }
             val combined = bytesSource + streamSource
             combined.readBytes(barName).shouldNotBeNull()
             closed.shouldBeTrue()
@@ -78,9 +77,7 @@ class ClassPathSpec :
             val customLoader =
                 object : ClassLoader(ClassFileSource::class.java.classLoader) {
                     override fun getResourceAsStream(name: String): InputStream? =
-                        if (name ==
-                            "${tcclName.value}.class"
-                        ) {
+                        if (name == "${tcclName.value}.class") {
                             ByteArrayInputStream(tcclBytes)
                         } else {
                             super.getResourceAsStream(name)

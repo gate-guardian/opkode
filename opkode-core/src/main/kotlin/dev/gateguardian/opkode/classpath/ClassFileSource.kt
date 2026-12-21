@@ -14,34 +14,24 @@ import java.util.zip.ZipFile
 /**
  * Pure read-only lookup SPI for locating raw `.class` bytes (or `.sig` stubs) by JVM [InternalName].
  *
- * Non-owning sources such as [ClassLoader] lookups or in-memory providers implement this directly;
- * resource-owning containers implement [ClassPath] (which extends `ClassFileSource` and [java.io.Closeable]).
+ * Non-owning sources such as [ClassLoader] lookups or in-memory providers implement this directly; resource-owning
+ * containers implement [ClassPath] (which extends `ClassFileSource` and [java.io.Closeable]).
  */
 public fun interface ClassFileSource {
-    /**
-     * Reads the raw classfile bytes for [name], or returns `null` if absent.
-     */
+    /** Reads the raw classfile bytes for [name], or returns `null` if absent. */
     public fun readBytes(name: InternalName): ByteArray?
 
-    /**
-     * Opens an [InputStream] for [name], or returns `null` if absent.
-     */
+    /** Opens an [InputStream] for [name], or returns `null` if absent. */
     public fun openStream(name: InternalName): InputStream? = readBytes(name)?.let(::ByteArrayInputStream)
 
-    /**
-     * Chains this source with [fallback], querying [fallback] whenever this source returns `null`.
-     */
+    /** Chains this source with [fallback], querying [fallback] whenever this source returns `null`. */
     public operator fun plus(fallback: ClassFileSource): ClassFileSource = combineSources(this, fallback)
 
     public companion object {
-        /**
-         * A [ClassFileSource] that resolves nothing (always returns `null`).
-         */
+        /** A [ClassFileSource] that resolves nothing (always returns `null`). */
         public val Empty: ClassFileSource = EmptyClassFileSource
 
-        /**
-         * Creates an in-memory [ClassFileSource] backed by a defensive snapshot of [bytecodes].
-         */
+        /** Creates an in-memory [ClassFileSource] backed by a defensive snapshot of [bytecodes]. */
         public fun ofBytes(bytecodes: Map<InternalName, ByteArray>): ClassFileSource {
             if (bytecodes.isEmpty()) {
                 return Empty
@@ -52,54 +42,45 @@ public fun interface ClassFileSource {
             }
         }
 
-        /**
-         * Creates a lazy [ClassFileSource] backed by [provider].
-         */
-        public fun ofBytes(provider: (InternalName) -> ByteArray?): ClassFileSource =
-            ClassFileSource { name ->
-                if (name.isArray) null else provider(name)
-            }
+        /** Creates a lazy [ClassFileSource] backed by [provider]. */
+        public fun ofBytes(provider: (InternalName) -> ByteArray?): ClassFileSource = ClassFileSource { name ->
+            if (name.isArray) null else provider(name)
+        }
 
         /**
-         * Creates a lazy [ClassFileSource] reading bytes from streams supplied by [opener]
-         * (closing each stream after reading).
+         * Creates a lazy [ClassFileSource] reading bytes from streams supplied by [opener] (closing each stream after
+         * reading).
          */
-        public fun ofStream(opener: (InternalName) -> InputStream?): ClassFileSource =
-            ClassFileSource { name ->
-                if (name.isArray) {
-                    null
-                } else {
-                    opener(name)?.use { it.readBytes() }
-                }
+        public fun ofStream(opener: (InternalName) -> InputStream?): ClassFileSource = ClassFileSource { name ->
+            if (name.isArray) {
+                null
+            } else {
+                opener(name)?.use { it.readBytes() }
             }
+        }
 
         /**
-         * Creates a [ClassFileSource] reading `.class` resources from [loader] (falling back
-         * to the system [ClassLoader]) without loading or initializing the target classes.
+         * Creates a [ClassFileSource] reading `.class` resources from [loader] (falling back to the system
+         * [ClassLoader]) without loading or initializing the target classes.
          *
-         * By default, captures [Thread.currentThread]`.contextClassLoader` at construction time
-         * (falling back to opkode's [ClassLoader] when the context loader is `null`). Passing `null`
-         * explicitly restricts lookups to system resources only.
+         * By default, captures [Thread.currentThread]`.contextClassLoader` at construction time (falling back to
+         * opkode's [ClassLoader] when the context loader is `null`). Passing `null` explicitly restricts lookups to
+         * system resources only.
          */
         public fun ofClassLoader(
-            loader: ClassLoader? =
-                Thread.currentThread().contextClassLoader ?: ClassFileSource::class.java.classLoader,
-        ): ClassFileSource =
-            ClassFileSource { name ->
-                if (name.isArray) {
-                    null
-                } else {
-                    val resourcePath = "${name.value}.class"
-                    val stream =
-                        loader?.getResourceAsStream(resourcePath)
-                            ?: ClassLoader.getSystemResourceAsStream(resourcePath)
-                    stream?.use { it.readBytes() }
-                }
+            loader: ClassLoader? = Thread.currentThread().contextClassLoader ?: ClassFileSource::class.java.classLoader
+        ): ClassFileSource = ClassFileSource { name ->
+            if (name.isArray) {
+                null
+            } else {
+                val resourcePath = "${name.value}.class"
+                val stream =
+                    loader?.getResourceAsStream(resourcePath) ?: ClassLoader.getSystemResourceAsStream(resourcePath)
+                stream?.use { it.readBytes() }
             }
+        }
 
-        /**
-         * Creates a lazy [ClassFileSource] reading `.class` files from directory [root].
-         */
+        /** Creates a lazy [ClassFileSource] reading `.class` files from directory [root]. */
         public fun ofDirectory(root: Path): ClassFileSource {
             val normalizedRoot = root.toAbsolutePath().normalize()
             return ClassFileSource { name ->
@@ -121,9 +102,8 @@ public fun interface ClassFileSource {
         }
 
         /**
-         * Creates a lazy non-owning [ClassFileSource] reading `.class` entries from [zipFile]
-         * (supporting Multi-Release JARs up to [targetVersion]). The caller retains lifecycle
-         * ownership of [zipFile].
+         * Creates a lazy non-owning [ClassFileSource] reading `.class` entries from [zipFile] (supporting Multi-Release
+         * JARs up to [targetVersion]). The caller retains lifecycle ownership of [zipFile].
          */
         public fun ofZipFile(
             zipFile: ZipFile,
@@ -136,9 +116,7 @@ private object EmptyClassFileSource : ClassFileSource {
     override fun readBytes(name: InternalName): ByteArray? = null
 }
 
-private class CompositeClassFileSource(
-    private val delegates: Array<ClassFileSource>,
-) : ClassFileSource {
+private class CompositeClassFileSource(private val delegates: Array<ClassFileSource>) : ClassFileSource {
     override fun readBytes(name: InternalName): ByteArray? = delegates.firstNotNullOfOrNull { it.readBytes(name) }
 
     fun appendInto(target: MutableList<ClassFileSource>) {

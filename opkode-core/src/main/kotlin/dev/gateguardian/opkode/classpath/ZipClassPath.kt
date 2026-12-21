@@ -33,9 +33,10 @@ internal class JarClassPath(
 ) : ClassPath {
     private val zipFile: ZipFile
     private val mrVersions: IntArray
-    private val cachedEntries: Set<InternalName> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        collectJarEntries(zipFile, mrVersions)
-    }
+    private val cachedEntries: Set<InternalName> by
+        lazy(LazyThreadSafetyMode.PUBLICATION) {
+            collectJarEntries(zipFile, mrVersions)
+        }
 
     init {
         val normalized = path.toAbsolutePath().normalize()
@@ -61,13 +62,12 @@ internal class JarClassPath(
     }
 }
 
-internal class JmodClassPath(
-    path: Path,
-) : ClassPath {
+internal class JmodClassPath(path: Path) : ClassPath {
     private val zipFile: ZipFile
-    private val cachedEntries: Set<InternalName> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        collectJmodEntries(zipFile)
-    }
+    private val cachedEntries: Set<InternalName> by
+        lazy(LazyThreadSafetyMode.PUBLICATION) {
+            collectJmodEntries(zipFile)
+        }
 
     init {
         val normalized = path.toAbsolutePath().normalize()
@@ -89,13 +89,12 @@ internal class JmodClassPath(
     }
 }
 
-internal class DirectoryClassPath(
-    root: Path,
-) : ClassPath {
+internal class DirectoryClassPath(root: Path) : ClassPath {
     private val normalizedRoot: Path = root.toAbsolutePath().normalize()
-    private val cachedEntries: Set<InternalName> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        collectDirectoryEntries(normalizedRoot)
-    }
+    private val cachedEntries: Set<InternalName> by
+        lazy(LazyThreadSafetyMode.PUBLICATION) {
+            collectDirectoryEntries(normalizedRoot)
+        }
 
     init {
         require(Files.isDirectory(normalizedRoot)) {
@@ -121,8 +120,7 @@ internal class DirectoryClassPath(
 
     override fun entries(): Set<InternalName> = cachedEntries
 
-    @Suppress("EmptyFunctionBlock")
-    override fun close() {}
+    @Suppress("EmptyFunctionBlock") override fun close() {}
 }
 
 private fun collectMrVersions(
@@ -224,9 +222,7 @@ private fun extractJarInternalName(
         if (entryName.startsWith(MR_VERSIONS_PREFIX)) {
             val slash = entryName.indexOf('/', MR_VERSIONS_PREFIX.length)
             val version =
-                if (slash >
-                    MR_VERSIONS_PREFIX.length
-                ) {
+                if (slash > MR_VERSIONS_PREFIX.length) {
                     entryName.substring(MR_VERSIONS_PREFIX.length, slash).toIntOrNull()
                 } else {
                     null
@@ -274,9 +270,10 @@ private fun collectDirectoryEntries(normalizedRoot: Path): Set<InternalName> {
 }
 
 internal fun classFilePathToInternalName(relativePath: String): InternalName? {
-    if (!relativePath.endsWith(CLASS_SUFFIX) ||
-        relativePath == MODULE_INFO_CLASS ||
-        relativePath.startsWith(META_INF_PREFIX)
+    if (
+        !relativePath.endsWith(CLASS_SUFFIX) ||
+            relativePath == MODULE_INFO_CLASS ||
+            relativePath.startsWith(META_INF_PREFIX)
     ) {
         return null
     }

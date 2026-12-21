@@ -8,11 +8,11 @@ import dev.gateguardian.opkode.emitAnnotationArray
 import dev.gateguardian.opkode.model.EnumConstant
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.TypeDescriptor
-import org.objectweb.asm.Type
-import org.objectweb.asm.tree.AnnotationNode
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
+import org.objectweb.asm.Type
+import org.objectweb.asm.tree.AnnotationNode
 
 public val AnnotationNode.typeDescriptor: TypeDescriptor
     get() = TypeDescriptor(desc)
@@ -20,9 +20,7 @@ public val AnnotationNode.typeDescriptor: TypeDescriptor
 public val AnnotationNode.internalName: InternalName
     get() = typeDescriptor.toInternalName()
 
-/**
- * Returns all annotation attributes as an ordered [Map].
- */
+/** Returns all annotation attributes as an ordered [Map]. */
 public fun AnnotationNode.valuesMap(): Map<String, Any> {
     val raw = values ?: return emptyMap()
     val map = LinkedHashMap<String, Any>(raw.size / 2)
@@ -38,9 +36,7 @@ public fun AnnotationNode.valuesMap(): Map<String, Any> {
     return map
 }
 
-/**
- * Looks up the raw ASM attribute value for [name] without allocating a [Map].
- */
+/** Looks up the raw ASM attribute value for [name] without allocating a [Map]. */
 public fun AnnotationNode.rawValue(name: String = "value"): Any? {
     val raw = values ?: return null
     var index = 0
@@ -164,9 +160,7 @@ public operator fun AnnotationNode.set(
     annotation: AnnotationNode,
 ): Unit = setRawValue(name, annotation)
 
-/**
- * Sets or replaces an array-valued annotation attribute using [AnnotationArrayBuilder].
- */
+/** Sets or replaces an array-valued annotation attribute using [AnnotationArrayBuilder]. */
 @OptIn(ExperimentalContracts::class)
 public fun AnnotationNode.setArrayValue(
     name: String,
@@ -180,9 +174,7 @@ public fun AnnotationNode.setArrayValue(
     setRawValue(name, holder.values[1]!!)
 }
 
-/**
- * Removes the annotation attribute named [name], returning `true` if it was present.
- */
+/** Removes the annotation attribute named [name], returning `true` if it was present. */
 public fun AnnotationNode.removeValue(name: String): Boolean {
     val list = values
     var removed = false
@@ -219,23 +211,18 @@ private fun AnnotationNode.setRawValue(
     list.add(value)
 }
 
-/**
- * Subscript alias for [rawValue].
- */
+/** Subscript alias for [rawValue]. */
 public operator fun AnnotationNode.get(name: String): Any? = rawValue(name)
 
 /**
  * Reads annotation attribute [name] typed as [T], or `null` if missing or incompatible.
  *
- * Supports primitives/boxed wrappers, [String], primitive arrays, [TypeDescriptor], [InternalName],
- * ASM [Type], [EnumConstant], [AnnotationNode], and runtime [Enum] classes.
+ * Supports primitives/boxed wrappers, [String], primitive arrays, [TypeDescriptor], [InternalName], ASM [Type],
+ * [EnumConstant], [AnnotationNode], and runtime [Enum] classes.
  */
 public inline fun <reified T : Any> AnnotationNode.getTyped(name: String = "value"): T? = getTyped(name, T::class.java)
 
-/**
- * Reads list-valued annotation attribute [name] with element type [T], or `null` if missing or
- * incompatible.
- */
+/** Reads list-valued annotation attribute [name] with element type [T], or `null` if missing or incompatible. */
 public inline fun <reified T : Any> AnnotationNode.getTypedList(name: String = "value"): List<T>? =
     getTypedList(name, T::class.java)
 
@@ -495,14 +482,22 @@ internal fun <T : Any> AnnotationNode.getTyped(
 ): T? {
     val result: Any? =
         when (targetClass) {
-            Boolean::class.javaPrimitiveType, Boolean::class.javaObjectType -> getBoolean(name)
-            Byte::class.javaPrimitiveType, Byte::class.javaObjectType -> getByte(name)
-            Char::class.javaPrimitiveType, Char::class.javaObjectType -> getChar(name)
-            Short::class.javaPrimitiveType, Short::class.javaObjectType -> getShort(name)
-            Int::class.javaPrimitiveType, Int::class.javaObjectType -> getInt(name)
-            Long::class.javaPrimitiveType, Long::class.javaObjectType -> getLong(name)
-            Float::class.javaPrimitiveType, Float::class.javaObjectType -> getFloat(name)
-            Double::class.javaPrimitiveType, Double::class.javaObjectType -> getDouble(name)
+            Boolean::class.javaPrimitiveType,
+            Boolean::class.javaObjectType -> getBoolean(name)
+            Byte::class.javaPrimitiveType,
+            Byte::class.javaObjectType -> getByte(name)
+            Char::class.javaPrimitiveType,
+            Char::class.javaObjectType -> getChar(name)
+            Short::class.javaPrimitiveType,
+            Short::class.javaObjectType -> getShort(name)
+            Int::class.javaPrimitiveType,
+            Int::class.javaObjectType -> getInt(name)
+            Long::class.javaPrimitiveType,
+            Long::class.javaObjectType -> getLong(name)
+            Float::class.javaPrimitiveType,
+            Float::class.javaObjectType -> getFloat(name)
+            Double::class.javaPrimitiveType,
+            Double::class.javaObjectType -> getDouble(name)
             String::class.java -> getString(name)
             BooleanArray::class.java -> getBooleanArray(name)
             ByteArray::class.java -> getByteArray(name)
@@ -545,67 +540,30 @@ internal fun <T : Any> AnnotationNode.getTypedList(
 ): List<T>? {
     val result: List<*>? =
         when (elementClass) {
-            Boolean::class.javaPrimitiveType, Boolean::class.javaObjectType -> {
-                getBooleanList(name)
-            }
-
-            Byte::class.javaPrimitiveType, Byte::class.javaObjectType -> {
-                getByteList(name)
-            }
-
-            Char::class.javaPrimitiveType, Char::class.javaObjectType -> {
-                getCharList(name)
-            }
-
-            Short::class.javaPrimitiveType, Short::class.javaObjectType -> {
-                getShortList(name)
-            }
-
-            Int::class.javaPrimitiveType, Int::class.javaObjectType -> {
-                getIntList(name)
-            }
-
-            Long::class.javaPrimitiveType, Long::class.javaObjectType -> {
-                getLongList(name)
-            }
-
-            Float::class.javaPrimitiveType, Float::class.javaObjectType -> {
-                getFloatList(name)
-            }
-
-            Double::class.javaPrimitiveType, Double::class.javaObjectType -> {
-                getDoubleList(name)
-            }
-
-            String::class.java -> {
-                getStringList(name)
-            }
-
-            TypeDescriptor::class.java -> {
-                getTypeList(name)
-            }
-
-            InternalName::class.java -> {
-                getTypeList(name)?.takeIf { list -> list.all { it.isReference } }?.map {
-                    it.toInternalName()
-                }
-            }
-
-            Type::class.java -> {
-                (rawValue(name) as? List<*>)?.mapAllOrNull { it as? Type }
-            }
-
-            EnumConstant::class.java -> {
-                getEnumList(name)
-            }
-
-            AnnotationNode::class.java -> {
-                getAnnotationList(name)
-            }
-
-            else -> {
-                resolveCustomAnnotationList(name, elementClass)
-            }
+            Boolean::class.javaPrimitiveType,
+            Boolean::class.javaObjectType -> getBooleanList(name)
+            Byte::class.javaPrimitiveType,
+            Byte::class.javaObjectType -> getByteList(name)
+            Char::class.javaPrimitiveType,
+            Char::class.javaObjectType -> getCharList(name)
+            Short::class.javaPrimitiveType,
+            Short::class.javaObjectType -> getShortList(name)
+            Int::class.javaPrimitiveType,
+            Int::class.javaObjectType -> getIntList(name)
+            Long::class.javaPrimitiveType,
+            Long::class.javaObjectType -> getLongList(name)
+            Float::class.javaPrimitiveType,
+            Float::class.javaObjectType -> getFloatList(name)
+            Double::class.javaPrimitiveType,
+            Double::class.javaObjectType -> getDoubleList(name)
+            String::class.java -> getStringList(name)
+            TypeDescriptor::class.java -> getTypeList(name)
+            InternalName::class.java ->
+                getTypeList(name)?.takeIf { list -> list.all { it.isReference } }?.map { it.toInternalName() }
+            Type::class.java -> (rawValue(name) as? List<*>)?.mapAllOrNull { it as? Type }
+            EnumConstant::class.java -> getEnumList(name)
+            AnnotationNode::class.java -> getAnnotationList(name)
+            else -> resolveCustomAnnotationList(name, elementClass)
         }
     return result as List<T>?
 }

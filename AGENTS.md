@@ -95,7 +95,7 @@ Shared with `kodegen` — keep both AGENTS.md files in sync when editing.
   content must still flow through the managed pathway (the exposed `mv` is the
   tracker-wrapped visitor on purpose — never expose the unwrapped one); the
   `raw` marker is reserved for bypassing an existing structured alternative
-  (kodegen `CodeSnippet.raw` vs `of`, opkode `localVariable` vs `Local`
+  (kodegen `CodeSnippet.raw` vs `of`, opkode `rawLocalVariable` vs `Local`
   bookkeeping) so that `grep raw` stays a viable audit — do not mark low-level
   vocabulary that has no structured counterpart (`frame`, `iinc`). Instruction
   vocabulary is principled, not exhaustive: category is expressed by type, not
@@ -106,6 +106,6 @@ Shared with `kodegen` — keep both AGENTS.md files in sync when editing.
 
 ## Verification
 
-`./gradlew :<module>:check` runs compile, tests, ktlint (Spotless), detekt, and
+`./gradlew :<module>:check` runs compile, tests, ktfmt (Spotless), detekt, and
 explicit-API checks.
   emitters bypassing the tracker), hatches degrade gracefully rather than fail.

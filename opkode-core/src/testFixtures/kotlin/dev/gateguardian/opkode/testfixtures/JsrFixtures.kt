@@ -6,8 +6,8 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.ClassNode
 
 /**
- * Programmatically constructed Java 5 (`V1_5`) classfile fixtures containing `JSR`/`RET` subroutines
- * that modern `javac` can no longer emit, used for testing JSR inlining and legacy class handling.
+ * Programmatically constructed Java 5 (`V1_5`) classfile fixtures containing `JSR`/`RET` subroutines that modern
+ * `javac` can no longer emit, used for testing JSR inlining and legacy class handling.
  */
 object JsrFixtures {
     const val DEFAULT_INTERNAL_NAME: String = "dev/gateguardian/opkode/fixtures/jsr/LegacyJsrSample"
@@ -36,14 +36,10 @@ object JsrFixtures {
         return cw.toByteArray()
     }
 
-    /**
-     * Returns [simpleJsrBytes] parsed into an ASM [ClassNode].
-     */
+    /** Returns [simpleJsrBytes] parsed into an ASM [ClassNode]. */
     fun simpleJsrClassNode(internalName: String = DEFAULT_INTERNAL_NAME): ClassNode =
         ClassNode().also { node ->
-            org.objectweb.asm
-                .ClassReader(simpleJsrBytes(internalName))
-                .accept(node, 0)
+            org.objectweb.asm.ClassReader(simpleJsrBytes(internalName)).accept(node, 0)
         }
 
     private fun emitDefaultConstructor(cw: ClassWriter) {

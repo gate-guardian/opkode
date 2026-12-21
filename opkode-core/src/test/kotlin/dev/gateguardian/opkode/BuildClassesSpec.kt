@@ -3,7 +3,6 @@ package dev.gateguardian.opkode
 import dev.gateguardian.opkode.hierarchy.ClassHierarchy
 import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
 import dev.gateguardian.opkode.hierarchy.ClassInfo
-import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.ClassVersion
 import dev.gateguardian.opkode.model.FieldAccess
 import dev.gateguardian.opkode.model.InternalName
@@ -79,24 +78,24 @@ class BuildClassesSpec :
             BytecodeVerifier.verify(
                 buildInterface(iface) {
                     abstractMethod("id", MethodDescriptor.of(TypeDescriptor.Int))
-                },
+                }
             )
 
             val en = className("KindEnum")
-            BytecodeVerifier.verify(buildEnum(en) { })
+            BytecodeVerifier.verify(buildEnum(en) {})
 
             val rec = className("KindRec")
             BytecodeVerifier.verify(
                 buildRecord(rec) {
                     component("x", TypeDescriptor.Int)
-                },
+                }
             )
 
             val ann = className("KindAnn")
             BytecodeVerifier.verify(
                 buildAnnotation(ann) {
                     abstractMethod("value", MethodDescriptor.of(TypeDescriptor.Int))
-                },
+                }
             )
 
             val module = buildModule("dev.gateguardian.testmod") {}
@@ -150,18 +149,15 @@ class BuildClassesSpec :
 
             classes.keys.toList() shouldBe listOf(derived.name, sibling.name, base.name)
             val verifyHierarchy = ClassHierarchy.of(ClassHierarchyResolver.of(listOf(base, derived, sibling)))
-            val verified =
-                classes.mapValues { (_, bytes) ->
-                    BytecodeVerifier.verify(bytes, VerificationOptions(hierarchy = verifyHierarchy))
-                }
+            val verified = classes.mapValues { (_, bytes) ->
+                BytecodeVerifier.verify(bytes, VerificationOptions(hierarchy = verifyHierarchy))
+            }
             val loader = InMemoryClassLoader()
             loader.registerAll(*verified.values.toTypedArray())
             val derivedClass = loader.load(derived.name)
             derivedClass.superclass shouldBe loader.load(base.name)
-            derivedClass
-                .getMethod("pick", Boolean::class.javaPrimitiveType)
-                .invoke(null, true)
-                .javaClass shouldBe derivedClass
+            derivedClass.getMethod("pick", Boolean::class.javaPrimitiveType).invoke(null, true).javaClass shouldBe
+                derivedClass
         }
 
         test("large batches resolve early declarations ahead of the external hierarchy") {
@@ -191,23 +187,22 @@ class BuildClassesSpec :
             val caller = className("RecordCaller")
             for (callerFirst in listOf(true, false)) {
                 var calls = 0
-                val classes =
-                    buildClasses {
-                        declare(ClassInfo(left))
-                        declare(ClassInfo(right))
-                        declare(ClassInfo(caller))
+                val classes = buildClasses {
+                    declare(ClassInfo.ofRecord(left))
+                    declare(ClassInfo.ofRecord(right))
+                    declare(ClassInfo(caller))
 
-                        fun buildCaller() {
-                            buildClass(caller, ClassVersion.Java17) {
-                                calls++
-                                emitPick(left, right, InternalName.Record)
-                            }
+                    fun buildCaller() {
+                        buildClass(caller, ClassVersion.Java17) {
+                            calls++
+                            emitPick(left, right, InternalName.Record)
                         }
-                        if (callerFirst) buildCaller()
-                        buildRecord(left)
-                        buildRecord(right)
-                        if (!callerFirst) buildCaller()
                     }
+                    if (callerFirst) buildCaller()
+                    buildRecord(left)
+                    buildRecord(right)
+                    if (!callerFirst) buildCaller()
+                }
                 calls shouldBe 1
                 verifyPick(classes, caller, left, right, InternalName.Record)
             }
@@ -215,8 +210,8 @@ class BuildClassesSpec :
 
         test("buildClasses supports interfaces, enums and records from declared headers") {
             val iface = ClassInfo.ofInterface(className("BatchIface"))
-            val en = ClassInfo(className("BatchEnum"), access = ClassAccess.Public + ClassAccess.Enum)
-            val rec = ClassInfo(className("BatchRec"))
+            val en = ClassInfo.ofEnum(className("BatchEnum"))
+            val rec = ClassInfo.ofRecord(className("BatchRec"))
 
             val classes =
                 buildClasses(ClassHierarchy.Empty) {
@@ -236,8 +231,7 @@ class BuildClassesSpec :
             classes.values.forEach { BytecodeVerifier.verify(it) }
             ClassReader(classes.getValue(iface.name)).access and Opcodes.ACC_INTERFACE shouldBe Opcodes.ACC_INTERFACE
             ClassReader(classes.getValue(en.name)).access and Opcodes.ACC_ENUM shouldBe Opcodes.ACC_ENUM
-            val recNode =
-                ClassNode().also { ClassReader(classes.getValue(rec.name)).accept(it, ClassReader.SKIP_CODE) }
+            val recNode = ClassNode().also { ClassReader(classes.getValue(rec.name)).accept(it, ClassReader.SKIP_CODE) }
             recNode.recordComponents.map { it.name } shouldBe listOf("x")
         }
 
@@ -245,18 +239,17 @@ class BuildClassesSpec :
             val record = ClassInfo.ofRecord(className("Point"), listOf(InternalName.Serializable))
             val enum = ClassInfo.ofEnum(className("Color"))
             val annotation = ClassInfo.ofAnnotation(className("Marker"))
-            val classes =
-                buildClasses {
-                    declare(record)
-                    declare(enum)
-                    declare(annotation)
-                    shouldThrow<IllegalArgumentException> {
-                        buildEnum(record.name) { error("Conflicting builder must fail before emission") }
-                    }
-                    buildRecord(record.name)
-                    buildEnum(enum.name)
-                    buildAnnotation(annotation.name)
+            val classes = buildClasses {
+                declare(record)
+                declare(enum)
+                declare(annotation)
+                shouldThrow<IllegalArgumentException> {
+                    buildEnum(record.name) { error("Conflicting builder must fail before emission") }
                 }
+                buildRecord(record.name)
+                buildEnum(enum.name)
+                buildAnnotation(annotation.name)
+            }
 
             for (info in listOf(record, enum, annotation)) {
                 val node = ClassNode()
@@ -267,9 +260,28 @@ class BuildClassesSpec :
             }
         }
 
+        test("batch declarations fix the class kind before any body is emitted") {
+            val plain = ClassInfo(className("Plain"))
+            val record = ClassInfo.ofBytes(buildRecord(className("ExistingRecord")) {})
+            record.access.isRecord shouldBe false
+            val classes = buildClasses {
+                declare(plain)
+                declare(record)
+                shouldThrow<IllegalArgumentException> { buildRecord(plain.name) { error("Wrong kind") } }
+                shouldThrow<IllegalArgumentException> { buildInterface(plain.name) }
+                shouldThrow<IllegalArgumentException> { buildEnum(plain.name) }
+                shouldThrow<IllegalArgumentException> { buildAnnotation(plain.name) }
+                shouldThrow<IllegalArgumentException> { buildClass(record.name) }
+                buildClass(plain.name)
+                buildRecord(record.name)
+            }
+            classes.keys.toList() shouldBe listOf(plain.name, record.name)
+        }
+
         test("specialized builders reject conflicting superclasses and annotation interfaces") {
-            val child = ClassInfo(className("Child"), superName = className("Base"))
-            val marker = ClassInfo(className("Marker"), interfaces = listOf(InternalName.Serializable))
+            val child = ClassInfo.ofRecord(className("Child")).copy(superName = className("Base"))
+            val annotation = ClassInfo.ofAnnotation(className("Marker"))
+            val marker = annotation.copy(interfaces = listOf(InternalName.Serializable))
             buildClasses {
                 declare(child)
                 declare(marker)
@@ -338,10 +350,8 @@ class BuildClassesSpec :
             val loader = InMemoryClassLoader()
             loader.registerAll(*classes.values.map(BytecodeVerifier::verify).toTypedArray())
             val aClass = loader.load(a.name)
-            aClass
-                .getMethod("peer")
-                .invoke(aClass.getDeclaredConstructor().newInstance())
-                .javaClass shouldBe loader.load(b.name)
+            aClass.getMethod("peer").invoke(aClass.getDeclaredConstructor().newInstance()).javaClass shouldBe
+                loader.load(b.name)
         }
 
         test("buildClass honors a supplied hierarchy for external supertypes") {

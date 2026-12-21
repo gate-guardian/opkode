@@ -1,13 +1,10 @@
-@file:Suppress("TooManyFunctions")
-
 package dev.gateguardian.opkode.model
 
 import org.objectweb.asm.Handle
 import org.objectweb.asm.Opcodes
 
-/**
- * Semantic factory helpers for ASM method handles (`CONSTANT_MethodHandle_info`).
- */
+/** Semantic factory helpers for ASM method handles (`CONSTANT_MethodHandle_info`). */
+@Suppress("TooManyFunctions")
 public object Handles {
     public fun invokeStatic(
         owner: InternalName,
@@ -100,7 +97,7 @@ public object Handles {
         newInvokeSpecial(constructor.owner, constructor.descriptor)
 
     public inline fun <reified Owner : Any> newInvokeSpecial(
-        constructorDescriptor: MethodDescriptor = MethodDescriptor.VoidNoArgs,
+        constructorDescriptor: MethodDescriptor = MethodDescriptor.VoidNoArgs
     ): Handle = newInvokeSpecial(InternalName.of<Owner>(), constructorDescriptor)
 
     public fun getField(

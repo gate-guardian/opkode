@@ -2,7 +2,6 @@ package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.InternalName
-import dev.gateguardian.opkode.model.JvmSignature
 import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
@@ -25,29 +24,27 @@ import org.objectweb.asm.Opcodes
 class SignatureSpec :
     FunSpec({
         test("classSignature emits type parameters, bounds, superclass and interface generics") {
-            val sig =
-                classSignature {
-                    typeParameter("T") {
-                        classBound(InternalName("java/lang/Number"))
-                        interfaceBound(InternalName("java/lang/Comparable")) { argument("T") }
-                    }
-                    superclass(InternalName("java/util/AbstractList")) { argument("T") }
-                    superinterface(InternalName("java/util/List")) { argument("T") }
+            val sig = classSignature {
+                typeParameter("T") {
+                    classBound(InternalName("java/lang/Number"))
+                    interfaceBound(InternalName("java/lang/Comparable")) { argument("T") }
                 }
+                superclass(InternalName("java/util/AbstractList")) { argument("T") }
+                superinterface(InternalName("java/util/List")) { argument("T") }
+            }
             sig.value shouldBe
                 "<T:Ljava/lang/Number;:Ljava/lang/Comparable<TT;>;>" +
-                "Ljava/util/AbstractList<TT;>;Ljava/util/List<TT;>;"
+                    "Ljava/util/AbstractList<TT;>;Ljava/util/List<TT;>;"
         }
 
         test("methodSignature emits params, result, throws, and type variables") {
-            val sig =
-                methodSignature {
-                    typeParameter("T") { classBound(InternalName.Object) }
-                    param(primitive(TypeDescriptor.Int))
-                    param(classType(InternalName("java/util/List")) { argument("T") })
-                    returns(typeVariable("T"))
-                    throws(InternalName("java/io/IOException"))
-                }
+            val sig = methodSignature {
+                typeParameter("T") { classBound(InternalName.Object) }
+                param(primitive(TypeDescriptor.Int))
+                param(classType(InternalName("java/util/List")) { argument("T") })
+                returns(typeVariable("T"))
+                throws(InternalName("java/io/IOException"))
+            }
             sig.value shouldBe "<T:Ljava/lang/Object;>(ILjava/util/List<TT;>;)TT;^Ljava/io/IOException;"
         }
 
@@ -80,12 +77,11 @@ class SignatureSpec :
         }
 
         test("throws accepts class signatures and type variables with a default void result") {
-            val signature =
-                methodSignature {
-                    typeParameter("E") { classBound(InternalName.Throwable) }
-                    throws(typeVariable("E"))
-                    throws(classType(InternalName("java/io/IOException")))
-                }
+            val signature = methodSignature {
+                typeParameter("E") { classBound(InternalName.Throwable) }
+                throws(typeVariable("E"))
+                throws(classType(InternalName("java/io/IOException")))
+            }
             signature.value shouldBe "<E:Ljava/lang/Throwable;>()V^TE;^Ljava/io/IOException;"
         }
 
@@ -95,21 +91,19 @@ class SignatureSpec :
         }
 
         test("methodSignature supports full TypeDescriptor parameters/returns and rejects void parameters") {
-            val sig =
-                methodSignature {
-                    param(TypeDescriptor.Int)
-                    param(TypeDescriptor.String)
-                    param(TypeDescriptor("[I"))
-                    param(TypeDescriptor("[[Ljava/lang/String;"))
-                    returns(TypeDescriptor("[Ljava/lang/Object;"))
-                }
+            val sig = methodSignature {
+                param(TypeDescriptor.Int)
+                param(TypeDescriptor.String)
+                param(TypeDescriptor("[I"))
+                param(TypeDescriptor("[[Ljava/lang/String;"))
+                returns(TypeDescriptor("[Ljava/lang/Object;"))
+            }
             sig.value shouldBe "(ILjava/lang/String;[I[[Ljava/lang/String;)[Ljava/lang/Object;"
 
-            val voidSig =
-                methodSignature {
-                    param(TypeDescriptor.String)
-                    returns(TypeDescriptor.Void)
-                }
+            val voidSig = methodSignature {
+                param(TypeDescriptor.String)
+                returns(TypeDescriptor.Void)
+            }
             voidSig.value shouldBe "(Ljava/lang/String;)V"
 
             shouldThrow<IllegalArgumentException> {
@@ -136,32 +130,33 @@ class SignatureSpec :
                 }
             var classSig: String? = null
             val fieldSigs = mutableListOf<String?>()
-            ClassReader(bytes).accept(
-                object : ClassVisitor(Opcodes.ASM9) {
-                    override fun visit(
-                        version: Int,
-                        access: Int,
-                        n: String,
-                        signature: String?,
-                        superName: String,
-                        interfaces: Array<out String>,
-                    ) {
-                        classSig = signature
-                    }
+            ClassReader(bytes)
+                .accept(
+                    object : ClassVisitor(Opcodes.ASM9) {
+                        override fun visit(
+                            version: Int,
+                            access: Int,
+                            n: String,
+                            signature: String?,
+                            superName: String,
+                            interfaces: Array<out String>,
+                        ) {
+                            classSig = signature
+                        }
 
-                    override fun visitField(
-                        access: Int,
-                        n: String,
-                        descriptor: String,
-                        signature: String?,
-                        value: Any?,
-                    ): org.objectweb.asm.FieldVisitor? {
-                        fieldSigs += signature
-                        return null
-                    }
-                },
-                0,
-            )
+                        override fun visitField(
+                            access: Int,
+                            n: String,
+                            descriptor: String,
+                            signature: String?,
+                            value: Any?,
+                        ): org.objectweb.asm.FieldVisitor? {
+                            fieldSigs += signature
+                            return null
+                        }
+                    },
+                    0,
+                )
             classSig shouldBe "<T:Ljava/lang/Object;>Ljava/lang/Object;"
             fieldSigs shouldBe listOf("TT;")
         }
@@ -191,14 +186,15 @@ class SignatureSpec :
                 attribute("X-Module-Attribute", payload)
             }
             var seen: Attribute? = null
-            ClassReader(bytes).accept(
-                object : ClassVisitor(Opcodes.ASM9) {
-                    override fun visitAttribute(attribute: Attribute) {
-                        if (attribute.type == "X-Custom-Attribute") seen = attribute
-                    }
-                },
-                ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG,
-            )
+            ClassReader(bytes)
+                .accept(
+                    object : ClassVisitor(Opcodes.ASM9) {
+                        override fun visitAttribute(attribute: Attribute) {
+                            if (attribute.type == "X-Custom-Attribute") seen = attribute
+                        }
+                    },
+                    ClassReader.SKIP_CODE or ClassReader.SKIP_DEBUG,
+                )
             seen?.type shouldBe "X-Custom-Attribute"
         }
 
@@ -219,29 +215,30 @@ class SignatureSpec :
                     }
                 }
             var frameType: Int? = null
-            ClassReader(bytes).accept(
-                object : ClassVisitor(Opcodes.ASM9) {
-                    override fun visitMethod(
-                        access: Int,
-                        n: String,
-                        descriptor: String,
-                        signature: String?,
-                        exceptions: Array<out String>?,
-                    ): MethodVisitor =
-                        object : MethodVisitor(Opcodes.ASM9) {
-                            override fun visitFrame(
-                                type: Int,
-                                numLocal: Int,
-                                local: Array<out Any>?,
-                                numStack: Int,
-                                stack: Array<out Any>?,
-                            ) {
-                                frameType = type
+            ClassReader(bytes)
+                .accept(
+                    object : ClassVisitor(Opcodes.ASM9) {
+                        override fun visitMethod(
+                            access: Int,
+                            n: String,
+                            descriptor: String,
+                            signature: String?,
+                            exceptions: Array<out String>?,
+                        ): MethodVisitor =
+                            object : MethodVisitor(Opcodes.ASM9) {
+                                override fun visitFrame(
+                                    type: Int,
+                                    numLocal: Int,
+                                    local: Array<out Any>?,
+                                    numStack: Int,
+                                    stack: Array<out Any>?,
+                                ) {
+                                    frameType = type
+                                }
                             }
-                        }
-                },
-                0,
-            )
+                    },
+                    0,
+                )
             frameType shouldBe Opcodes.F_FULL
         }
     })

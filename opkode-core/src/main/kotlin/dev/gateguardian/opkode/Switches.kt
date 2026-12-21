@@ -3,18 +3,16 @@
 
 package dev.gateguardian.opkode
 
-import org.objectweb.asm.Label
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
+import org.objectweb.asm.Label
 
 private const val TABLE_HEADER_WORDS: Long = 4L
 private const val LOOKUP_HEADER_WORDS: Long = 3L
 private const val LOOKUP_ENTRY_WORDS: Long = 2L
 
-/**
- * Scope for declaring branches of a structured [intSwitch] without C-style fallthrough.
- */
+/** Scope for declaring branches of a structured [intSwitch] without C-style fallthrough. */
 @BytecodeDsl
 public class IntSwitchScope<E : CodeEmitter> internal constructor() {
     internal class CaseSpec<E : CodeEmitter>(
@@ -26,9 +24,7 @@ public class IntSwitchScope<E : CodeEmitter> internal constructor() {
     internal val keyToLabel = HashMap<Int, Label>()
     internal var defaultBlock: (E.() -> Unit)? = null
 
-    /**
-     * Registers a single-key branch.
-     */
+    /** Registers a single-key branch. */
     public fun case(
         key: Int,
         block: E.() -> Unit,
@@ -36,9 +32,7 @@ public class IntSwitchScope<E : CodeEmitter> internal constructor() {
         case(listOf(key), block)
     }
 
-    /**
-     * Registers a branch shared by multiple [keys].
-     */
+    /** Registers a branch shared by multiple [keys]. */
     public fun case(
         vararg keys: Int,
         block: E.() -> Unit,
@@ -46,48 +40,42 @@ public class IntSwitchScope<E : CodeEmitter> internal constructor() {
         case(keys.asIterable(), block)
     }
 
-    /**
-     * Registers a branch shared by all integer keys in [range].
-     */
+    /** Registers a branch shared by all integer keys in [range]. */
     public fun case(
         range: IntRange,
         block: E.() -> Unit,
     ) {
-        require(!range.isEmpty()) { "Switch case range must not be empty ($range)" }
+        require(!range.isEmpty()) { "Switch case range must not be empty, got $range" }
         val span = range.last.toLong() - range.first.toLong() + 1L
-        require(span <= Int.MAX_VALUE) { "Switch case range too large ($span keys)" }
+        require(span <= Int.MAX_VALUE) { "Switch case range must contain at most ${Int.MAX_VALUE} keys, got $span" }
         case(keys = range, block = block)
     }
 
-    /**
-     * Registers a branch shared by all [keys].
-     */
+    /** Registers a branch shared by all [keys]. */
     public fun case(
         keys: Iterable<Int>,
         block: E.() -> Unit,
     ) {
-        val iterator = keys.iterator()
-        require(iterator.hasNext()) { "Switch case requires at least one key" }
-        val target = Label()
-        for (key in iterator) {
-            require(!keyToLabel.containsKey(key)) { "Duplicate switch case key: $key" }
-            keyToLabel[key] = target
+        val pending = HashSet<Int>()
+        for (key in keys) {
+            require(key !in keyToLabel && pending.add(key)) { "Switch case key must be unique, got $key" }
         }
+        require(pending.isNotEmpty()) { "Switch case requires at least one key" }
+        val target = Label()
+        for (key in pending) keyToLabel[key] = target
         cases += CaseSpec(target, block)
     }
 
-    /**
-     * Registers the fallback `default` branch.
-     */
+    /** Registers the fallback `default` branch. */
     public fun default(block: E.() -> Unit) {
-        check(defaultBlock == null) { "Duplicate default branch in intSwitch" }
+        check(defaultBlock == null) { "intSwitch cannot declare multiple default branches" }
         defaultBlock = block
     }
 }
 
 /**
- * Emits an `int` switch consuming the top `int` operand and automatically choosing between
- * `TABLESWITCH` (dense keys) and `LOOKUPSWITCH` (sparse keys) without fallthrough between cases.
+ * Emits an `int` switch consuming the top `int` operand and automatically choosing between `TABLESWITCH` (dense keys)
+ * and `LOOKUPSWITCH` (sparse keys) without fallthrough between cases.
  */
 @OptIn(ExperimentalContracts::class)
 public fun <E : CodeEmitter> E.intSwitch(block: IntSwitchScope<E>.() -> Unit) {

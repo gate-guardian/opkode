@@ -4,8 +4,8 @@ import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 
 /**
- * Classfile fixtures covering super-constructor visibility boundaries across same-package,
- * cross-package, and private-only superclass hierarchies.
+ * Classfile fixtures covering super-constructor visibility boundaries across same-package, cross-package, and
+ * private-only superclass hierarchies.
  */
 object HierarchyFixtures {
     const val PRIVATE_ONLY_SUPER: String = "dev/gateguardian/opkode/fixtures/hierarchy/PrivateOnlySuper"
@@ -13,9 +13,7 @@ object HierarchyFixtures {
     const val SAME_PACKAGE_SUB: String = "dev/gateguardian/opkode/fixtures/hierarchy/SamePackageSub"
     const val CROSS_PACKAGE_SUB: String = "dev/gateguardian/opkode/fixtures/other/CrossPackageSub"
 
-    /**
-     * Generates a superclass whose sole constructor is `private <init>()`.
-     */
+    /** Generates a superclass whose sole constructor is `private <init>()`. */
     fun privateOnlyCtorSuperClass(internalName: String = PRIVATE_ONLY_SUPER): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES)
         cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
@@ -43,8 +41,8 @@ object HierarchyFixtures {
     }
 
     /**
-     * Generates a subclass in the same package as [superInternalName] delegating to the
-     * package-private `<init>(int)` super constructor.
+     * Generates a subclass in the same package as [superInternalName] delegating to the package-private `<init>(int)`
+     * super constructor.
      */
     fun samePackageSubClass(
         internalName: String = SAME_PACKAGE_SUB,
@@ -65,8 +63,8 @@ object HierarchyFixtures {
     }
 
     /**
-     * Generates a subclass in a different package from [superInternalName] delegating to the
-     * `protected <init>(String)` super constructor.
+     * Generates a subclass in a different package from [superInternalName] delegating to the `protected <init>(String)`
+     * super constructor.
      */
     fun crossPackageSubClass(
         internalName: String = CROSS_PACKAGE_SUB,
@@ -86,9 +84,7 @@ object HierarchyFixtures {
         return cw.toByteArray()
     }
 
-    /**
-     * Returns all default hierarchy fixture bytecodes ready for batch loading.
-     */
+    /** Returns all default hierarchy fixture bytecodes ready for batch loading. */
     fun allHierarchyBytes(): List<ByteArray> =
         listOf(
             privateOnlyCtorSuperClass(),

@@ -3,18 +3,17 @@ package dev.gateguardian.opkode
 import org.objectweb.asm.Opcodes
 
 /**
- * JVM comparison operators for conditional branches, unifying the operand-shape-specific opcode
- * families behind one vocabulary:
+ * JVM comparison operators for conditional branches, unifying the operand-shape-specific opcode families behind one
+ * vocabulary:
  *
- * - The six relational operators ([Eq], [Ne], [Lt], [Ge], [Gt], [Le]) test one `int` against zero
- *   (`IFEQ`..`IFLE`) in [jumpIf], compare two int-flavored operands directly (`IF_ICMPEQ`..) in
- *   `jumpIfCompare`, and compare `long`/`float`/`double` operands through `LCMP`/`FCMPx`/`DCMPx`
- *   plus a zero-test branch. [defaultNanGreater] carries the Java NaN-semantics default for
- *   floating-point comparisons.
+ * - The six relational operators ([Eq], [Ne], [Lt], [Ge], [Gt], [Le]) test one `int` against zero (`IFEQ`..`IFLE`) in
+ *   [CodeEmitter.jumpIf], compare two int-flavored operands directly (`IF_ICMPEQ`..) in `jumpIfCompare`, and compare
+ *   `long`/`float`/`double` operands through `LCMP`/`FCMPx`/`DCMPx` plus a zero-test branch. [defaultNanGreater]
+ *   carries the Java NaN-semantics default for floating-point comparisons.
  * - [IsNull]/[IsNonNull] test one reference against `null` (`IFNULL`/`IFNONNULL`).
  * - [RefSame]/[RefNotSame] compare two references by identity (`IF_ACMPEQ`/`IF_ACMPNE`).
  *
- * [opcode] is the direct branch opcode used by [jumpIf].
+ * [opcode] is the direct branch opcode used by [CodeEmitter.jumpIf].
  */
 public enum class Comparison(
     public val opcode: Int,
@@ -30,19 +29,13 @@ public enum class Comparison(
     IsNull(Opcodes.IFNULL),
     IsNonNull(Opcodes.IFNONNULL),
     RefSame(Opcodes.IF_ACMPEQ),
-    RefNotSame(Opcodes.IF_ACMPNE),
-    ;
+    RefNotSame(Opcodes.IF_ACMPNE);
 
-    /**
-     * Whether this operator is one of the six relational operators valid for numeric comparisons.
-     */
+    /** Whether this operator is one of the six relational operators valid for numeric comparisons. */
     public val isRelational: Boolean
         get() = intBinaryOpcode != 0
 
-    /**
-     * Returns the logically negated [Comparison] targeting the opposite branch.
-     */
-    @Suppress("CyclomaticComplexMethod")
+    /** Returns the logically negated [Comparison] targeting the opposite branch. */
     public operator fun not(): Comparison =
         when (this) {
             Eq -> Ne

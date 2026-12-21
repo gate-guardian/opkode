@@ -1,32 +1,27 @@
 package dev.gateguardian.opkode.testfixtures
 
 import dev.gateguardian.opkode.model.InternalName
-import org.objectweb.asm.ClassReader
 import java.util.concurrent.ConcurrentHashMap
+import org.objectweb.asm.ClassReader
 
 /**
- * Isolated [ClassLoader] for loading generated class byte arrays directly into the host JVM
- * so native classfile verification (`VerifyError`, `ClassFormatError`, `IllegalAccessError`) is exercised.
+ * Isolated [ClassLoader] for loading generated class byte arrays directly into the host JVM so native classfile
+ * verification (`VerifyError`, `ClassFormatError`, `IllegalAccessError`) is exercised.
  */
 @Suppress("TooManyFunctions")
 public class InMemoryClassLoader(
-    parent: ClassLoader? =
-        Thread.currentThread().contextClassLoader ?: InMemoryClassLoader::class.java.classLoader,
+    parent: ClassLoader? = Thread.currentThread().contextClassLoader ?: InMemoryClassLoader::class.java.classLoader
 ) : ClassLoader(parent) {
     private val definitions = ConcurrentHashMap<String, ByteArray>()
 
-    /**
-     * Registers [bytecode] under its binary class name for on-demand loading.
-     */
+    /** Registers [bytecode] under its binary class name for on-demand loading. */
     public fun register(bytecode: ByteArray): String {
         val binaryName = ClassReader(bytecode).className.replace('/', '.')
         registerBinary(binaryName, bytecode)
         return binaryName
     }
 
-    /**
-     * Registers [bytecode] under [name], verifying that [bytecode]'s embedded class name matches [name].
-     */
+    /** Registers [bytecode] under [name], verifying that [bytecode]'s embedded class name matches [name]. */
     public fun register(
         name: InternalName,
         bytecode: ByteArray,
@@ -38,22 +33,16 @@ public class InMemoryClassLoader(
         registerBinary(name.binaryName, bytecode)
     }
 
-    /**
-     * Registers all [bytecodes] and returns their binary class names in order.
-     */
+    /** Registers all [bytecodes] and returns their binary class names in order. */
     public fun registerAll(vararg bytecodes: ByteArray): List<String> = bytecodes.map(::register)
 
-    /**
-     * Registers and loads [bytecode] as a [Class].
-     */
+    /** Registers and loads [bytecode] as a [Class]. */
     public fun define(bytecode: ByteArray): Class<*> {
         val binaryName = register(bytecode)
         return loadClass(binaryName)
     }
 
-    /**
-     * Defines [bytecode] and forces JVM linking/bytecode verification immediately.
-     */
+    /** Defines [bytecode] and forces JVM linking/bytecode verification immediately. */
     public fun defineAndVerify(bytecode: ByteArray): Class<*> =
         define(bytecode).also { clazz ->
             // Accessing declared members triggers JVM class linking and bytecode verification.
@@ -61,47 +50,33 @@ public class InMemoryClassLoader(
             clazz.declaredMethods
         }
 
-    /**
-     * Loads a previously registered (or parent-visible) class by its [InternalName].
-     */
+    /** Loads a previously registered (or parent-visible) class by its [InternalName]. */
     public fun load(name: InternalName): Class<*> = loadClass(name.binaryName)
 
-    /**
-     * Subscript alias for [load].
-     */
+    /** Subscript alias for [load]. */
     public operator fun get(name: InternalName): Class<*> = load(name)
 
-    /**
-     * Defines, verifies, and casts [bytecode] to subclass of [T].
-     */
+    /** Defines, verifies, and casts [bytecode] to subclass of [T]. */
     public inline fun <reified T : Any> defineAs(bytecode: ByteArray): Class<out T> =
         defineAndVerify(bytecode).asSubclass(T::class.java)
 
-    /**
-     * Loads a previously registered class by [name] and casts it to subclass of [T].
-     */
+    /** Loads a previously registered class by [name] and casts it to subclass of [T]. */
     public inline fun <reified T : Any> loadAs(name: InternalName): Class<out T> = load(name).asSubclass(T::class.java)
 
-    /**
-     * Defines, verifies, and instantiates [bytecode] via its no-arg constructor as [T].
-     */
+    /** Defines, verifies, and instantiates [bytecode] via its no-arg constructor as [T]. */
     public inline fun <reified T : Any> defineAndInstantiate(bytecode: ByteArray): T {
         val ctor = defineAs<T>(bytecode).getDeclaredConstructor()
         ctor.isAccessible = true
         return ctor.newInstance()
     }
 
-    /**
-     * Registers all [bytecodes] first (allowing mutual references across classes) and loads each class.
-     */
+    /** Registers all [bytecodes] first (allowing mutual references across classes) and loads each class. */
     public fun loadAll(vararg bytecodes: ByteArray): Map<String, Class<*>> {
         val names = registerAll(*bytecodes)
         return names.associateWith { name -> loadClass(name) }
     }
 
-    /**
-     * Registers all [bytecodes] first (allowing mutual references) and loads each class.
-     */
+    /** Registers all [bytecodes] first (allowing mutual references) and loads each class. */
     public fun loadAll(bytecodes: Iterable<ByteArray>): Map<String, Class<*>> =
         loadAll(*bytecodes.toList().toTypedArray())
 

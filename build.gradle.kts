@@ -1,21 +1,22 @@
 plugins {
     alias(libs.plugins.kotlin.jvm) apply false
-    alias(libs.plugins.spotless)
+    id("opkode.spotless")
     alias(libs.plugins.dokka)
     alias(libs.plugins.kover)
 }
 
 group = providers.gradleProperty("GROUP").get()
+
 version = providers.gradleProperty("VERSION_NAME").get()
 
-dependencies {
-    dokka(projects.opkodeCore)
-    dokka(projects.opkodeTree)
-    dokka(projects.opkodeUtil)
+val libraries = listOf(projects.opkodeCore, projects.opkodeTree, projects.opkodeUtil)
+val publishedModules = libraries + projects.opkodeBom
 
-    kover(projects.opkodeCore)
-    kover(projects.opkodeTree)
-    kover(projects.opkodeUtil)
+dependencies {
+    for (library in libraries) {
+        dokka(library)
+        kover(library)
+    }
 }
 
 dokka {
@@ -40,17 +41,8 @@ kover {
 }
 
 spotless {
-    val ktlintVersion = libs.versions.ktlint.get()
-    kotlin {
-        target("build-logic/src/**/*.kt")
-        targetExclude("build-logic/build/**/*.kt")
-        ktlint(ktlintVersion)
-    }
-    kotlinGradle {
-        target("*.gradle.kts", "build-logic/*.gradle.kts", "build-logic/src/**/*.gradle.kts")
-        targetExclude("**/build/**/*.kts")
-        ktlint(ktlintVersion)
-    }
+    kotlin { target("build-logic/src/**/*.kt") }
+    kotlinGradle { target("*.gradle.kts", "build-logic/*.gradle.kts", "build-logic/src/**/*.gradle.kts") }
 }
 
 tasks.register("buildDocs") {
@@ -68,7 +60,8 @@ tasks.register("coverageReport") {
 tasks.register("verifyAll") {
     group = "verification"
     description = "Run all checks, aggregated Dokka HTML generation, and Kover XML coverage reporting."
-    dependsOn("check", ":dokkaGeneratePublicationHtml", ":koverXmlReport")
+    dependsOn("check", publishedModules.map { "${it.path}:check" })
+    dependsOn(":dokkaGeneratePublicationHtml", ":koverXmlReport")
 }
 
 tasks.register<Exec>("installGitHooks") {
@@ -89,17 +82,12 @@ tasks.register("publishToPrivateRepository") {
     group = "publishing"
     description = "Publish all public modules and BOM to the configured private Maven repository."
     if (privateRepoUrl != null) {
-        dependsOn(
-            ":opkode-core:publishAllPublicationsToPrivateRepository",
-            ":opkode-tree:publishAllPublicationsToPrivateRepository",
-            ":opkode-util:publishAllPublicationsToPrivateRepository",
-            ":opkode-bom:publishAllPublicationsToPrivateRepository",
-        )
+        dependsOn(publishedModules.map { "${it.path}:publishAllPublicationsToPrivateRepository" })
     } else {
         doLast {
             throw GradleException(
                 "Private repository URL is not configured. " +
-                    "Provide -PprivateRepoUrl=<url>, ORG_GRADLE_PROJECT_privateRepoUrl, or PRIVATE_MAVEN_URL.",
+                    "Provide -PprivateRepoUrl=<url>, ORG_GRADLE_PROJECT_privateRepoUrl, or PRIVATE_MAVEN_URL."
             )
         }
     }

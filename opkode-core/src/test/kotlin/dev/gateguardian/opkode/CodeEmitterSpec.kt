@@ -433,7 +433,7 @@ class CodeEmitterSpec :
                         }
                         shouldThrow<IllegalArgumentException> {
                             invokeInterface(
-                                MethodRef(intArrName, "run", MethodDescriptor.VoidNoArgs, isInterface = false),
+                                MethodRef(intArrName, "run", MethodDescriptor.VoidNoArgs, isInterface = false)
                             )
                         }
                         returnVoid()
@@ -459,8 +459,7 @@ class CodeEmitterSpec :
         }
 
         test("emits legacy JSR/RET and resolves named labels via markLabel(name)") {
-            val mn =
-                MethodNode((MethodAccess.Public + MethodAccess.Static).raw, "m", "()V", null, null)
+            val mn = MethodNode((MethodAccess.Public + MethodAccess.Static).raw, "m", "()V", null, null)
             mn.emit {
                 jsr(label("sub"))
                 markLabel("sub")
@@ -477,8 +476,7 @@ class CodeEmitterSpec :
         }
 
         test("label() keys on arbitrary objects and localVariable writes raw LVT entries") {
-            val mn =
-                MethodNode((MethodAccess.Public + MethodAccess.Static).raw, "m", "()V", null, null)
+            val mn = MethodNode((MethodAccess.Public + MethodAccess.Static).raw, "m", "()V", null, null)
             val sentinel = Any()
             mn.emit {
                 label(sentinel) shouldBe label(sentinel)
@@ -487,7 +485,7 @@ class CodeEmitterSpec :
 
                 val start = markLabel("lvtStart")
                 val end = markLabel("lvtEnd")
-                localVariable(
+                rawLocalVariable(
                     "items",
                     TypeDescriptor("Ljava/util/List;"),
                     "Ljava/util/List<Ljava/lang/String;>;",

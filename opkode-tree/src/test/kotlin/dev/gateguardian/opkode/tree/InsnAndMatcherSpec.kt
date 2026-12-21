@@ -44,16 +44,58 @@ import org.objectweb.asm.tree.TryCatchBlockNode
 
 class InsnAndMatcherSpec :
     FunSpec({
-        test("forEachRealInsn, lambda mutations, and constant extractors work cleanly") {
-            val insns =
-                buildInsnList {
-                    nop()
-                    push(10)
-                    nop()
-                    push(32)
-                    add(TypeDescriptor.Int)
-                    returnValue(TypeDescriptor.Int)
+        test("transform edits only the requested overload and counts non-overlapping removals") {
+            val descriptor = MethodDescriptor("()I")
+            val access = MethodAccess.Public + MethodAccess.Static
+            val source =
+                buildClassNode(InternalName("example/Edit")) {
+                        method("value", descriptor, access) {
+                            nop()
+                            nop()
+                            push(42)
+                            returnValue()
+                        }
+                        method("value", MethodDescriptor("(I)I"), access) {
+                            nop()
+                            loadParam(0)
+                            returnValue()
+                        }
+                    }
+                    .toByteArray()
+            val nops = insnPattern { opcode(Opcodes.NOP) }
+            val result = source.transform {
+                shouldThrow<IllegalArgumentException> { modifyMethod("value") {} }
+                val missing = shouldThrow<NoSuchElementException> { modifyMethod("absent", descriptor) {} }
+                missing.message shouldBe "example/Edit must declare absent()I"
+                modifyMethod("value", descriptor) {
+                    removeAllMatches(nops) shouldBe 2
+                    removeAllMatches(nops) shouldBe 0
                 }
+            }
+            val methods = result.toClassNode().findMethods("value")
+            methods.first().instructions.realInsnCount shouldBe 2
+            methods.last().instructions.removeAllMatches(nops) shouldBe 1
+            val clazz = InMemoryClassLoader().defineAndVerify(BytecodeVerifier.verify(result))
+            clazz.getMethod("value").invoke(null) shouldBe 42
+            clazz.getMethod("value", Int::class.javaPrimitiveType).invoke(null, 5) shouldBe 5
+        }
+
+        test("transform rejects pre-Java 6 input before editing") {
+            val writer = ClassWriter(0)
+            writer.visit(Opcodes.V1_5, Opcodes.ACC_PUBLIC, "example/Legacy", null, "java/lang/Object", null)
+            writer.visitEnd()
+            shouldThrow<IllegalArgumentException> { writer.toByteArray().transform { error("unexpected edit") } }
+        }
+
+        test("forEachRealInsn, lambda mutations, and constant extractors work cleanly") {
+            val insns = buildInsnList {
+                nop()
+                push(10)
+                nop()
+                push(32)
+                add(TypeDescriptor.Int)
+                returnValue(TypeDescriptor.Int)
+            }
             insns.realInsnCount shouldBe 6
 
             insns.forEachRealInsn { node ->
@@ -66,17 +108,18 @@ class InsnAndMatcherSpec :
             insns.realInsnCount shouldBe 4
             insns.firstRealInsn?.intConstantOrNull() shouldBe 100
 
-            val constants =
-                buildInsnList {
-                    push(1L)
-                    push(99L)
-                    push(2.0f)
-                    push(3.5f)
-                    push(1.0)
-                    push(9.25)
-                    push("hello")
-                    pushNull()
-                }.realInsns().toList()
+            val constants = buildInsnList {
+                push(1L)
+                push(99L)
+                push(2.0f)
+                push(3.5f)
+                push(1.0)
+                push(9.25)
+                push("hello")
+                pushNull()
+            }
+                .realInsns()
+                .toList()
 
             constants[0].longConstantOrNull() shouldBe 1L
             constants[1].longConstantOrNull() shouldBe 99L
@@ -102,40 +145,39 @@ class InsnAndMatcherSpec :
                     null,
                     null,
                 )
-            mn.instructions =
-                buildInsnList {
-                    // slot 0: n, slot 1: acc, slot 2: i
-                    push(0)
-                    store(1, TypeDescriptor.Int)
-                    push(1)
-                    store(2, TypeDescriptor.Int)
-                    whileLoop(
-                        comparison = Comparison.Le,
-                        type = type<Int>(),
-                        condition = {
-                            load(2, TypeDescriptor.Int)
-                            load(0, TypeDescriptor.Int)
-                        },
-                    ) { _ ->
-                        load(1, TypeDescriptor.Int)
+            mn.instructions = buildInsnList {
+                // slot 0: n, slot 1: acc, slot 2: i
+                push(0)
+                store(1, TypeDescriptor.Int)
+                push(1)
+                store(2, TypeDescriptor.Int)
+                whileLoop(
+                    comparison = Comparison.Le,
+                    type = type<Int>(),
+                    condition = {
                         load(2, TypeDescriptor.Int)
-                        add(TypeDescriptor.Int)
-                        store(1, TypeDescriptor.Int)
-                        iinc(2, 1)
-                    }
+                        load(0, TypeDescriptor.Int)
+                    },
+                ) { _ ->
                     load(1, TypeDescriptor.Int)
-                    ifThenElse(
-                        Comparison.Gt,
-                        thenBlock = {
-                            load(1, TypeDescriptor.Int)
-                            returnValue(TypeDescriptor.Int)
-                        },
-                        elseBlock = {
-                            push(0)
-                            returnValue(TypeDescriptor.Int)
-                        },
-                    )
+                    load(2, TypeDescriptor.Int)
+                    add(TypeDescriptor.Int)
+                    store(1, TypeDescriptor.Int)
+                    iinc(2, 1)
                 }
+                load(1, TypeDescriptor.Int)
+                ifThenElse(
+                    Comparison.Gt,
+                    thenBlock = {
+                        load(1, TypeDescriptor.Int)
+                        returnValue(TypeDescriptor.Int)
+                    },
+                    elseBlock = {
+                        push(0)
+                        returnValue(TypeDescriptor.Int)
+                    },
+                )
+            }
             cn.methods.add(mn)
 
             val verified = BytecodeVerifier.verify(cn)
@@ -175,10 +217,7 @@ class InsnAndMatcherSpec :
 
             val cn = cw.toByteArray().toClassNode()
             val method = cn.findMethod("compute").shouldNotBeNull()
-            val pushOne =
-                method.instructions.firstRealInsn!!
-                    .nextRealInsn!!
-                    .nextRealInsn!!
+            val pushOne = method.instructions.firstRealInsn!!.nextRealInsn!!.nextRealInsn!!
             val retOne = pushOne.nextRealInsn!!
             val pushTwo = retOne.nextRealInsn!!
             pushOne.intConstantOrNull() shouldBe 1
@@ -206,11 +245,10 @@ class InsnAndMatcherSpec :
             compute.invoke(null, true) shouldBe 77
 
             // Test removeRange with LabelsOnly vs None
-            val rangeList =
-                buildInsnList {
-                    push(1)
-                    push(2)
-                }
+            val rangeList = buildInsnList {
+                push(1)
+                push(2)
+            }
             rangeList.insert(rangeList.first, LabelNode())
             rangeList.insert(rangeList.first, FrameNode(Opcodes.F_SAME, 0, null, 0, null))
             rangeList.removeRange(rangeList.first!!, rangeList.last!!, RangePreservation.LabelsOnly)
@@ -229,18 +267,17 @@ class InsnAndMatcherSpec :
                     "<init>",
                     MethodDescriptor.void(listOf(TypeDescriptor.String)),
                 )
-            val throwPattern =
-                insnPattern {
-                    typeInsn(Opcodes.NEW, uoeName)
-                    opcode(Opcodes.DUP)
-                    capture("msg") {
-                        stringConstant()
-                    }
-                    capture("tail") {
-                        methodInsn(uoeCtor, Opcodes.INVOKESPECIAL)
-                        opcode(Opcodes.ATHROW)
-                    }
+            val throwPattern = insnPattern {
+                typeInsn(Opcodes.NEW, uoeName)
+                opcode(Opcodes.DUP)
+                capture("msg") {
+                    stringConstant()
                 }
+                capture("tail") {
+                    methodInsn(uoeCtor, Opcodes.INVOKESPECIAL)
+                    opcode(Opcodes.ATHROW)
+                }
+            }
             val throwMatch = throwsMethod.findFirstMatch(throwPattern).shouldNotBeNull()
             throwMatch.size shouldBe 5
             throwMatch.capture<LdcInsnNode>("msg").cst shouldBe "not implemented"
@@ -257,27 +294,25 @@ class InsnAndMatcherSpec :
             cn.superName = InternalName.Object.value
 
             val mn = MethodNode((MethodAccess.Public + MethodAccess.Static).raw, "calc", "(I)I", null, null)
-            mn.instructions =
-                buildInsnList {
-                    load(0, TypeDescriptor.Int)
-                    val l1 = Label()
-                    mv.visitLabel(l1)
-                    mv.visitLineNumber(10, l1)
-                    push(1)
-                    add(TypeDescriptor.Int)
-                    val l2 = Label()
-                    mv.visitLabel(l2)
-                    push(2)
-                    add(TypeDescriptor.Int)
-                    returnValue(TypeDescriptor.Int)
-                }
+            mn.instructions = buildInsnList {
+                load(0, TypeDescriptor.Int)
+                val l1 = Label()
+                mv.visitLabel(l1)
+                mv.visitLineNumber(10, l1)
+                push(1)
+                add(TypeDescriptor.Int)
+                val l2 = Label()
+                mv.visitLabel(l2)
+                push(2)
+                add(TypeDescriptor.Int)
+                returnValue(TypeDescriptor.Int)
+            }
             cn.methods.add(mn)
 
-            val addConst =
-                insnPattern {
-                    capture("c") { intConstant() }
-                    opcode(Opcodes.IADD)
-                }
+            val addConst = insnPattern {
+                capture("c") { intConstant() }
+                opcode(Opcodes.IADD)
+            }
             mn.findMatches(addConst) shouldHaveSize 2
 
             // Skip matching +1, only replace +2 -> +10
@@ -315,11 +350,10 @@ class InsnAndMatcherSpec :
         }
 
         test("InsnMatcher MatchBoundary distinguishes BasicBlock, Label, and Unrestricted") {
-            val pattern =
-                insnPattern {
-                    intConstant(0)
-                    opcode(Opcodes.IADD)
-                }
+            val pattern = insnPattern {
+                intConstant(0)
+                opcode(Opcodes.IADD)
+            }
 
             val debugLabel = LabelNode()
             val jumpTarget = LabelNode()
@@ -374,11 +408,10 @@ class InsnAndMatcherSpec :
                         }
                     }
                 }
-            val pushPop =
-                insnPattern {
-                    intConstant(0)
-                    opcode(Opcodes.POP)
-                }
+            val pushPop = insnPattern {
+                intConstant(0)
+                opcode(Opcodes.POP)
+            }
             tryMn.findFirstMatch(pushPop).shouldBeNull()
             tryMn.findFirstMatch(pushPop, boundary = MatchBoundary.Unrestricted).shouldNotBeNull()
         }
@@ -421,11 +454,10 @@ class InsnAndMatcherSpec :
         }
 
         test("emit(node) splices prebuilt nodes and InsnLists into emit streams") {
-            val fragment =
-                buildInsnList {
-                    push(7)
-                    pop()
-                }
+            val fragment = buildInsnList {
+                push(7)
+                pop()
+            }
             val mn = MethodNode(Opcodes.ACC_PUBLIC, "m", "()V", null, null)
             mn.emit {
                 push(1)

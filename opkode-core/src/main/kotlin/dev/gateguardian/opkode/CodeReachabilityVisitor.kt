@@ -1,18 +1,17 @@
 package dev.gateguardian.opkode
 
+import java.util.IdentityHashMap
 import org.objectweb.asm.Handle
 import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
-import java.util.IdentityHashMap
 
 /**
- * Delegating [MethodVisitor] tracking basic-block reachability and branch target labels so
- * structured control flow can omit unreachable trailing `GOTO` instructions.
+ * Delegating [MethodVisitor] tracking basic-block reachability and branch target labels so structured control flow can
+ * omit unreachable trailing `GOTO` instructions.
  *
- * When [startLabel] is non-null (used by `MethodBuilder`), `visitCode()` and [startLabel] are
- * emitted lazily on the first code-section event so method/parameter annotations can still be
- * declared first inside the builder block.
+ * When [startLabel] is non-null (used by `MethodBuilder`), `visitCode()` and [startLabel] are emitted lazily on the
+ * first code-section event so method/parameter annotations can still be declared first inside the builder block.
  */
 @Suppress("TooManyFunctions")
 internal class CodeReachabilityVisitor(
@@ -26,8 +25,8 @@ internal class CodeReachabilityVisitor(
         private set
 
     /**
-     * Count of real instructions emitted so far (frames, labels, line numbers, and metadata
-     * do not count). `-1`-capable consumers use this to detect empty instruction ranges.
+     * Count of real instructions emitted so far (frames, labels, line numbers, and metadata do not count). `-1`-capable
+     * consumers use this to detect empty instruction ranges.
      */
     var emittedInsnCount: Int = 0
         private set
@@ -39,17 +38,16 @@ internal class CodeReachabilityVisitor(
     private val labelMarkIndex = IdentityHashMap<Label, Int>()
 
     /**
-     * Monotonic sequence bumped on every instruction and label mark, so a label marked
-     * immediately before a region opens and a label marked at the region's first position
-     * are always distinguishable (unlike [emittedInsnCount], which labels do not advance).
+     * Monotonic sequence bumped on every instruction and label mark, so a label marked immediately before a region
+     * opens and a label marked at the region's first position are always distinguishable (unlike [emittedInsnCount],
+     * which labels do not advance).
      */
     private var eventSeq = 0
 
     /**
-     * Opens a `try { } finally { }` region covering subsequently emitted code. While open,
-     * `xRETURN` instructions and backward `GOTO` escapes trigger an inlined copy of the
-     * finally body before the exit instruction (javac-style); unresolved forward jumps are
-     * validated as non-escaping at [popFinallyRegion].
+     * Opens a `try { } finally { }` region covering subsequently emitted code. While open, `xRETURN` instructions and
+     * backward `GOTO` escapes trigger an inlined copy of the finally body before the exit instruction (javac-style);
+     * unresolved forward jumps are validated as non-escaping at [popFinallyRegion].
      */
     fun pushFinallyRegion(body: () -> Unit): FinallyRegion {
         val region = FinallyRegion(body, eventSeq)
@@ -68,8 +66,8 @@ internal class CodeReachabilityVisitor(
     }
 
     /**
-     * Emits pending finally copies for every enclosing region, innermost first (matching
-     * javac's duplication order for `return` crossing nested try-finally regions).
+     * Emits pending finally copies for every enclosing region, innermost first (matching javac's duplication order for
+     * `return` crossing nested try-finally regions).
      */
     private fun emitPendingFinally() {
         for (region in finallyRegions.reversed()) {
@@ -80,10 +78,10 @@ internal class CodeReachabilityVisitor(
     }
 
     /**
-     * Handles a jump inside an open finally region: backward `GOTO`s to labels marked before
-     * the region escape it and get finally copies injected; conditional-jump escapes are
-     * rejected outright (the copy cannot be made path-conditional); forward jumps to unmarked
-     * labels are recorded per region and resolved at [recordMark]/[popFinallyRegion].
+     * Handles a jump inside an open finally region: backward `GOTO`s to labels marked before the region escape it and
+     * get finally copies injected; conditional-jump escapes are rejected outright (the copy cannot be made
+     * path-conditional); forward jumps to unmarked labels are recorded per region and resolved at
+     * [recordMark]/[popFinallyRegion].
      */
     private fun checkJumpEscape(
         opcode: Int,
@@ -116,8 +114,8 @@ internal class CodeReachabilityVisitor(
     }
 
     /**
-     * Switch targets are multi-way conditional jumps: any target escaping a finally region is
-     * rejected (no path-conditional injection), unmarked targets are recorded as pending.
+     * Switch targets are multi-way conditional jumps: any target escaping a finally region is rejected (no
+     * path-conditional injection), unmarked targets are recorded as pending.
      */
     private fun checkSwitchEscape(labels: List<Label>) {
         if (finallyRegions.isEmpty()) {
@@ -134,7 +132,7 @@ internal class CodeReachabilityVisitor(
                     markIndex < region.startSeq -> {
                         throw IllegalArgumentException(
                             "switch target escapes a try-finally region; the finally copy " +
-                                "cannot be made path-conditional — restructure the control flow",
+                                "cannot be made path-conditional — restructure the control flow"
                         )
                     }
 
@@ -280,10 +278,9 @@ internal class CodeReachabilityVisitor(
     }
 
     /**
-     * Marks code as reachable unconditionally: backward jumps (loop backedges) visit their target
-     * label before the jump is emitted, so the label is not yet in [targetedLabels] at this point.
-     * The trade-off is that an untargeted label after `RETURN`/`ATHROW` also re-enables emission,
-     * producing harmless dead instructions.
+     * Marks code as reachable unconditionally: backward jumps (loop backedges) visit their target label before the jump
+     * is emitted, so the label is not yet in [targetedLabels] at this point. The trade-off is that an untargeted label
+     * after `RETURN`/`ATHROW` also re-enables emission, producing harmless dead instructions.
      */
     override fun visitLabel(label: Label) {
         ensureCodeStarted()
@@ -361,14 +358,13 @@ internal class CodeReachabilityVisitor(
 }
 
 /**
- * A `try { } finally { }` region being emitted, tracked so exit instructions inside it run an
- * inlined copy of the finally body first. [executing] suppresses self-interception while a
- * copy is mid-flight — a `return` inside the finally body skips this region (outer regions
- * still fire, matching javac).
+ * A `try { } finally { }` region being emitted, tracked so exit instructions inside it run an inlined copy of the
+ * finally body first. [executing] suppresses self-interception while a copy is mid-flight — a `return` inside the
+ * finally body skips this region (outer regions still fire, matching javac).
  *
- * [pendingForwardLabels] holds `goto`/`jumpIf` targets not yet marked anywhere; a mark inside
- * the region resolves them as internal, and any left over at region close are proven escapes
- * that cannot be retroactively patched — the region close rejects them.
+ * [pendingForwardLabels] holds `goto`/`jumpIf` targets not yet marked anywhere; a mark inside the region resolves them
+ * as internal, and any left over at region close are proven escapes that cannot be retroactively patched — the region
+ * close rejects them.
  */
 internal class FinallyRegion(
     private val body: () -> Unit,

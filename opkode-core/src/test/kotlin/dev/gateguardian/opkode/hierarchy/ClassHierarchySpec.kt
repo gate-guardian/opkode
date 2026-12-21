@@ -22,21 +22,20 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
-import org.objectweb.asm.ClassReader
-import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.Label
-import org.objectweb.asm.Opcodes
 import java.io.ByteArrayInputStream
 import java.io.Serializable
 import java.lang.annotation.Retention
 import java.lang.annotation.RetentionPolicy
 import java.util.concurrent.atomic.AtomicInteger
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Label
+import org.objectweb.asm.Opcodes
 
 private class PrivateNestedHelper
 
 private object ClinitSentinel {
-    @JvmField
-    var initialized: Boolean = false
+    @JvmField var initialized: Boolean = false
 }
 
 class ClassHierarchySpec :
@@ -61,10 +60,10 @@ class ClassHierarchySpec :
             val subBBytes = generateEmptyType(subB, ClassAccess.Public + ClassAccess.Super, superName = base)
 
             val hierarchy =
-                (
-                    ClassHierarchyResolver.ofBytes(ifaceBytes, subIfaceBytes, baseBytes, subABytes, subBBytes) +
-                        ClassHierarchyResolver.Default
-                ).cached().toHierarchy()
+                (ClassHierarchyResolver.ofBytes(ifaceBytes, subIfaceBytes, baseBytes, subABytes, subBBytes) +
+                        ClassHierarchyResolver.Default)
+                    .cached()
+                    .toHierarchy()
 
             hierarchy[subA]?.name shouldBe subA
             hierarchy.resolveOrThrow(subA).name shouldBe subA
@@ -82,7 +81,7 @@ class ClassHierarchySpec :
 
         test(
             "ClassInfo defaults, ofReader, of(Class<*>), of<T>(), ofClass, and ofInterface " +
-                "handle classes, interfaces, enums, annotations, and nested classes",
+                "handle classes, interfaces, enums, annotations, and nested classes"
         ) {
             val defaultInfo = ClassInfo(InternalName("example/Plain"))
             defaultInfo.access shouldBe (ClassAccess.Public + ClassAccess.Super)
@@ -104,9 +103,7 @@ class ClassHierarchySpec :
             lightIface.interfaces.shouldContainExactly(InternalName.Cloneable)
 
             val readerInfo =
-                ClassInfo.ofReader(
-                    ClassReader(generateEmptyType(InternalName("example/Read"), ClassAccess.Public)),
-                )
+                ClassInfo.ofReader(ClassReader(generateEmptyType(InternalName("example/Read"), ClassAccess.Public)))
             readerInfo.name shouldBe InternalName("example/Read")
 
             val objectInfo = ClassInfo.of<Any>()
@@ -210,12 +207,11 @@ class ClassHierarchySpec :
             val baseA = InternalName("example/DeclBase")
             val subA = InternalName("example/DeclSub")
             val declHierarchy =
-                (
-                    ClassHierarchyResolver.of(
+                (ClassHierarchyResolver.of(
                         interfaces = listOf(ifaceA),
                         superClasses = mapOf(baseA to InternalName.Object, subA to baseA),
-                    ) + ClassHierarchyResolver.Default
-                ).toHierarchy()
+                    ) + ClassHierarchyResolver.Default)
+                    .toHierarchy()
             declHierarchy[ifaceA]?.isInterface shouldBe true
             declHierarchy.isSubtypeOf(subA, baseA).shouldBeTrue()
             declHierarchy.superclassChain(subA).shouldContainExactly(baseA, InternalName.Object)
@@ -231,11 +227,11 @@ class ClassHierarchySpec :
             val c1 = InternalName("example/Lru1")
             val c2 = InternalName("example/Lru2")
             val c3 = InternalName("example/Lru3")
-            val lruResolver =
-                ClassHierarchyResolver { name ->
-                    loads.incrementAndGet()
-                    ClassInfo.ofClass(name)
-                }.cached(maxEntries = 2)
+            val lruResolver = ClassHierarchyResolver { name ->
+                loads.incrementAndGet()
+                ClassInfo.ofClass(name)
+            }
+                .cached(maxEntries = 2)
             lruResolver[c1]
             lruResolver[c2]
             lruResolver[c1] // touch c1 so c2 becomes LRU
@@ -255,25 +251,24 @@ class ClassHierarchySpec :
                     mapOf(
                         validName to validBytes,
                         brokenName to byteArrayOf(1, 2, 3),
-                    ),
+                    )
                 )
             lazyMapResolver[validName]?.name shouldBe validName
             lazyMapResolver[InternalName("example/Absent")].shouldBeNull()
 
             var closed = false
-            val streamResolver =
-                ClassHierarchyResolver.ofStream { name ->
-                    if (name == validName) {
-                        object : ByteArrayInputStream(validBytes) {
-                            override fun close() {
-                                closed = true
-                                super.close()
-                            }
+            val streamResolver = ClassHierarchyResolver.ofStream { name ->
+                if (name == validName) {
+                    object : ByteArrayInputStream(validBytes) {
+                        override fun close() {
+                            closed = true
+                            super.close()
                         }
-                    } else {
-                        null
                     }
+                } else {
+                    null
                 }
+            }
             streamResolver[validName]?.name shouldBe validName
             closed.shouldBeTrue()
         }
@@ -304,19 +299,18 @@ class ClassHierarchySpec :
             ClassHierarchyResolver.ofClassLoader(loader)[dynSub].shouldBeNull()
 
             // Hand-written replacement for the removed reflective ofClassLoading resolver.
-            val classLoadingResolver =
-                ClassHierarchyResolver { name ->
-                    if (name.isArray) {
+            val classLoadingResolver = ClassHierarchyResolver { name ->
+                if (name.isArray) {
+                    null
+                } else {
+                    try {
+                        val loaded = Class.forName(name.binaryName, false, loader)
+                        if (loaded.isPrimitive || loaded.isArray) null else ClassInfo.of(loaded)
+                    } catch (_: ClassNotFoundException) {
                         null
-                    } else {
-                        try {
-                            val loaded = Class.forName(name.binaryName, false, loader)
-                            if (loaded.isPrimitive || loaded.isArray) null else ClassInfo.of(loaded)
-                        } catch (_: ClassNotFoundException) {
-                            null
-                        }
                     }
                 }
+            }
             val classLoadingHierarchy = (classLoadingResolver + ClassHierarchyResolver.Default).toHierarchy()
             classLoadingHierarchy[dynSub]?.superName shouldBe dynBase
             classLoadingHierarchy.isSubtypeOf(dynSub, dynBase).shouldBeTrue()
@@ -351,8 +345,8 @@ class ClassHierarchySpec :
             hierarchy.isSubtypeOf(str2dArray, obj2dArray).shouldBeTrue()
 
             hierarchy.isSubtypeOf<ArrayList<*>, List<*>>().shouldBeTrue()
-            hierarchy.isSubtypeOf<String, Integer>().shouldBeFalse()
-            hierarchy.commonSuperClass<Integer, Double>() shouldBe InternalName.of<Number>()
+            hierarchy.isSubtypeOf<String, Int>().shouldBeFalse()
+            hierarchy.commonSuperClass<Int, Double>() shouldBe InternalName.of<Number>()
             hierarchy.resolveOrThrow<String>().name shouldBe InternalName.String
 
             hierarchy.commonSuperClass(intObjArray, longObjArray) shouldBe numObjArray
@@ -371,13 +365,13 @@ class ClassHierarchySpec :
             val catBytes = generateAnimalSub(cat, base, "meow")
 
             val hierarchy =
-                (
-                    ClassHierarchyResolver.of(
+                (ClassHierarchyResolver.of(
                         ClassInfo.ofBytes(baseBytes),
                         ClassInfo.ofBytes(dogBytes),
                         ClassInfo.ofBytes(catBytes),
-                    ) + ClassHierarchyResolver.Default
-                ).cached().toHierarchy()
+                    ) + ClassHierarchyResolver.Default)
+                    .cached()
+                    .toHierarchy()
 
             val cw = HierarchyClassWriter(hierarchy)
             cw.visit(
@@ -415,8 +409,7 @@ class ClassHierarchySpec :
             cw.visitEnd()
             val callerBytes = cw.toByteArray()
 
-            val verifiedCaller =
-                BytecodeVerifier.verify(callerBytes, VerificationOptions(hierarchy = hierarchy))
+            val verifiedCaller = BytecodeVerifier.verify(callerBytes, VerificationOptions(hierarchy = hierarchy))
             val loader = InMemoryClassLoader()
             val loaded = loader.loadAll(baseBytes, dogBytes, catBytes, verifiedCaller)
 
@@ -492,8 +485,7 @@ class ClassHierarchySpec :
 
             val base = ClassHierarchyResolver.of(recInfo, hiddenInfo)
             val normalized =
-                (
-                    base.map { info ->
+                (base.map { info ->
                         when (info.name) {
                             hiddenName -> {
                                 null
@@ -507,8 +499,10 @@ class ClassHierarchySpec :
                                 }
                             }
                         }
-                    } + ClassHierarchyResolver.Default + ClassHierarchyResolver.Empty
-                ).withSelf(selfInfo).cached().toHierarchy()
+                    } + ClassHierarchyResolver.Default + ClassHierarchyResolver.Empty)
+                    .withSelf(selfInfo)
+                    .cached()
+                    .toHierarchy()
 
             normalized[selfName] shouldBe selfInfo
             normalized[recName]?.superName shouldBe InternalName.Object

@@ -2,9 +2,7 @@ package dev.gateguardian.opkode.model
 
 import org.objectweb.asm.Handle
 
-/**
- * Standard JDK bootstrap method [Handle] constants for `INVOKEDYNAMIC` and `CONSTANT_Dynamic_info`.
- */
+/** Standard JDK bootstrap method [Handle] constants for `INVOKEDYNAMIC` and `CONSTANT_Dynamic_info`. */
 public object BootstrapMethods {
     private val LambdaMetafactoryOwner: InternalName = InternalName("java/lang/invoke/LambdaMetafactory")
     private val ObjectMethodsOwner: InternalName = InternalName("java/lang/runtime/ObjectMethods")
@@ -18,9 +16,7 @@ public object BootstrapMethods {
     private const val METHOD_HANDLE_DESC: String = "Ljava/lang/invoke/MethodHandle;"
     private const val CALL_SITE_DESC: String = "Ljava/lang/invoke/CallSite;"
 
-    /**
-     * `java.lang.invoke.LambdaMetafactory.metafactory`.
-     */
+    /** `java.lang.invoke.LambdaMetafactory.metafactory`. */
     public val LambdaMetafactory: Handle =
         Handles.invokeStatic(
             owner = LambdaMetafactoryOwner,
@@ -28,13 +24,11 @@ public object BootstrapMethods {
             descriptor =
                 MethodDescriptor(
                     "($LOOKUP_DESC$STRING_DESC$METHOD_TYPE_DESC$METHOD_TYPE_DESC$METHOD_HANDLE_DESC$METHOD_TYPE_DESC)" +
-                        CALL_SITE_DESC,
+                        CALL_SITE_DESC
                 ),
         )
 
-    /**
-     * `java.lang.invoke.LambdaMetafactory.altMetafactory`.
-     */
+    /** `java.lang.invoke.LambdaMetafactory.altMetafactory`. */
     public val LambdaAltMetafactory: Handle =
         Handles.invokeStatic(
             owner = LambdaMetafactoryOwner,
@@ -43,9 +37,7 @@ public object BootstrapMethods {
                 MethodDescriptor("($LOOKUP_DESC$STRING_DESC$METHOD_TYPE_DESC[Ljava/lang/Object;)$CALL_SITE_DESC"),
         )
 
-    /**
-     * Java 16+ `java.lang.runtime.ObjectMethods.bootstrap` for `record` `equals`/`hashCode`/`toString`.
-     */
+    /** Java 16+ `java.lang.runtime.ObjectMethods.bootstrap` for `record` `equals`/`hashCode`/`toString`. */
     public val ObjectMethods: Handle =
         Handles.invokeStatic(
             owner = ObjectMethodsOwner,
@@ -53,13 +45,11 @@ public object BootstrapMethods {
             descriptor =
                 MethodDescriptor(
                     "($LOOKUP_DESC${STRING_DESC}Ljava/lang/invoke/TypeDescriptor;$CLASS_DESC$STRING_DESC" +
-                        "[$METHOD_HANDLE_DESC)Ljava/lang/Object;",
+                        "[$METHOD_HANDLE_DESC)Ljava/lang/Object;"
                 ),
         )
 
-    /**
-     * Java 9+ `java.lang.invoke.StringConcatFactory.makeConcat`.
-     */
+    /** Java 9+ `java.lang.invoke.StringConcatFactory.makeConcat`. */
     public val StringConcat: Handle =
         Handles.invokeStatic(
             owner = StringConcatFactoryOwner,
@@ -67,22 +57,18 @@ public object BootstrapMethods {
             descriptor = MethodDescriptor("($LOOKUP_DESC$STRING_DESC$METHOD_TYPE_DESC)$CALL_SITE_DESC"),
         )
 
-    /**
-     * Java 9+ `java.lang.invoke.StringConcatFactory.makeConcatWithConstants`.
-     */
+    /** Java 9+ `java.lang.invoke.StringConcatFactory.makeConcatWithConstants`. */
     public val StringConcatWithConstants: Handle =
         Handles.invokeStatic(
             owner = StringConcatFactoryOwner,
             name = "makeConcatWithConstants",
             descriptor =
                 MethodDescriptor(
-                    "($LOOKUP_DESC$STRING_DESC$METHOD_TYPE_DESC$STRING_DESC[Ljava/lang/Object;)$CALL_SITE_DESC",
+                    "($LOOKUP_DESC$STRING_DESC$METHOD_TYPE_DESC$STRING_DESC[Ljava/lang/Object;)$CALL_SITE_DESC"
                 ),
         )
 
-    /**
-     * Java 11+ `java.lang.invoke.ConstantBootstraps` dynamic constant bootstrap handles.
-     */
+    /** Java 11+ `java.lang.invoke.ConstantBootstraps` dynamic constant bootstrap handles. */
     public object ConstantBootstraps {
         private const val VAR_HANDLE_DESC: String = "Ljava/lang/invoke/VarHandle;"
 
@@ -111,8 +97,7 @@ public object BootstrapMethods {
             Handles.invokeStatic(
                 owner = ConstantBootstrapsOwner,
                 name = "getStaticFinal",
-                descriptor =
-                    MethodDescriptor("($LOOKUP_DESC$STRING_DESC$CLASS_DESC$CLASS_DESC)Ljava/lang/Object;"),
+                descriptor = MethodDescriptor("($LOOKUP_DESC$STRING_DESC$CLASS_DESC$CLASS_DESC)Ljava/lang/Object;"),
             )
 
         public val Invoke: Handle =
@@ -121,7 +106,7 @@ public object BootstrapMethods {
                 name = "invoke",
                 descriptor =
                     MethodDescriptor(
-                        "($LOOKUP_DESC$STRING_DESC$CLASS_DESC$METHOD_HANDLE_DESC[Ljava/lang/Object;)Ljava/lang/Object;",
+                        "($LOOKUP_DESC$STRING_DESC$CLASS_DESC$METHOD_HANDLE_DESC[Ljava/lang/Object;)Ljava/lang/Object;"
                     ),
             )
 
@@ -130,9 +115,7 @@ public object BootstrapMethods {
                 owner = ConstantBootstrapsOwner,
                 name = "fieldVarHandle",
                 descriptor =
-                    MethodDescriptor(
-                        "($LOOKUP_DESC$STRING_DESC$CLASS_DESC$CLASS_DESC$CLASS_DESC)$VAR_HANDLE_DESC",
-                    ),
+                    MethodDescriptor("($LOOKUP_DESC$STRING_DESC$CLASS_DESC$CLASS_DESC$CLASS_DESC)$VAR_HANDLE_DESC"),
             )
 
         public val StaticFieldVarHandle: Handle =
@@ -140,17 +123,14 @@ public object BootstrapMethods {
                 owner = ConstantBootstrapsOwner,
                 name = "staticFieldVarHandle",
                 descriptor =
-                    MethodDescriptor(
-                        "($LOOKUP_DESC$STRING_DESC$CLASS_DESC$CLASS_DESC$CLASS_DESC)$VAR_HANDLE_DESC",
-                    ),
+                    MethodDescriptor("($LOOKUP_DESC$STRING_DESC$CLASS_DESC$CLASS_DESC$CLASS_DESC)$VAR_HANDLE_DESC"),
             )
 
         public val ArrayVarHandle: Handle =
             Handles.invokeStatic(
                 owner = ConstantBootstrapsOwner,
                 name = "arrayVarHandle",
-                descriptor =
-                    MethodDescriptor("($LOOKUP_DESC$STRING_DESC$CLASS_DESC$CLASS_DESC)$VAR_HANDLE_DESC"),
+                descriptor = MethodDescriptor("($LOOKUP_DESC$STRING_DESC$CLASS_DESC$CLASS_DESC)$VAR_HANDLE_DESC"),
             )
     }
 }

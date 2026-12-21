@@ -16,9 +16,9 @@ import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import java.lang.annotation.RetentionPolicy
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
-import java.lang.annotation.RetentionPolicy
 
 class DescriptorsSpec :
     FunSpec({
@@ -62,7 +62,7 @@ class DescriptorsSpec :
         test("TypeDescriptor and TypeKind model primitives, references, arrays, and Unit vs Void") {
             TypeDescriptor.of<Int>() shouldBe TypeDescriptor.Int
             TypeDescriptor.of<Int?>() shouldBe TypeDescriptor("Ljava/lang/Integer;")
-            TypeDescriptor.of(Integer::class.java) shouldBe TypeDescriptor("Ljava/lang/Integer;")
+            TypeDescriptor.of(Int::class.javaObjectType) shouldBe TypeDescriptor("Ljava/lang/Integer;")
             TypeDescriptor.of(Int::class.javaPrimitiveType!!) shouldBe TypeDescriptor.Int
             TypeDescriptor.of<String>() shouldBe TypeDescriptor.String
             TypeDescriptor.of<IntArray>() shouldBe TypeDescriptor("[I")

@@ -4,14 +4,12 @@
 package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.model.TypeDescriptor
-import org.objectweb.asm.Label
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
+import org.objectweb.asm.Label
 
-/**
- * Executes [thenBlock] when [comparison] succeeds, skipping past it otherwise.
- */
+/** Executes [thenBlock] when [comparison] succeeds, skipping past it otherwise. */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.ifThen(
     comparison: Comparison = Comparison.IsTrue,
@@ -25,8 +23,8 @@ public inline fun <E : CodeEmitter> E.ifThen(
 }
 
 /**
- * Executes [thenBlock] when the two numeric operands of [type] on top of the operand stack
- * satisfy the relational [comparison], skipping past it otherwise.
+ * Executes [thenBlock] when the two numeric operands of [type] on top of the operand stack satisfy the relational
+ * [comparison], skipping past it otherwise.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.ifThen(
@@ -42,8 +40,8 @@ public inline fun <E : CodeEmitter> E.ifThen(
 }
 
 /**
- * Executes [thenBlock] when [comparison] holds, or [elseBlock] otherwise, omitting any unreachable
- * trailing `GOTO` when [thenBlock] terminates abruptly.
+ * Executes [thenBlock] when [comparison] holds, or [elseBlock] otherwise, omitting any unreachable trailing `GOTO` when
+ * [thenBlock] terminates abruptly.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.ifThenElse(
@@ -68,9 +66,9 @@ public inline fun <E : CodeEmitter> E.ifThenElse(
 }
 
 /**
- * Executes [thenBlock] when the two numeric operands of [type] on top of the operand stack
- * satisfy the relational [comparison], or [elseBlock] otherwise, omitting any unreachable
- * trailing `GOTO` when [thenBlock] terminates abruptly.
+ * Executes [thenBlock] when the two numeric operands of [type] on top of the operand stack satisfy the relational
+ * [comparison], or [elseBlock] otherwise, omitting any unreachable trailing `GOTO` when [thenBlock] terminates
+ * abruptly.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.ifThenElse(
@@ -96,8 +94,8 @@ public inline fun <E : CodeEmitter> E.ifThenElse(
 }
 
 /**
- * Emits [body] as a block with an `exit` label marked just after it, for early exits out of
- * arbitrarily nested structured control flow: `block { exit -> ... goto(exit) }`.
+ * Emits [body] as a block with an `exit` label marked just after it, for early exits out of arbitrarily nested
+ * structured control flow: `block { exit -> ... goto(exit) }`.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.block(body: E.(exit: Label) -> Unit) {

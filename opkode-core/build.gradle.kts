@@ -1,6 +1,6 @@
 description =
     "Zero-overhead Kotlin JVMS type models, classpath containers, non-reflective class hierarchy resolution, " +
-    "and streaming ASM bytecode DSL."
+        "and streaming ASM bytecode DSL."
 
 plugins {
     id("opkode.library")

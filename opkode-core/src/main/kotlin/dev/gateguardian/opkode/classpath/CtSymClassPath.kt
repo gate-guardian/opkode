@@ -40,9 +40,7 @@ internal fun openJdkReleaseClassPath(
         if (jdkHome == null && release == ClassVersion.currentRuntime().javaRelease) {
             return openJdkHomeClassPath(effectiveHome)
         }
-        throw IllegalArgumentException(
-            "Symbol archive '$ctSymFile' does not contain signatures for $targetVersion.",
-        )
+        throw IllegalArgumentException("Symbol archive '$ctSymFile' does not contain signatures for $targetVersion.")
     }
     return CtSymClassPath(zipFile, index)
 }

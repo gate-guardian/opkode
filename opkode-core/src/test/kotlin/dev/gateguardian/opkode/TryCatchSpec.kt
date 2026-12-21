@@ -19,6 +19,20 @@ import org.objectweb.asm.Opcodes
 
 class TryCatchSpec :
     FunSpec({
+        test("failed catches allow retries and registered handlers own their exception types") {
+            val scope = TryCatchScope<CodeEmitter>()
+            val first = InternalName.of<IllegalArgumentException>()
+            val second = InternalName.of<IllegalStateException>()
+            scope.catch(first) {}
+            shouldThrow<IllegalArgumentException> { scope.catch(listOf(second, first)) {} }
+            shouldThrow<IllegalArgumentException> { scope.catch(listOf(second, second)) {} }
+            shouldThrow<IllegalArgumentException> { scope.catch(listOf(second, InternalName("[I"))) {} }
+            val types = mutableListOf(second, InternalName.of<RuntimeException>())
+            scope.catch(types) {}
+            types.clear()
+            scope.handlers.size shouldBe 2
+            scope.handlers.last().exceptionTypes.toList() shouldBe listOf(second, InternalName.of<RuntimeException>())
+        }
 
         test("tryCatch (stack-top) and tryCatchLocal / catchLocal handle single, multi-handler, and uncaught") {
             val className = InternalName("dev/gateguardian/opkode/dsl/test/TryCatchSample")
@@ -524,7 +538,7 @@ class TryCatchSpec :
                 emitClass(InternalName("dev/gateguardian/opkode/dsl/test/EmptyTry")) {
                     method("bad", MethodDescriptor.VoidNoArgs, staticPublic) {
                         tryCatch {
-                            tryBlock { }
+                            tryBlock {}
                             catch(iae) { pop() }
                         }
                     }
@@ -535,7 +549,7 @@ class TryCatchSpec :
                     method("bad", MethodDescriptor.VoidNoArgs, staticPublic) {
                         tryCatch(
                             exceptionType = iae,
-                            tryBlock = { },
+                            tryBlock = {},
                             catchBlock = { pop() },
                         )
                     }
@@ -549,31 +563,32 @@ private fun countTryCatchBlocks(
     methodName: String,
 ): Int {
     var count = 0
-    ClassReader(bytecode).accept(
-        object : ClassVisitor(Opcodes.ASM9) {
-            override fun visitMethod(
-                access: Int,
-                name: String,
-                descriptor: String,
-                signature: String?,
-                exceptions: Array<out String>?,
-            ): MethodVisitor? =
-                if (name == methodName) {
-                    object : MethodVisitor(Opcodes.ASM9) {
-                        override fun visitTryCatchBlock(
-                            start: Label,
-                            end: Label,
-                            handler: Label,
-                            type: String?,
-                        ) {
-                            count++
+    ClassReader(bytecode)
+        .accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? =
+                    if (name == methodName) {
+                        object : MethodVisitor(Opcodes.ASM9) {
+                            override fun visitTryCatchBlock(
+                                start: Label,
+                                end: Label,
+                                handler: Label,
+                                type: String?,
+                            ) {
+                                count++
+                            }
                         }
+                    } else {
+                        null
                     }
-                } else {
-                    null
-                }
-        },
-        0,
-    )
+            },
+            0,
+        )
     return count
 }

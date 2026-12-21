@@ -1,13 +1,12 @@
 @file:JvmName("AnnotationModel")
-@file:Suppress("TooManyFunctions")
 
 package dev.gateguardian.opkode.model
 
 import org.objectweb.asm.TypeReference
 
 /**
- * Immutable carrier representing an enum constant `(enumType, name)` inside a JVM annotation attribute
- * or annotation default value.
+ * Immutable carrier representing an enum constant `(enumType, name)` inside a JVM annotation attribute or annotation
+ * default value.
  */
 public data class EnumConstant(
     public val type: TypeDescriptor,
@@ -21,43 +20,36 @@ public data class EnumConstant(
     override fun toString(): String = "${type.toInternalName().value}.$name"
 
     public companion object {
-        /**
-         * Creates an [EnumConstant] for an [InternalName] enum type and constant [name].
-         */
+        /** Creates an [EnumConstant] for an [InternalName] enum type and constant [name]. */
         public fun of(
             enumType: InternalName,
             name: String,
         ): EnumConstant = EnumConstant(enumType.toTypeDescriptor(), name)
 
-        /**
-         * Creates an [EnumConstant] from a runtime enum [constant].
-         */
+        /** Creates an [EnumConstant] from a runtime enum [constant]. */
         public fun of(constant: Enum<*>): EnumConstant =
             EnumConstant(
                 type = TypeDescriptor.of(constant.declaringJavaClass),
                 name = constant.name,
             )
 
-        /**
-         * Creates an [EnumConstant] for a reified enum type [E] and constant [name].
-         */
+        /** Creates an [EnumConstant] for a reified enum type [E] and constant [name]. */
         public inline fun <reified E : Enum<E>> of(name: String): EnumConstant =
             EnumConstant(TypeDescriptor.of(E::class.java), name)
     }
 }
 
 /**
- * Typed wrapper around ASM [TypeReference] identifying which type use a type annotation
- * applies to (JVMS `target_type`, §4.7.20.1).
+ * Typed wrapper around ASM [TypeReference] identifying which type use a type annotation applies to (JVMS `target_type`,
+ * §4.7.20.1).
  *
- * Pass to `emitTypeAnnotation`/`typeAnnotation` (declarations), `insnAnnotation`
- * (instructions), `tryCatchAnnotation` (catch parameters) or `localVariableAnnotation`
- * (local/resource variables); reach inside composite types with [typePath].
+ * Pass to `emitTypeAnnotation`/`typeAnnotation` (declarations), `insnAnnotation` (instructions), `tryCatchAnnotation`
+ * (catch parameters) or `localVariableAnnotation` (local/resource variables); reach inside composite types with
+ * [typePath].
  */
 @JvmInline
-public value class AnnotationTarget private constructor(
-    public val typeReference: TypeReference,
-) {
+public value class AnnotationTarget private constructor(public val typeReference: TypeReference) {
+    @Suppress("TooManyFunctions")
     public companion object {
         /** The superclass (`index = -1`) or the [index]-th implemented interface. */
         public fun superType(index: Int = -1): AnnotationTarget =
@@ -65,9 +57,7 @@ public value class AnnotationTarget private constructor(
 
         /** The [index]-th class type parameter declaration (`class C<@A T>`). */
         public fun classTypeParameter(index: Int): AnnotationTarget =
-            AnnotationTarget(
-                TypeReference.newTypeParameterReference(TypeReference.CLASS_TYPE_PARAMETER, index),
-            )
+            AnnotationTarget(TypeReference.newTypeParameterReference(TypeReference.CLASS_TYPE_PARAMETER, index))
 
         /** The [bound]-th bound of class type parameter [param] (`class C<T extends @A B>`). */
         public fun classTypeParameterBound(
@@ -79,14 +69,12 @@ public value class AnnotationTarget private constructor(
                     TypeReference.CLASS_TYPE_PARAMETER_BOUND,
                     param,
                     bound,
-                ),
+                )
             )
 
         /** The [index]-th method type parameter declaration (`<@A T> m()`). */
         public fun methodTypeParameter(index: Int): AnnotationTarget =
-            AnnotationTarget(
-                TypeReference.newTypeParameterReference(TypeReference.METHOD_TYPE_PARAMETER, index),
-            )
+            AnnotationTarget(TypeReference.newTypeParameterReference(TypeReference.METHOD_TYPE_PARAMETER, index))
 
         /** The [bound]-th bound of method type parameter [param] (`<T extends @A B> m()`). */
         public fun methodTypeParameterBound(
@@ -98,7 +86,7 @@ public value class AnnotationTarget private constructor(
                     TypeReference.METHOD_TYPE_PARAMETER_BOUND,
                     param,
                     bound,
-                ),
+                )
             )
 
         /** A field's type (`@A T field`). */
@@ -156,7 +144,7 @@ public value class AnnotationTarget private constructor(
                 TypeReference.newTypeArgumentReference(
                     TypeReference.CONSTRUCTOR_INVOCATION_TYPE_ARGUMENT,
                     argument,
-                ),
+                )
             )
 
         /** The [argument]-th explicit type argument of a method call (`o.<@A T> m()`). */
@@ -165,7 +153,7 @@ public value class AnnotationTarget private constructor(
                 TypeReference.newTypeArgumentReference(
                     TypeReference.METHOD_INVOCATION_TYPE_ARGUMENT,
                     argument,
-                ),
+                )
             )
 
         /** The [argument]-th explicit type argument of a constructor reference (`Foo::<@A T> new`). */
@@ -174,7 +162,7 @@ public value class AnnotationTarget private constructor(
                 TypeReference.newTypeArgumentReference(
                     TypeReference.CONSTRUCTOR_REFERENCE_TYPE_ARGUMENT,
                     argument,
-                ),
+                )
             )
 
         /** The [argument]-th explicit type argument of a method reference (`Foo::<@A T> m`). */
@@ -183,7 +171,7 @@ public value class AnnotationTarget private constructor(
                 TypeReference.newTypeArgumentReference(
                     TypeReference.METHOD_REFERENCE_TYPE_ARGUMENT,
                     argument,
-                ),
+                )
             )
     }
 }

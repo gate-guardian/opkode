@@ -1,5 +1,5 @@
 @file:JvmName("Emitters")
-@file:Suppress("TooManyFunctions", "LongParameterList")
+@file:Suppress("TooManyFunctions")
 
 package dev.gateguardian.opkode
 
@@ -13,19 +13,17 @@ import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.ModuleAccess
 import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.model.requireClassName
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 import org.objectweb.asm.Attribute
 import org.objectweb.asm.ByteVector
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.FieldVisitor
 import org.objectweb.asm.MethodVisitor
-import kotlin.contracts.ExperimentalContracts
-import kotlin.contracts.InvocationKind
-import kotlin.contracts.contract
 
-/**
- * Emits a class structure directly into this [ClassVisitor].
- */
+/** Emits a class structure directly into this [ClassVisitor]. */
 @OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitClass(
     name: InternalName,
@@ -55,9 +53,7 @@ public fun ClassVisitor.emitClass(
     visitEnd()
 }
 
-/**
- * Emits a JVM interface structure directly into this [ClassVisitor].
- */
+/** Emits a JVM interface structure directly into this [ClassVisitor]. */
 @OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitInterface(
     name: InternalName,
@@ -80,9 +76,7 @@ public fun ClassVisitor.emitInterface(
     )
 }
 
-/**
- * Emits a JVM annotation type (`@interface`) structure directly into this [ClassVisitor].
- */
+/** Emits a JVM annotation type (`@interface`) structure directly into this [ClassVisitor]. */
 @OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitAnnotation(
     name: InternalName,
@@ -106,9 +100,7 @@ public fun ClassVisitor.emitAnnotation(
     )
 }
 
-/**
- * Emits a JVM `enum` class directly into this [ClassVisitor].
- */
+/** Emits a JVM `enum` class directly into this [ClassVisitor]. */
 @OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitEnum(
     name: InternalName,
@@ -137,9 +129,7 @@ public fun ClassVisitor.emitEnum(
     }
 }
 
-/**
- * Emits a Java 16+ `record` class directly into this [ClassVisitor].
- */
+/** Emits a Java 16+ `record` class directly into this [ClassVisitor]. */
 @OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitRecord(
     name: InternalName,
@@ -166,9 +156,7 @@ public fun ClassVisitor.emitRecord(
     }
 }
 
-/**
- * Emits a Java 9+ `module-info` class directly into this [ClassVisitor].
- */
+/** Emits a Java 9+ `module-info` class directly into this [ClassVisitor]. */
 @OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitModule(
     name: String,
@@ -191,12 +179,11 @@ public fun ClassVisitor.emitModule(
 }
 
 /**
- * Populates an existing concrete [MethodVisitor] (such as an ASM `MethodNode` or a visitor returned
- * by `ClassVisitor.visitMethod`) using [MethodBuilder] and closes it automatically.
+ * Populates an existing concrete [MethodVisitor] (such as an ASM `MethodNode` or a visitor returned by
+ * `ClassVisitor.visitMethod`) using [MethodBuilder] and closes it automatically.
  *
- * When appending a brand-new method to a [org.objectweb.asm.ClassVisitor], prefer
- * `ClassVisitor.emitMethod`. When inserting instruction fragments into an ongoing [MethodVisitor],
- * prefer `MethodVisitor.emit`.
+ * When appending a brand-new method to a [org.objectweb.asm.ClassVisitor], prefer `ClassVisitor.emitMethod`. When
+ * inserting instruction fragments into an ongoing [MethodVisitor], prefer `MethodVisitor.emit`.
  */
 @OptIn(ExperimentalContracts::class)
 public fun MethodVisitor.emitCode(
@@ -213,9 +200,7 @@ public fun MethodVisitor.emitCode(
     builder.endCode()
 }
 
-/**
- * Populates a [FieldVisitor] using [FieldBuilder] and closes it with `visitEnd()`.
- */
+/** Populates a [FieldVisitor] using [FieldBuilder] and closes it with `visitEnd()`. */
 @OptIn(ExperimentalContracts::class)
 public fun FieldVisitor.emitField(block: FieldBuilder.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
@@ -224,9 +209,8 @@ public fun FieldVisitor.emitField(block: FieldBuilder.() -> Unit) {
 }
 
 /**
- * Declares and implements a complete concrete method on this [ClassVisitor] using [MethodBuilder],
- * ideal for appending synthetic methods during streaming class transformations (e.g. inside
- * `visitEnd()`).
+ * Declares and implements a complete concrete method on this [ClassVisitor] using [MethodBuilder], ideal for appending
+ * synthetic methods during streaming class transformations (e.g. inside `visitEnd()`).
  */
 @OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitMethod(
@@ -247,8 +231,8 @@ public fun ClassVisitor.emitMethod(
 }
 
 /**
- * Declares a field with optional compile-time `ConstantValue` initializer [value] and annotations
- * directly on this [ClassVisitor].
+ * Declares a field with optional compile-time `ConstantValue` initializer [value] and annotations directly on this
+ * [ClassVisitor].
  */
 @OptIn(ExperimentalContracts::class)
 public fun ClassVisitor.emitField(
@@ -267,8 +251,8 @@ public fun ClassVisitor.emitField(
 }
 
 /**
- * Declares a field of reified type [T] with optional compile-time `ConstantValue` initializer
- * [value] and annotations directly on this [ClassVisitor].
+ * Declares a field of reified type [T] with optional compile-time `ConstantValue` initializer [value] and annotations
+ * directly on this [ClassVisitor].
  */
 public inline fun <reified T> ClassVisitor.emitField(
     name: String,
@@ -307,13 +291,12 @@ private fun normalizeFieldConstantValue(
     type: TypeDescriptor,
     access: FieldAccess,
     value: Any?,
-): Any? =
-    value?.let {
-        require(access.isStatic) {
-            "Only static fields may carry a ConstantValue initializer (field '$name')"
-        }
-        normalizeFieldConstant(name, type, it)
+): Any? = value?.let {
+    require(access.isStatic) {
+        "Only static fields may carry a ConstantValue initializer (field '$name')"
     }
+    normalizeFieldConstant(name, type, it)
+}
 
 private fun requireConcreteMethod(
     name: String,
@@ -357,12 +340,14 @@ private fun normalizeFieldConstant(
 
         TypeDescriptor.String -> value as? String
 
-        else -> throw IllegalArgumentException(
-            "Field '$name' of type '${type.value}' cannot have a ConstantValue attribute (JVMS §4.7.2).",
+        else ->
+            throw IllegalArgumentException(
+                "Field '$name' of type '${type.value}' cannot have a ConstantValue attribute (JVMS §4.7.2)."
+            )
+    }
+        ?: throw IllegalArgumentException(
+            "Field '$name' of type '${type.value}' cannot use ConstantValue of type '${value::class.java.name}'"
         )
-    } ?: throw IllegalArgumentException(
-        "ConstantValue of type '${value::class.java.name}' is incompatible with field '$name' of type '${type.value}'.",
-    )
 
 private fun requireRecordClassVersion(version: ClassVersion) {
     require(version.major >= ClassVersion.Java16.major) {

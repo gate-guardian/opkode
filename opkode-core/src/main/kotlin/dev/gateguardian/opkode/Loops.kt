@@ -5,65 +5,52 @@
 package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.model.TypeDescriptor
-import org.objectweb.asm.Label
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
+import org.objectweb.asm.Label
 
-/**
- * Control handle passed to structured loop bodies for `break` and `continue` jumps.
- */
+/** Control handle passed to structured loop bodies for `break` and `continue` jumps. */
 @BytecodeDsl
 public class LoopScope
-    @PublishedApi
-    internal constructor(
-        public val continueLabel: Label,
-        public val breakLabel: Label,
-        private val emitter: CodeEmitter,
-    ) {
-        /**
-         * Jumps unconditionally to the end of the enclosing loop.
-         */
-        public fun breakLoop(): Unit = emitter.goto(breakLabel)
+@PublishedApi
+internal constructor(
+    public val continueLabel: Label,
+    public val breakLabel: Label,
+    private val emitter: CodeEmitter,
+) {
+    /** Jumps unconditionally to the end of the enclosing loop. */
+    public fun breakLoop(): Unit = emitter.goto(breakLabel)
 
-        /**
-         * Jumps unconditionally to the next iteration of the enclosing loop.
-         */
-        public fun continueLoop(): Unit = emitter.goto(continueLabel)
+    /** Jumps unconditionally to the next iteration of the enclosing loop. */
+    public fun continueLoop(): Unit = emitter.goto(continueLabel)
 
-        /**
-         * Exits the enclosing loop when the unary/tested [comparison] holds.
-         */
-        public fun breakIf(comparison: Comparison = Comparison.IsTrue): Unit = emitter.jumpIf(comparison, breakLabel)
+    /** Exits the enclosing loop when the unary/tested [comparison] holds. */
+    public fun breakIf(comparison: Comparison = Comparison.IsTrue): Unit = emitter.jumpIf(comparison, breakLabel)
 
-        /**
-         * Exits the enclosing loop when the two numeric operands of [type] on top of the operand
-         * stack satisfy the relational [comparison].
-         */
-        public fun breakIf(
-            comparison: Comparison,
-            type: TypeDescriptor,
-        ): Unit = emitter.jumpIfCompare(comparison, type, breakLabel)
+    /**
+     * Exits the enclosing loop when the two numeric operands of [type] on top of the operand stack satisfy the
+     * relational [comparison].
+     */
+    public fun breakIf(
+        comparison: Comparison,
+        type: TypeDescriptor,
+    ): Unit = emitter.jumpIfCompare(comparison, type, breakLabel)
 
-        /**
-         * Advances to the next iteration of the enclosing loop when the unary/tested [comparison] holds.
-         */
-        public fun continueIf(comparison: Comparison = Comparison.IsTrue): Unit =
-            emitter.jumpIf(comparison, continueLabel)
+    /** Advances to the next iteration of the enclosing loop when the unary/tested [comparison] holds. */
+    public fun continueIf(comparison: Comparison = Comparison.IsTrue): Unit = emitter.jumpIf(comparison, continueLabel)
 
-        /**
-         * Advances to the next iteration of the enclosing loop when the two numeric operands of
-         * [type] on top of the operand stack satisfy the relational [comparison].
-         */
-        public fun continueIf(
-            comparison: Comparison,
-            type: TypeDescriptor,
-        ): Unit = emitter.jumpIfCompare(comparison, type, continueLabel)
-    }
+    /**
+     * Advances to the next iteration of the enclosing loop when the two numeric operands of [type] on top of the
+     * operand stack satisfy the relational [comparison].
+     */
+    public fun continueIf(
+        comparison: Comparison,
+        type: TypeDescriptor,
+    ): Unit = emitter.jumpIfCompare(comparison, type, continueLabel)
+}
 
-/**
- * Emits an infinite loop until broken via [LoopScope.breakLoop], [LoopScope.breakIf], or `return`.
- */
+/** Emits an infinite loop until broken via [LoopScope.breakLoop], [LoopScope.breakIf], or `return`. */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.loop(body: E.(LoopScope) -> Unit) {
     contract { callsInPlace(body, InvocationKind.EXACTLY_ONCE) }
@@ -78,8 +65,8 @@ public inline fun <E : CodeEmitter> E.loop(body: E.(LoopScope) -> Unit) {
 }
 
 /**
- * Emits a pre-test loop: [condition] pushes the value tested by [comparison] before each iteration.
- * Reference identity comparisons consume two references.
+ * Emits a pre-test loop: [condition] pushes the value tested by [comparison] before each iteration. Reference identity
+ * comparisons consume two references.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.whileLoop(
@@ -104,8 +91,8 @@ public inline fun <E : CodeEmitter> E.whileLoop(
 }
 
 /**
- * Emits a pre-test loop comparing two numeric operands of [type] pushed by [condition],
- * repeating [body] while the relational [comparison] holds.
+ * Emits a pre-test loop comparing two numeric operands of [type] pushed by [condition], repeating [body] while the
+ * relational [comparison] holds.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.whileLoop(
@@ -131,8 +118,8 @@ public inline fun <E : CodeEmitter> E.whileLoop(
 }
 
 /**
- * Emits a post-test loop: [condition] pushes the value tested by [comparison] after [body].
- * Reference identity comparisons consume two references.
+ * Emits a post-test loop: [condition] pushes the value tested by [comparison] after [body]. Reference identity
+ * comparisons consume two references.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.doWhileLoop(
@@ -158,8 +145,8 @@ public inline fun <E : CodeEmitter> E.doWhileLoop(
 }
 
 /**
- * Emits a post-test loop comparing two numeric operands of [type] pushed by [condition]:
- * executes [body] once, then repeats while the relational [comparison] holds.
+ * Emits a post-test loop comparing two numeric operands of [type] pushed by [condition]: executes [body] once, then
+ * repeats while the relational [comparison] holds.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.doWhileLoop(

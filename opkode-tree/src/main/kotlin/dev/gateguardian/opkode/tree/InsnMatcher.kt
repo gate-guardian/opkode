@@ -10,6 +10,9 @@ import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.MethodRef
 import dev.gateguardian.opkode.model.TypeDescriptor
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 import org.objectweb.asm.tree.AbstractInsnNode
 import org.objectweb.asm.tree.FieldInsnNode
 import org.objectweb.asm.tree.FrameNode
@@ -25,22 +28,17 @@ import org.objectweb.asm.tree.MethodNode
 import org.objectweb.asm.tree.TableSwitchInsnNode
 import org.objectweb.asm.tree.TypeInsnNode
 import org.objectweb.asm.tree.VarInsnNode
-import kotlin.contracts.ExperimentalContracts
-import kotlin.contracts.InvocationKind
-import kotlin.contracts.contract
 
 /**
  * Controls whether [InsnPattern] matching may cross label or basic-block boundaries.
  *
- * The default differs by receiver: `MethodNode` match/rewrite functions default to [BasicBlock]
- * (the safe choice for peephole rewrites, since `tryCatchBlocks` metadata is available), while
- * `InsnList` functions default to [Label] because a bare instruction list carries no try-catch
- * table for identifying handler entry points.
+ * The default differs by receiver: `MethodNode` match/rewrite functions default to [BasicBlock] (the safe choice for
+ * peephole rewrites, since `tryCatchBlocks` metadata is available), while `InsnList` functions default to [Label]
+ * because a bare instruction list carries no try-catch table for identifying handler entry points.
  */
 public enum class MatchBoundary {
     /**
-     * Blocks crossing [FrameNode]s and control-flow labels (jumps, switches, try-catch),
-     * while allowing debug labels.
+     * Blocks crossing [FrameNode]s and control-flow labels (jumps, switches, try-catch), while allowing debug labels.
      */
     BasicBlock,
 
@@ -52,10 +50,11 @@ public enum class MatchBoundary {
 }
 
 /**
- * Matched sequence of real bytecode instructions (with intermediate pseudo-nodes skipped) and
- * optional named [capture] slices.
+ * Matched sequence of real bytecode instructions (with intermediate pseudo-nodes skipped) and optional named [capture]
+ * slices.
  */
-public class InsnMatch internal constructor(
+public class InsnMatch
+internal constructor(
     public val instructions: List<AbstractInsnNode>,
     private val captureRanges: Map<String, IntRange>,
 ) {
@@ -70,14 +69,10 @@ public class InsnMatch internal constructor(
 
     public operator fun get(index: Int): AbstractInsnNode = instructions[index]
 
-    /**
-     * Subscript alias for [captureNode].
-     */
+    /** Subscript alias for [captureNode]. */
     public operator fun get(name: String): AbstractInsnNode = captureNode(name)
 
-    /**
-     * Returns all instructions captured under [name].
-     */
+    /** Returns all instructions captured under [name]. */
     public fun captureNodes(name: String): List<AbstractInsnNode> {
         val range =
             captureRanges[name]
@@ -85,21 +80,19 @@ public class InsnMatch internal constructor(
         return instructions.subList(range.first, range.last + 1)
     }
 
-    /**
-     * Returns all instructions captured under [name] verified to be instances of [T].
-     */
+    /** Returns all instructions captured under [name] verified to be instances of [T]. */
     @JvmName("captureNodesTyped")
     public inline fun <reified T : AbstractInsnNode> captureNodes(name: String): List<T> =
         captureNodes(name).map { node ->
             node as? T
                 ?: throw IllegalStateException(
-                    "Capture '$name' expected ${T::class.java.simpleName}, got ${node::class.java.simpleName}.",
+                    "Capture '$name' expected ${T::class.java.simpleName}, got ${node::class.java.simpleName}."
                 )
         }
 
     /**
-     * Returns the single instruction captured under [name], throwing if [name] is unknown or
-     * captured multiple instructions.
+     * Returns the single instruction captured under [name], throwing if [name] is unknown or captured multiple
+     * instructions.
      */
     public fun captureNode(name: String): AbstractInsnNode {
         val nodes = captureNodes(name)
@@ -109,37 +102,34 @@ public class InsnMatch internal constructor(
         return nodes[0]
     }
 
-    /**
-     * Returns the single instruction captured under [name], or `null` if unknown or multi-step.
-     */
+    /** Returns the single instruction captured under [name], or `null` if unknown or multi-step. */
     public fun captureNodeOrNull(name: String): AbstractInsnNode? {
         val range = captureRanges[name] ?: return null
         return if (range.first == range.last) instructions[range.first] else null
     }
 
-    /**
-     * Returns the single instruction captured under [name] cast to [T].
-     */
+    /** Returns the single instruction captured under [name] cast to [T]. */
     public inline fun <reified T : AbstractInsnNode> capture(name: String): T {
         val node = captureNode(name)
         return node as? T
             ?: throw IllegalStateException(
-                "Capture '$name' expected ${T::class.java.simpleName}, got ${node::class.java.simpleName}.",
+                "Capture '$name' expected ${T::class.java.simpleName}, got ${node::class.java.simpleName}."
             )
     }
 
     /**
-     * Returns the single instruction captured under [name] cast to [T], or `null` if absent,
-     * multi-step, or of a different node subtype.
+     * Returns the single instruction captured under [name] cast to [T], or `null` if absent, multi-step, or of a
+     * different node subtype.
      */
     public inline fun <reified T : AbstractInsnNode> captureOrNull(name: String): T? = captureNodeOrNull(name) as? T
 }
 
 /**
- * Compiled sequence pattern matching real instructions across pseudo-nodes (`LabelNode`,
- * `LineNumberNode`, `FrameNode`).
+ * Compiled sequence pattern matching real instructions across pseudo-nodes (`LabelNode`, `LineNumberNode`,
+ * `FrameNode`).
  */
-public class InsnPattern internal constructor(
+public class InsnPattern
+internal constructor(
     internal val predicates: List<(AbstractInsnNode) -> Boolean>,
     internal val captureRanges: Map<String, IntRange>,
 ) {
@@ -148,17 +138,15 @@ public class InsnPattern internal constructor(
     }
 }
 
-/**
- * DSL builder for constructing an [InsnPattern].
- */
+/** DSL builder for constructing an [InsnPattern]. */
 @BytecodeDsl
 public class InsnPatternBuilder internal constructor() {
     private val steps = ArrayList<(AbstractInsnNode) -> Boolean>()
     private val captures = LinkedHashMap<String, IntRange>()
 
     /**
-     * Groups one or more pattern steps emitted inside [block] under [name] for retrieval via
-     * [InsnMatch.capture] / [InsnMatch.captureNodes].
+     * Groups one or more pattern steps emitted inside [block] under [name] for retrieval via [InsnMatch.capture] /
+     * [InsnMatch.captureNodes].
      */
     @OptIn(ExperimentalContracts::class)
     public fun capture(
@@ -179,9 +167,7 @@ public class InsnPatternBuilder internal constructor() {
         steps += predicate
     }
 
-    /**
-     * Matches an instruction of subtype [T] satisfying [predicate].
-     */
+    /** Matches an instruction of subtype [T] satisfying [predicate]. */
     @JvmName("insnTyped")
     public inline fun <reified T : AbstractInsnNode> insn(crossinline predicate: (T) -> Boolean = { true }) {
         insn { node -> node is T && predicate(node) }
@@ -244,9 +230,7 @@ public class InsnPatternBuilder internal constructor() {
         }
     }
 
-    /**
-     * Matches an `LDC` instruction whose constant payload is an instance of [T].
-     */
+    /** Matches an `LDC` instruction whose constant payload is an instance of [T]. */
     @JvmName("ldcTyped")
     public inline fun <reified T : Any> ldc() {
         insn { node -> node is LdcInsnNode && node.cst is T }
@@ -257,9 +241,7 @@ public class InsnPatternBuilder internal constructor() {
         slot: Int? = null,
     ) {
         steps += { insn ->
-            insn is VarInsnNode &&
-                (opcode == null || insn.opcode == opcode) &&
-                (slot == null || insn.`var` == slot)
+            insn is VarInsnNode && (opcode == null || insn.opcode == opcode) && (slot == null || insn.`var` == slot)
         }
     }
 
@@ -293,9 +275,7 @@ public class InsnPatternBuilder internal constructor() {
         }
     }
 
-    /**
-     * Matches a [TypeInsnNode] targeting reified type [T].
-     */
+    /** Matches a [TypeInsnNode] targeting reified type [T]. */
     @JvmName("typeInsnTyped")
     public inline fun <reified T : Any> typeInsn(opcode: Int? = null): Unit = typeInsn(opcode, InternalName.of<T>())
 
@@ -320,9 +300,7 @@ public class InsnPatternBuilder internal constructor() {
         opcode: Int? = null,
     ): Unit = fieldInsn(opcode = opcode, owner = field.owner, name = field.name, type = field.type)
 
-    /**
-     * Matches a [FieldInsnNode] belonging to [Owner] of field type [Type].
-     */
+    /** Matches a [FieldInsnNode] belonging to [Owner] of field type [Type]. */
     @JvmName("fieldInsnTyped")
     public inline fun <reified Owner : Any, reified Type> fieldInsn(
         opcode: Int? = null,
@@ -352,9 +330,7 @@ public class InsnPatternBuilder internal constructor() {
         opcode: Int? = null,
     ): Unit = methodInsn(opcode = opcode, owner = method.owner, name = method.name, descriptor = method.descriptor)
 
-    /**
-     * Matches a [MethodInsnNode] belonging to [Owner].
-     */
+    /** Matches a [MethodInsnNode] belonging to [Owner]. */
     @JvmName("methodInsnTyped")
     public inline fun <reified Owner : Any> methodInsn(
         opcode: Int? = null,
@@ -376,18 +352,14 @@ public class InsnPatternBuilder internal constructor() {
     internal fun build(): InsnPattern = InsnPattern(steps.toList(), captures.toMap())
 }
 
-/**
- * Builds an [InsnPattern] using [InsnPatternBuilder].
- */
+/** Builds an [InsnPattern] using [InsnPatternBuilder]. */
 @OptIn(ExperimentalContracts::class)
 public fun insnPattern(block: InsnPatternBuilder.() -> Unit): InsnPattern {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
     return InsnPatternBuilder().apply(block).build()
 }
 
-/**
- * Finds the first match of [pattern] in this [InsnList], obeying [boundary] (default [MatchBoundary.Label]).
- */
+/** Finds the first match of [pattern] in this [InsnList], obeying [boundary] (default [MatchBoundary.Label]). */
 public fun InsnList.findFirstMatch(
     pattern: InsnPattern,
     boundary: MatchBoundary = MatchBoundary.Label,
@@ -396,9 +368,7 @@ public fun InsnList.findFirstMatch(
     return findFirstMatchWithPolicy(pattern, blockedLabels, boundary)
 }
 
-/**
- * Finds the first match of an inline [pattern] in this [InsnList], obeying [boundary].
- */
+/** Finds the first match of an inline [pattern] in this [InsnList], obeying [boundary]. */
 @OptIn(ExperimentalContracts::class)
 public fun InsnList.findFirstMatch(
     boundary: MatchBoundary = MatchBoundary.Label,
@@ -408,9 +378,7 @@ public fun InsnList.findFirstMatch(
     return findFirstMatch(insnPattern(pattern), boundary)
 }
 
-/**
- * Finds all matches of [pattern] in this [InsnList], obeying [boundary] (default [MatchBoundary.Label]).
- */
+/** Finds all matches of [pattern] in this [InsnList], obeying [boundary] (default [MatchBoundary.Label]). */
 public fun InsnList.findMatches(
     pattern: InsnPattern,
     allowOverlapping: Boolean = false,
@@ -420,9 +388,7 @@ public fun InsnList.findMatches(
     return findMatchesWithPolicy(pattern, allowOverlapping, blockedLabels, boundary)
 }
 
-/**
- * Finds all matches of an inline [pattern] in this [InsnList], obeying [boundary].
- */
+/** Finds all matches of an inline [pattern] in this [InsnList], obeying [boundary]. */
 @OptIn(ExperimentalContracts::class)
 public fun InsnList.findMatches(
     allowOverlapping: Boolean = false,
@@ -433,9 +399,16 @@ public fun InsnList.findMatches(
     return findMatches(insnPattern(pattern), allowOverlapping, boundary)
 }
 
+/** Removes non-overlapping matches and returns the number removed. */
+public fun InsnList.removeAllMatches(
+    pattern: InsnPattern,
+    preservation: RangePreservation = RangePreservation.LabelsAndFrames,
+    boundary: MatchBoundary = MatchBoundary.Label,
+): Int = replaceAllMatches(pattern, preservation, boundary) { InsnList() }
+
 /**
- * Replaces every non-overlapping match of [pattern] using [transform] (skipping matches where
- * [transform] returns `null`) and returns the number of replacements applied.
+ * Replaces every non-overlapping match of [pattern] using [transform] (skipping matches where [transform] returns
+ * `null`) and returns the number of replacements applied.
  */
 public fun InsnList.replaceAllMatches(
     pattern: InsnPattern,
@@ -450,8 +423,8 @@ public fun InsnList.replaceAllMatches(
     )
 
 /**
- * Rewrites every non-overlapping match of [pattern] in this [InsnList] using [CodeEmitter] and
- * returns the number of replacements applied.
+ * Rewrites every non-overlapping match of [pattern] in this [InsnList] using [CodeEmitter] and returns the number of
+ * replacements applied.
  */
 public fun InsnList.rewriteAllMatches(
     pattern: InsnPattern,
@@ -463,9 +436,7 @@ public fun InsnList.rewriteAllMatches(
         buildInsnList { emit(match) }
     }
 
-/**
- * Finds the first match of [pattern] in this [MethodNode], obeying [boundary] (default [MatchBoundary.BasicBlock]).
- */
+/** Finds the first match of [pattern] in this [MethodNode], obeying [boundary] (default [MatchBoundary.BasicBlock]). */
 public fun MethodNode.findFirstMatch(
     pattern: InsnPattern,
     boundary: MatchBoundary = MatchBoundary.BasicBlock,
@@ -474,9 +445,7 @@ public fun MethodNode.findFirstMatch(
     return instructions.findFirstMatchWithPolicy(pattern, blockedLabels, boundary)
 }
 
-/**
- * Finds the first match of an inline [pattern] in this [MethodNode], obeying [boundary].
- */
+/** Finds the first match of an inline [pattern] in this [MethodNode], obeying [boundary]. */
 @OptIn(ExperimentalContracts::class)
 public fun MethodNode.findFirstMatch(
     boundary: MatchBoundary = MatchBoundary.BasicBlock,
@@ -486,9 +455,7 @@ public fun MethodNode.findFirstMatch(
     return findFirstMatch(insnPattern(pattern), boundary)
 }
 
-/**
- * Finds all matches of [pattern] in this [MethodNode], obeying [boundary] (default [MatchBoundary.BasicBlock]).
- */
+/** Finds all matches of [pattern] in this [MethodNode], obeying [boundary] (default [MatchBoundary.BasicBlock]). */
 public fun MethodNode.findMatches(
     pattern: InsnPattern,
     allowOverlapping: Boolean = false,
@@ -498,9 +465,7 @@ public fun MethodNode.findMatches(
     return instructions.findMatchesWithPolicy(pattern, allowOverlapping, blockedLabels, boundary)
 }
 
-/**
- * Finds all matches of an inline [pattern] in this [MethodNode], obeying [boundary].
- */
+/** Finds all matches of an inline [pattern] in this [MethodNode], obeying [boundary]. */
 @OptIn(ExperimentalContracts::class)
 public fun MethodNode.findMatches(
     allowOverlapping: Boolean = false,
@@ -511,9 +476,16 @@ public fun MethodNode.findMatches(
     return findMatches(insnPattern(pattern), allowOverlapping, boundary)
 }
 
+/** Removes non-overlapping matches and returns the number removed. */
+public fun MethodNode.removeAllMatches(
+    pattern: InsnPattern,
+    preservation: RangePreservation = RangePreservation.LabelsAndFrames,
+    boundary: MatchBoundary = MatchBoundary.BasicBlock,
+): Int = replaceAllMatches(pattern, preservation, boundary) { InsnList() }
+
 /**
- * Replaces every non-overlapping match of [pattern] in this [MethodNode] using [transform]
- * (skipping matches where [transform] returns `null`) and returns the number of replacements applied.
+ * Replaces every non-overlapping match of [pattern] in this [MethodNode] using [transform] (skipping matches where
+ * [transform] returns `null`) and returns the number of replacements applied.
  */
 public fun MethodNode.replaceAllMatches(
     pattern: InsnPattern,
@@ -528,8 +500,8 @@ public fun MethodNode.replaceAllMatches(
     )
 
 /**
- * Rewrites every non-overlapping match of [pattern] in this [MethodNode] using [CodeEmitter] and
- * returns the number of replacements applied.
+ * Rewrites every non-overlapping match of [pattern] in this [MethodNode] using [CodeEmitter] and returns the number of
+ * replacements applied.
  */
 public fun MethodNode.rewriteAllMatches(
     pattern: InsnPattern,

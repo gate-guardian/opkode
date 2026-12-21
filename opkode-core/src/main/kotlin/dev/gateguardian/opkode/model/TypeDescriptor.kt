@@ -2,25 +2,19 @@
 
 package dev.gateguardian.opkode.model
 
-import org.objectweb.asm.Type
 import kotlin.reflect.KClass
+import org.objectweb.asm.Type
 
-/**
- * Typed wrapper around a JVM field or return type descriptor (JVMS §4.3.2).
- */
+/** Typed wrapper around a JVM field or return type descriptor (JVMS §4.3.2). */
 @JvmInline
-public value class TypeDescriptor(
-    public val value: String,
-) {
+public value class TypeDescriptor(public val value: String) {
     init {
         require(parseNextTypeDescriptor(value, 0, allowVoid = true) == value.length) {
             "Invalid JVM type descriptor: '$value'"
         }
     }
 
-    /**
-     * JVMS computational and field/return type classification.
-     */
+    /** JVMS computational and field/return type classification. */
     public val kind: TypeKind
         get() =
             when (value[0]) {
@@ -36,9 +30,7 @@ public value class TypeDescriptor(
                 else -> TypeKind.Reference
             }
 
-    /**
-     * Number of local variable / operand stack slots occupied by a value of this type (`0`, `1`, or `2`).
-     */
+    /** Number of local variable / operand stack slots occupied by a value of this type (`0`, `1`, or `2`). */
     public val slotSize: Int
         get() = slotSizeForDescriptorChar(value[0])
 
@@ -57,9 +49,7 @@ public value class TypeDescriptor(
     public val isArray: Boolean
         get() = value[0] == '['
 
-    /**
-     * Number of array dimensions (`0` if not an array).
-     */
+    /** Number of array dimensions (`0` if not an array). */
     public val arrayDimensions: Int
         get() {
             var count = 0
@@ -69,25 +59,19 @@ public value class TypeDescriptor(
             return count
         }
 
-    /**
-     * Returns the immediate component type of an array descriptor (stripping one `'['`).
-     */
+    /** Returns the immediate component type of an array descriptor (stripping one `'['`). */
     public fun componentType(): TypeDescriptor {
         require(isArray) { "Descriptor '$value' is not an array type" }
         return TypeDescriptor(value.substring(1))
     }
 
-    /**
-     * Returns the innermost element type of an array descriptor (stripping all leading `'['`).
-     */
+    /** Returns the innermost element type of an array descriptor (stripping all leading `'['`). */
     public fun elementType(): TypeDescriptor {
         require(isArray) { "Descriptor '$value' is not an array type" }
         return TypeDescriptor(value.substring(arrayDimensions))
     }
 
-    /**
-     * Wraps this non-void type descriptor in [dimensions] array dimensions.
-     */
+    /** Wraps this non-void type descriptor in [dimensions] array dimensions. */
     public fun arrayOf(dimensions: Int = 1): TypeDescriptor {
         require(!isVoid) { "Cannot form an array of void ('V')" }
         require(dimensions in 1..MAX_ARRAY_DIMENSIONS) {
@@ -100,9 +84,7 @@ public value class TypeDescriptor(
         return TypeDescriptor("[".repeat(dimensions) + value)
     }
 
-    /**
-     * Converts an object or array descriptor into an [InternalName].
-     */
+    /** Converts an object or array descriptor into an [InternalName]. */
     public fun toInternalName(): InternalName =
         when (value[0]) {
             'L' -> InternalName(value.substring(1, value.length - 1))
@@ -111,15 +93,14 @@ public value class TypeDescriptor(
         }
 
     /**
-     * If this descriptor is one of the eight JVM primitive types (`Z`, `B`, `C`, `S`, `I`, `J`,
-     * `F`, `D`), returns its boxed wrapper [InternalName]; otherwise returns `null` (including
-     * for `V`).
+     * If this descriptor is one of the eight JVM primitive types (`Z`, `B`, `C`, `S`, `I`, `J`, `F`, `D`), returns its
+     * boxed wrapper [InternalName]; otherwise returns `null` (including for `V`).
      */
     public fun boxedInternalNameOrNull(): InternalName? = kind.wrapperInternalName
 
     /**
-     * If this descriptor is one of the eight JVM primitive types, returns its boxed wrapper
-     * [TypeDescriptor]; otherwise returns `null` (including for `V`).
+     * If this descriptor is one of the eight JVM primitive types, returns its boxed wrapper [TypeDescriptor]; otherwise
+     * returns `null` (including for `V`).
      */
     public fun boxedTypeOrNull(): TypeDescriptor? =
         when (value[0]) {
@@ -135,9 +116,9 @@ public value class TypeDescriptor(
         }
 
     /**
-     * If this descriptor is one of the eight JVM primitive wrapper types (`Ljava/lang/Boolean;`
-     * .. `Ljava/lang/Double;`), returns the unboxed primitive [TypeDescriptor]; otherwise returns
-     * `null` (including for `Ljava/lang/Void;`).
+     * If this descriptor is one of the eight JVM primitive wrapper types (`Ljava/lang/Boolean;` ..
+     * `Ljava/lang/Double;`), returns the unboxed primitive [TypeDescriptor]; otherwise returns `null` (including for
+     * `Ljava/lang/Void;`).
      */
     public fun unboxedTypeOrNull(): TypeDescriptor? =
         when (value) {
@@ -152,9 +133,7 @@ public value class TypeDescriptor(
             else -> null
         }
 
-    /**
-     * Converts this descriptor into an ASM [Type].
-     */
+    /** Converts this descriptor into an ASM [Type]. */
     public fun toAsmType(): Type = Type.getType(value)
 
     override fun toString(): String = value
@@ -174,9 +153,7 @@ public value class TypeDescriptor(
         public val Class: TypeDescriptor = TypeDescriptor("Ljava/lang/Class;")
         public val Throwable: TypeDescriptor = TypeDescriptor("Ljava/lang/Throwable;")
 
-        /**
-         * Returns the cached [TypeDescriptor] for [clazz].
-         */
+        /** Returns the cached [TypeDescriptor] for [clazz]. */
         public fun of(clazz: Class<*>): TypeDescriptor =
             if (clazz.isPrimitive) {
                 primitiveTypeDescriptorOrNull(clazz)!!
@@ -184,17 +161,15 @@ public value class TypeDescriptor(
                 classTypeDescriptorCache.get(clazz)
             }
 
-        /**
-         * Returns the [TypeDescriptor] for [kClass].
-         */
+        /** Returns the [TypeDescriptor] for [kClass]. */
         public fun of(kClass: KClass<*>): TypeDescriptor = of(kClass.java)
 
         /**
-         * Returns the [TypeDescriptor] for reified type [T], preserving primitive vs boxed distinction
-         * for nullable types (e.g. `Int` -> `I`, `Int?` -> `Ljava/lang/Integer;`).
+         * Returns the [TypeDescriptor] for reified type [T], preserving primitive vs boxed distinction for nullable
+         * types (e.g. `Int` -> `I`, `Int?` -> `Ljava/lang/Integer;`).
          *
-         * Note: `TypeDescriptor.of<Unit>()` returns `Lkotlin/Unit;` because Kotlin `Unit` is a JVM
-         * reference type. Use [TypeDescriptor.Void] for JVM `void` (`V`).
+         * Note: `TypeDescriptor.of<Unit>()` returns `Lkotlin/Unit;` because Kotlin `Unit` is a JVM reference type. Use
+         * [TypeDescriptor.Void] for JVM `void` (`V`).
          */
         public inline fun <reified T> of(): TypeDescriptor = ofReified(T::class.java, isNullable = null is T)
 
@@ -223,9 +198,7 @@ public value class TypeDescriptor(
                 }
             }
 
-        /**
-         * Converts a non-method ASM [Type] into a [TypeDescriptor].
-         */
+        /** Converts a non-method ASM [Type] into a [TypeDescriptor]. */
         public fun of(asmType: Type): TypeDescriptor {
             require(asmType.sort != Type.METHOD) {
                 "ASM Type '${asmType.descriptor}' is a method descriptor; use MethodDescriptor.of(...) instead"
@@ -233,37 +206,27 @@ public value class TypeDescriptor(
             return TypeDescriptor(asmType.descriptor)
         }
 
-        /**
-         * Creates a [TypeDescriptor] from a JVM internal class or array name (e.g. `"java/lang/String"`
-         * or `"[I"`).
-         */
+        /** Creates a [TypeDescriptor] from a JVM internal class or array name (e.g. `"java/lang/String"` or `"[I"`). */
         public fun fromInternalName(internalName: String): TypeDescriptor =
             InternalName(internalName).toTypeDescriptor()
 
-        /**
-         * Creates a [TypeDescriptor] from a dot-separated binary class or array name (e.g.
-         * `"java.lang.String"`).
-         */
+        /** Creates a [TypeDescriptor] from a dot-separated binary class or array name (e.g. `"java.lang.String"`). */
         public fun fromBinaryName(binaryName: String): TypeDescriptor =
             InternalName.fromBinaryName(binaryName).toTypeDescriptor()
     }
 }
 
 /**
- * JVM descriptor of [T]. Nullable primitives are boxed and [Unit] is a reference type.
- * Use [TypeDescriptor.Void] for a JVM void result.
+ * JVM descriptor of [T]. Nullable primitives are boxed and [Unit] is a reference type. Use [TypeDescriptor.Void] for a
+ * JVM void result.
  */
 public inline fun <reified T> type(): TypeDescriptor = TypeDescriptor.of<T>()
 
-/**
- * Returns the [TypeDescriptor] for this [KClass].
- */
+/** Returns the [TypeDescriptor] for this [KClass]. */
 public val KClass<*>.typeDescriptor: TypeDescriptor
     get() = TypeDescriptor.of(this)
 
-/**
- * Converts this non-method ASM [Type] into a [TypeDescriptor].
- */
+/** Converts this non-method ASM [Type] into a [TypeDescriptor]. */
 public fun Type.toTypeDescriptor(): TypeDescriptor = TypeDescriptor.of(this)
 
 private val BOXED_BOOLEAN: TypeDescriptor = TypeDescriptor("Ljava/lang/Boolean;")
@@ -311,7 +274,8 @@ private fun unboxWrapperDescriptor(clazz: Class<*>): TypeDescriptor? =
 internal fun slotSizeForDescriptorChar(firstChar: Char): Int =
     when (firstChar) {
         'V' -> 0
-        'J', 'D' -> 2
+        'J',
+        'D' -> 2
         else -> 1
     }
 
@@ -345,7 +309,14 @@ private fun parseTypeAtom(
             if (allowVoid) index + 1 else -1
         }
 
-        'Z', 'C', 'B', 'S', 'I', 'F', 'J', 'D' -> {
+        'Z',
+        'C',
+        'B',
+        'S',
+        'I',
+        'F',
+        'J',
+        'D' -> {
             index + 1
         }
 
@@ -359,9 +330,7 @@ private fun parseTypeAtom(
         }
     }
 
-/**
- * Classification of JVM computational and field/return types, aligned with JDK `java.lang.classfile.TypeKind`.
- */
+/** Classification of JVM computational and field/return types, aligned with JDK `java.lang.classfile.TypeKind`. */
 public enum class TypeKind(
     public val slotSize: Int,
     public val descriptor: String?,
@@ -376,8 +345,7 @@ public enum class TypeKind(
     Float(slotSize = 1, descriptor = "F", wrapperInternalName = InternalName("java/lang/Float")),
     Double(slotSize = 2, descriptor = "D", wrapperInternalName = InternalName("java/lang/Double")),
     Reference(slotSize = 1, descriptor = null),
-    Void(slotSize = 0, descriptor = "V"),
-    ;
+    Void(slotSize = 0, descriptor = "V");
 
     /**
      * Whether this kind represents one of the eight JVM primitive value types (`Z`, `B`, `C`, `S`, `I`, `J`, `F`, `D`).
@@ -385,21 +353,15 @@ public enum class TypeKind(
     public val isPrimitive: Boolean
         get() = this != Reference && this != Void
 
-    /**
-     * Whether this kind represents a numeric primitive (`byte`, `char`, `short`, `int`, `long`, `float`, `double`).
-     */
+    /** Whether this kind represents a numeric primitive (`byte`, `char`, `short`, `int`, `long`, `float`, `double`). */
     public val isNumeric: Boolean
         get() = isPrimitive && this != Boolean
 
-    /**
-     * Whether this kind represents an integral primitive (`byte`, `char`, `short`, `int`, `long`).
-     */
+    /** Whether this kind represents an integral primitive (`byte`, `char`, `short`, `int`, `long`). */
     public val isIntegral: Boolean
         get() = this == Byte || this == Char || this == Short || this == Int || this == Long
 
-    /**
-     * Whether this kind represents a floating-point primitive (`float`, `double`).
-     */
+    /** Whether this kind represents a floating-point primitive (`float`, `double`). */
     public val isFloatingPoint: Boolean
         get() = this == Float || this == Double
 
@@ -409,8 +371,6 @@ public enum class TypeKind(
     public val isSubword: Boolean
         get() = this == Boolean || this == Byte || this == Char || this == Short
 
-    /**
-     * Returns the canonical [TypeDescriptor] for primitive or `Void` kinds, or `null` for [Reference].
-     */
+    /** Returns the canonical [TypeDescriptor] for primitive or `Void` kinds, or `null` for [Reference]. */
     public fun toTypeDescriptorOrNull(): TypeDescriptor? = descriptor?.let(::TypeDescriptor)
 }

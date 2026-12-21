@@ -1,5 +1,4 @@
 @file:JvmName("TypeRemapping")
-@file:Suppress("TooManyFunctions")
 
 package dev.gateguardian.opkode.model
 
@@ -9,8 +8,8 @@ import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 
 /**
- * Remaps class internal names inside this [InternalName] (handling both class names and object
- * array element types, while leaving primitive arrays unchanged).
+ * Remaps class internal names inside this [InternalName] (handling both class names and object array element types,
+ * while leaving primitive arrays unchanged).
  */
 public fun InternalName.remap(remapClass: (InternalName) -> InternalName): InternalName {
     val result: InternalName
@@ -34,8 +33,8 @@ public fun InternalName.remap(remapClass: (InternalName) -> InternalName): Inter
 }
 
 /**
- * Remaps class internal names inside this [TypeDescriptor] (handling object and array types while
- * leaving primitives and `void` unchanged).
+ * Remaps class internal names inside this [TypeDescriptor] (handling object and array types while leaving primitives
+ * and `void` unchanged).
  */
 public fun TypeDescriptor.remap(remapClass: (InternalName) -> InternalName): TypeDescriptor =
     when {
@@ -61,9 +60,7 @@ public fun TypeDescriptor.remap(remapClass: (InternalName) -> InternalName): Typ
         }
     }
 
-/**
- * Remaps all parameter and return types inside this [MethodDescriptor] using [remapClass].
- */
+/** Remaps all parameter and return types inside this [MethodDescriptor] using [remapClass]. */
 public fun MethodDescriptor.remap(remapClass: (InternalName) -> InternalName): MethodDescriptor {
     val currentParams = parameterTypes
     var changed = false
@@ -85,9 +82,7 @@ public fun MethodDescriptor.remap(remapClass: (InternalName) -> InternalName): M
     return if (!changed) this else MethodDescriptor.of(remappedReturn, remappedParams)
 }
 
-/**
- * Remaps the [FieldRef.owner] and [FieldRef.type] of this [FieldRef] using [remapClass].
- */
+/** Remaps the [FieldRef.owner] and [FieldRef.type] of this [FieldRef] using [remapClass]. */
 public fun FieldRef.remap(remapClass: (InternalName) -> InternalName): FieldRef {
     val remappedOwner = owner.remap(remapClass)
     val remappedType = type.remap(remapClass)
@@ -98,9 +93,7 @@ public fun FieldRef.remap(remapClass: (InternalName) -> InternalName): FieldRef 
     }
 }
 
-/**
- * Remaps the [MethodRef.owner] and [MethodRef.descriptor] of this [MethodRef] using [remapClass].
- */
+/** Remaps the [MethodRef.owner] and [MethodRef.descriptor] of this [MethodRef] using [remapClass]. */
 public fun MethodRef.remap(remapClass: (InternalName) -> InternalName): MethodRef {
     val remappedOwner = owner.remap(remapClass)
     val remappedDesc = descriptor.remap(remapClass)
@@ -111,9 +104,7 @@ public fun MethodRef.remap(remapClass: (InternalName) -> InternalName): MethodRe
     }
 }
 
-/**
- * Remaps object, array, and method ASM [Type] constants using [remapClass].
- */
+/** Remaps object, array, and method ASM [Type] constants using [remapClass]. */
 public fun Type.remap(remapClass: (InternalName) -> InternalName): Type =
     when (sort) {
         Type.OBJECT -> {
@@ -139,9 +130,7 @@ public fun Type.remap(remapClass: (InternalName) -> InternalName): Type =
         }
     }
 
-/**
- * Remaps the owner and field/method descriptor of this ASM [Handle] using [remapClass].
- */
+/** Remaps the owner and field/method descriptor of this ASM [Handle] using [remapClass]. */
 public fun Handle.remap(remapClass: (InternalName) -> InternalName): Handle {
     val currentOwner = InternalName(owner)
     val remappedOwner = currentOwner.remap(remapClass)
@@ -164,8 +153,8 @@ public fun Handle.remap(remapClass: (InternalName) -> InternalName): Handle {
 }
 
 /**
- * Recursively remaps the descriptor, bootstrap method [Handle], and bootstrap arguments of this
- * ASM [ConstantDynamic] using [remapClass].
+ * Recursively remaps the descriptor, bootstrap method [Handle], and bootstrap arguments of this ASM [ConstantDynamic]
+ * using [remapClass].
  */
 public fun ConstantDynamic.remap(remapClass: (InternalName) -> InternalName): ConstantDynamic {
     val currentType = TypeDescriptor(descriptor)
@@ -190,9 +179,8 @@ public fun ConstantDynamic.remap(remapClass: (InternalName) -> InternalName): Co
 }
 
 /**
- * Recursively remaps class references inside constant pool / bootstrap values (`Type`, `Handle`,
- * `ConstantDynamic`, `InternalName`, `TypeDescriptor`, `MethodDescriptor`), returning scalar and
- * string constants unchanged.
+ * Recursively remaps class references inside constant pool / bootstrap values (`Type`, `Handle`, `ConstantDynamic`,
+ * `InternalName`, `TypeDescriptor`, `MethodDescriptor`), returning scalar and string constants unchanged.
  */
 public fun remapConstant(
     value: Any,

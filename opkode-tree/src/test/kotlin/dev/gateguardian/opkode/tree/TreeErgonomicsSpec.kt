@@ -18,11 +18,11 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import java.lang.annotation.RetentionPolicy
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.InsnNode
 import org.objectweb.asm.tree.LdcInsnNode
 import org.objectweb.asm.tree.MethodInsnNode
-import java.lang.annotation.RetentionPolicy
 
 annotation class TreeTestMeta(
     val count: Int = 0,
@@ -75,10 +75,11 @@ class TreeErgonomicsSpec :
             ann.getTyped<TypeDescriptor>("target") shouldBe TypeDescriptor.String
             ann.getTyped<InternalName>("target") shouldBe InternalName.String
             ann.getTypedList<String>("tags").shouldContainExactly("alpha", "beta")
-            ann.getTypedList<RetentionPolicy>("policies").shouldContainExactly(
-                RetentionPolicy.SOURCE,
-                RetentionPolicy.RUNTIME,
-            )
+            ann.getTypedList<RetentionPolicy>("policies")
+                .shouldContainExactly(
+                    RetentionPolicy.SOURCE,
+                    RetentionPolicy.RUNTIME,
+                )
 
             ann["count"] = 123
             ann.getTyped<Int>("count") shouldBe 123
@@ -124,16 +125,16 @@ class TreeErgonomicsSpec :
                     .findFirstMatch {
                         ldc<String>()
                         insn<InsnNode> { it.opcode == Opcodes.POP }
-                    }.shouldNotBeNull()
+                    }
+                    .shouldNotBeNull()
             method.instructions.removeRange(deadLdc)
             method.instructions.firstInsnOfTypeOrNull<LdcInsnNode>().shouldBeNull()
 
             // Inline findMatches + match["k"] + captureNodes<T> + replaceRange(match)
-            val addMatches =
-                method.findMatches {
-                    capture("num") { intConstant() }
-                    capture("op") { insn<InsnNode> { it.opcode == Opcodes.IADD } }
-                }
+            val addMatches = method.findMatches {
+                capture("num") { intConstant() }
+                capture("op") { insn<InsnNode> { it.opcode == Opcodes.IADD } }
+            }
             addMatches shouldHaveSize 2
             addMatches[0]["num"].intConstantOrNull() shouldBe 1
             addMatches[0].captureNodes<InsnNode>("op") shouldHaveSize 1
@@ -156,17 +157,17 @@ class TreeErgonomicsSpec :
             cls.getMethod("compute", Int::class.javaPrimitiveType).invoke(null, 5) shouldBe 16
 
             // Check reified and non-generic defaulted matchers compile without overload ambiguity
-            val callList =
-                buildInsnList {
-                    push("abc")
-                    invokeVirtual(InternalName.String, "length", MethodDescriptor.of<Int>())
-                }
+            val callList = buildInsnList {
+                push("abc")
+                invokeVirtual(InternalName.String, "length", MethodDescriptor.of<Int>())
+            }
             val lenMatch =
                 callList
                     .findFirstMatch {
                         ldc<String>()
                         methodInsn<String>(Opcodes.INVOKEVIRTUAL, "length", MethodDescriptor.of<Int>())
-                    }.shouldNotBeNull()
+                    }
+                    .shouldNotBeNull()
             lenMatch.captureNodeOrNull("missing").shouldBeNull()
             (lenMatch[1] is MethodInsnNode).shouldBeTrue()
 
@@ -174,24 +175,26 @@ class TreeErgonomicsSpec :
                 .findFirstMatch {
                     ldc()
                     methodInsn(Opcodes.INVOKEVIRTUAL)
-                }.shouldNotBeNull()
-
-            val newSbList =
-                buildInsnList {
-                    newObject(InternalName.of<StringBuilder>())
-                    getStatic(InternalName.of<System>(), "out", TypeDescriptor.of<java.io.PrintStream>())
-                    pop()
-                    pop()
                 }
+                .shouldNotBeNull()
+
+            val newSbList = buildInsnList {
+                newObject(InternalName.of<StringBuilder>())
+                getStatic(InternalName.of<System>(), "out", TypeDescriptor.of<java.io.PrintStream>())
+                pop()
+                pop()
+            }
             newSbList
                 .findFirstMatch {
                     typeInsn<StringBuilder>(Opcodes.NEW)
                     fieldInsn<System, java.io.PrintStream>(Opcodes.GETSTATIC, "out")
-                }.shouldNotBeNull()
+                }
+                .shouldNotBeNull()
             newSbList
                 .findFirstMatch {
                     typeInsn(Opcodes.NEW)
                     fieldInsn(Opcodes.GETSTATIC)
-                }.shouldNotBeNull()
+                }
+                .shouldNotBeNull()
         }
     })

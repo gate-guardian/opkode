@@ -4,7 +4,6 @@ import dev.gateguardian.opkode.Comparison
 import dev.gateguardian.opkode.construct
 import dev.gateguardian.opkode.emitClass
 import dev.gateguardian.opkode.hierarchy.BadClassFileException
-import dev.gateguardian.opkode.hierarchy.ClassHierarchy
 import dev.gateguardian.opkode.hierarchy.ClassHierarchyResolver
 import dev.gateguardian.opkode.hierarchy.ClassInfo
 import dev.gateguardian.opkode.hierarchy.HierarchyClassWriter
@@ -95,13 +94,13 @@ class BytecodeVerifierSpec :
                 }
 
             val hierarchy =
-                (
-                    ClassHierarchyResolver.of(
+                (ClassHierarchyResolver.of(
                         ClassInfo.ofBytes(baseBytes),
                         ClassInfo.ofBytes(subABytes),
                         ClassInfo.ofBytes(subBBytes),
-                    ) + ClassHierarchyResolver.Default
-                ).cached().toHierarchy()
+                    ) + ClassHierarchyResolver.Default)
+                    .cached()
+                    .toHierarchy()
 
             val userBytes =
                 HierarchyClassWriter(hierarchy).run {
@@ -125,8 +124,7 @@ class BytecodeVerifierSpec :
                 }
 
             // None of these 4 classes are loaded in any ClassLoader; verification relies solely on hierarchy
-            val verified =
-                BytecodeVerifier.verify(userBytes, VerificationOptions(hierarchy = hierarchy))
+            val verified = BytecodeVerifier.verify(userBytes, VerificationOptions(hierarchy = hierarchy))
             val classes = InMemoryClassLoader().loadAll(baseBytes, subABytes, subBBytes, verified)
             val userClass = classes.getValue(userName.binaryName)
             userClass.getMethod("select", Boolean::class.javaPrimitiveType).invoke(null, true) shouldBe "A"
@@ -172,10 +170,8 @@ class BytecodeVerifierSpec :
             clazz.getConstructor().newInstance()
 
             val hierarchy =
-                (
-                    ClassHierarchyResolver.ofBytes(HierarchyFixtures.allHierarchyBytes()) +
-                        ClassHierarchyResolver.Default
-                ).toHierarchy()
+                (ClassHierarchyResolver.ofBytes(HierarchyFixtures.allHierarchyBytes()) + ClassHierarchyResolver.Default)
+                    .toHierarchy()
             val fixtureOptions = VerificationOptions(hierarchy = hierarchy)
             BytecodeVerifier.verify(HierarchyFixtures.samePackageSubClass(), fixtureOptions)
             BytecodeVerifier.verify(HierarchyFixtures.crossPackageSubClass(), fixtureOptions)
@@ -304,12 +300,14 @@ class BytecodeVerifierSpec :
             brokenSealedCw.visitEnd()
 
             shouldThrow<BytecodeVerificationException> {
-                brokenSealedCw.toByteArray().verify(
-                    VerificationOptions(
-                        maxVersion = ClassVersion.Java8,
-                        allowedLegacyAttributes = setOf(ClassAttribute.PermittedSubclasses),
-                    ),
-                )
+                brokenSealedCw
+                    .toByteArray()
+                    .verify(
+                        VerificationOptions(
+                            maxVersion = ClassVersion.Java8,
+                            allowedLegacyAttributes = setOf(ClassAttribute.PermittedSubclasses),
+                        )
+                    )
             }
         }
 
@@ -318,9 +316,7 @@ class BytecodeVerifierSpec :
             val missingB = InternalName("dev/gateguardian/opkode/test/MissingBranchB")
             val bytes =
                 ClassWriter(ClassWriter.COMPUTE_MAXS).run {
-                    emitClass(
-                        InternalName("dev/gateguardian/opkode/test/LenientVerified"),
-                    ) {
+                    emitClass(InternalName("dev/gateguardian/opkode/test/LenientVerified")) {
                         method(
                             "pick",
                             MethodDescriptor.of(TypeDescriptor.Object, TypeDescriptor.Boolean),
@@ -348,10 +344,9 @@ class BytecodeVerifierSpec :
             )
 
             val corruptHierarchy =
-                (
-                    ClassHierarchyResolver.ofBytes(mapOf(missingA to byteArrayOf(1, 2, 3))) +
-                        ClassHierarchyResolver.Default
-                ).toHierarchy(lenient = true)
+                (ClassHierarchyResolver.ofBytes(mapOf(missingA to byteArrayOf(1, 2, 3))) +
+                        ClassHierarchyResolver.Default)
+                    .toHierarchy(lenient = true)
 
             val corruptEx =
                 shouldThrow<BytecodeVerificationException> {

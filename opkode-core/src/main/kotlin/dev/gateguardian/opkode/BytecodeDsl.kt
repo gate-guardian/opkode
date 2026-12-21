@@ -1,9 +1,7 @@
 package dev.gateguardian.opkode
 
 /**
- * [DslMarker] applied to Opkode's DSL receiver classes (builders, emitters, and nested
- * scopes), preventing implicit access to outer receivers inside nested DSL lambdas.
+ * [DslMarker] applied to Opkode's DSL receiver classes (builders, emitters, and nested scopes), preventing implicit
+ * access to outer receivers inside nested DSL lambdas.
  */
-@DslMarker
-@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPE)
-public annotation class BytecodeDsl
+@DslMarker @Target(AnnotationTarget.CLASS, AnnotationTarget.TYPE) public annotation class BytecodeDsl

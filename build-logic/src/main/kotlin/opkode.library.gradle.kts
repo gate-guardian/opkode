@@ -19,9 +19,7 @@ dokka {
         jdkVersion.set(8)
         sourceLink {
             localDirectory.set(project.file("src/main/kotlin"))
-            remoteUrl.set(
-                URI("https://github.com/gate-guardian/opkode/blob/main/${project.name}/src/main/kotlin"),
-            )
+            remoteUrl.set(URI("https://github.com/gate-guardian/opkode/blob/main/${project.name}/src/main/kotlin"))
             remoteLineSuffix.set("#L")
         }
     }
@@ -32,6 +30,6 @@ mavenPublishing {
         KotlinJvm(
             javadocJar = JavadocJar.Dokka("dokkaGeneratePublicationHtml"),
             sourcesJar = SourcesJar.Sources(),
-        ),
+        )
     )
 }

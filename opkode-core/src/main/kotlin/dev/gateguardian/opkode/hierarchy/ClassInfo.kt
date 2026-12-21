@@ -3,12 +3,12 @@ package dev.gateguardian.opkode.hierarchy
 import dev.gateguardian.opkode.model.ClassAccess
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.requireClassName
-import org.objectweb.asm.ClassReader
 import java.lang.reflect.Modifier
+import org.objectweb.asm.ClassReader
 
 /**
- * Lightweight immutable metadata extracted from a JVM classfile header without full member parsing
- * or reflective class loading.
+ * Lightweight immutable metadata extracted from a JVM classfile header without full member parsing or reflective class
+ * loading.
  */
 public class ClassInfo(
     /** Internal name of this class (JVMS §4.2.1 form, e.g. `java/lang/String`). */
@@ -50,9 +50,7 @@ public class ClassInfo(
     public val isEnum: Boolean
         get() = access.isEnum
 
-    /**
-     * Returns a copy of this [ClassInfo] with the specified properties replaced.
-     */
+    /** Returns a copy of this [ClassInfo] with the specified properties replaced. */
     public fun copy(
         name: InternalName = this.name,
         access: ClassAccess = this.access,
@@ -62,13 +60,11 @@ public class ClassInfo(
 
     override fun equals(other: Any?): Boolean =
         this === other ||
-            (
-                other is ClassInfo &&
-                    name == other.name &&
-                    access == other.access &&
-                    superName == other.superName &&
-                    interfaces == other.interfaces
-            )
+            (other is ClassInfo &&
+                name == other.name &&
+                access == other.access &&
+                superName == other.superName &&
+                interfaces == other.interfaces)
 
     override fun hashCode(): Int {
         var result = name.hashCode()
@@ -85,16 +81,16 @@ public class ClassInfo(
         /**
          * Reads classfile header metadata directly from [bytecode] in O(1) without visiting members.
          *
-         * Captures header-level `ClassFile.access_flags` and does not synthesize attribute-derived
-         * ASM pseudo-flags ([ClassAccess.Record], [ClassAccess.Deprecated]).
+         * Captures header-level `ClassFile.access_flags` and does not synthesize attribute-derived ASM pseudo-flags
+         * ([ClassAccess.Record], [ClassAccess.Deprecated]).
          */
         public fun ofBytes(bytecode: ByteArray): ClassInfo = ofReader(ClassReader(bytecode))
 
         /**
          * Extracts classfile header metadata directly from [reader] without visiting members.
          *
-         * Captures header-level `ClassFile.access_flags` and does not synthesize attribute-derived
-         * ASM pseudo-flags ([ClassAccess.Record], [ClassAccess.Deprecated]).
+         * Captures header-level `ClassFile.access_flags` and does not synthesize attribute-derived ASM pseudo-flags
+         * ([ClassAccess.Record], [ClassAccess.Deprecated]).
          */
         public fun ofReader(reader: ClassReader): ClassInfo =
             ClassInfo(
@@ -107,9 +103,8 @@ public class ClassInfo(
         /**
          * Constructs [ClassInfo] from a loaded non-primitive, non-array [Class].
          *
-         * Captures header-level `ClassFile.access_flags` for symmetry with [ofBytes] and [ofReader],
-         * without synthesizing attribute-derived ASM pseudo-flags ([ClassAccess.Record],
-         * [ClassAccess.Deprecated]).
+         * Captures header-level `ClassFile.access_flags` for symmetry with [ofBytes] and [ofReader], without
+         * synthesizing attribute-derived ASM pseudo-flags ([ClassAccess.Record], [ClassAccess.Deprecated]).
          */
         public fun of(clazz: Class<*>): ClassInfo {
             require(!clazz.isPrimitive && !clazz.isArray) {
@@ -143,14 +138,10 @@ public class ClassInfo(
             )
         }
 
-        /**
-         * Constructs [ClassInfo] for reified type [T].
-         */
+        /** Constructs [ClassInfo] for reified type [T]. */
         public inline fun <reified T : Any> of(): ClassInfo = of(T::class.javaObjectType)
 
-        /**
-         * Constructs lightweight class metadata without parsing classfile bytes.
-         */
+        /** Constructs lightweight class metadata without parsing classfile bytes. */
         public fun ofClass(
             name: InternalName,
             superName: InternalName? = InternalName.Object,
@@ -163,9 +154,7 @@ public class ClassInfo(
                 interfaces = interfaces,
             )
 
-        /**
-         * Constructs lightweight interface metadata without parsing classfile bytes.
-         */
+        /** Constructs lightweight interface metadata without parsing classfile bytes. */
         public fun ofInterface(
             name: InternalName,
             interfaces: List<InternalName> = emptyList(),

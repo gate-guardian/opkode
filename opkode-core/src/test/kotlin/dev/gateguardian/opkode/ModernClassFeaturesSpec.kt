@@ -24,20 +24,19 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import java.lang.annotation.RetentionPolicy
+import java.lang.module.ModuleDescriptor
+import java.nio.ByteBuffer
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.TypePath
 import org.objectweb.asm.TypeReference
-import java.lang.annotation.RetentionPolicy
-import java.lang.module.ModuleDescriptor
-import java.nio.ByteBuffer
 
 class ModernClassFeaturesSpec :
     FunSpec({
         test(
-            "emitAnnotation, AnnotationDefaultBuilder defaultValue, " +
-                "outerClass, and typeAnnotation work end-to-end",
+            "emitAnnotation, AnnotationDefaultBuilder defaultValue, " + "outerClass, and typeAnnotation work end-to-end"
         ) {
             val annName = InternalName("dev/gateguardian/opkode/dsl/test/Marker")
             val retentionName = InternalName("java/lang/annotation/Retention")
@@ -69,7 +68,7 @@ class ModernClassFeaturesSpec :
                                 value(arrayOf(InternalName.String, InternalName("[I")))
                             }
                         }
-                    },
+                    }
                 )
 
             // Empty or duplicate AnnotationDefaultBuilder emissions fail eagerly
@@ -132,49 +131,49 @@ class ModernClassFeaturesSpec :
                             loadParam(0)
                             returnValue(TypeDescriptor.String)
                         }
-                    },
+                    }
                 )
 
-            ClassReader(holderBytes).accept(
-                object : ClassVisitor(Opcodes.ASM9) {
-                    override fun visitOuterClass(
-                        owner: String?,
-                        name: String?,
-                        descriptor: String?,
-                    ) {
-                        seenOuterOwner = owner
-                    }
+            ClassReader(holderBytes)
+                .accept(
+                    object : ClassVisitor(Opcodes.ASM9) {
+                        override fun visitOuterClass(
+                            owner: String?,
+                            name: String?,
+                            descriptor: String?,
+                        ) {
+                            seenOuterOwner = owner
+                        }
 
-                    override fun visitMethod(
-                        access: Int,
-                        name: String?,
-                        descriptor: String?,
-                        signature: String?,
-                        exceptions: Array<out String>?,
-                    ): org.objectweb.asm.MethodVisitor? {
-                        if (name != "echo") return null
-                        return object : org.objectweb.asm.MethodVisitor(Opcodes.ASM9) {
-                            override fun visitTypeAnnotation(
-                                typeRef: Int,
-                                typePath: org.objectweb.asm.TypePath?,
-                                desc: String?,
-                                visible: Boolean,
-                            ): org.objectweb.asm.AnnotationVisitor? {
-                                seenMethodTypeAnn = desc
-                                return null
+                        override fun visitMethod(
+                            access: Int,
+                            name: String?,
+                            descriptor: String?,
+                            signature: String?,
+                            exceptions: Array<out String>?,
+                        ): org.objectweb.asm.MethodVisitor? {
+                            if (name != "echo") return null
+                            return object : org.objectweb.asm.MethodVisitor(Opcodes.ASM9) {
+                                override fun visitTypeAnnotation(
+                                    typeRef: Int,
+                                    typePath: org.objectweb.asm.TypePath?,
+                                    desc: String?,
+                                    visible: Boolean,
+                                ): org.objectweb.asm.AnnotationVisitor? {
+                                    seenMethodTypeAnn = desc
+                                    return null
+                                }
                             }
                         }
-                    }
-                },
-                0,
-            )
+                    },
+                    0,
+                )
             seenOuterOwner shouldBe "dev/gateguardian/opkode/dsl/test/OuterHost"
             seenMethodTypeAnn shouldBe typeUseAnn.toTypeDescriptor().value
 
             val loaded = InMemoryClassLoader().loadAll(annBytes, holderBytes)
 
-            @Suppress("UNCHECKED_CAST")
-            val annClass = loaded.getValue(annName.binaryName) as Class<out Annotation>
+            @Suppress("UNCHECKED_CAST") val annClass = loaded.getValue(annName.binaryName) as Class<out Annotation>
             val holderClass = loaded.getValue(holderName.binaryName)
             val tagMethod = annClass.getMethod("tag")
             val weightsMethod = annClass.getMethod("weights")
@@ -183,10 +182,12 @@ class ModernClassFeaturesSpec :
             val classAnn = holderClass.getAnnotation(annClass).shouldNotBeNull()
             tagMethod.invoke(classAnn) shouldBe "on-class"
             (weightsMethod.invoke(classAnn) as IntArray).toList().shouldContainExactly(9, 10)
-            (typeDefaultsMethod.invoke(classAnn) as Array<*>).toList().shouldContainExactly(
-                String::class.java,
-                IntArray::class.java,
-            )
+            (typeDefaultsMethod.invoke(classAnn) as Array<*>)
+                .toList()
+                .shouldContainExactly(
+                    String::class.java,
+                    IntArray::class.java,
+                )
 
             val fieldAnn = holderClass.getDeclaredField("value").getAnnotation(annClass).shouldNotBeNull()
             tagMethod.invoke(fieldAnn) shouldBe "on-field"
@@ -208,12 +209,11 @@ class ModernClassFeaturesSpec :
                         constant("RED")
                         constant("GREEN")
                         constant("BLUE")
-                    },
+                    }
                 )
 
             val paramEnumName = InternalName("dev/gateguardian/opkode/dsl/test/HttpStatus")
-            val ctorDesc =
-                MethodDescriptor.void(listOf(TypeDescriptor.String, TypeDescriptor.Int, TypeDescriptor.Int))
+            val ctorDesc = MethodDescriptor.void(listOf(TypeDescriptor.String, TypeDescriptor.Int, TypeDescriptor.Int))
             val paramBytes =
                 BytecodeVerifier.verify(
                     emitEnum(paramEnumName) {
@@ -244,7 +244,7 @@ class ModernClassFeaturesSpec :
                             push(999)
                             putStatic(paramEnumName, "EXTRA", TypeDescriptor.Int)
                         }
-                    },
+                    }
                 )
 
             val loader = InMemoryClassLoader()
@@ -286,7 +286,7 @@ class ModernClassFeaturesSpec :
                         opens("com.example.internal", ModulePackageAccess.None)
                         uses(serviceCls)
                         provides(serviceCls, implCls)
-                    },
+                    }
                 )
 
             val parsed = ModuleDescriptor.read(ByteBuffer.wrap(moduleBytes))
@@ -294,27 +294,18 @@ class ModernClassFeaturesSpec :
             parsed.isOpen.shouldBeFalse()
             parsed.rawVersion().orElse(null) shouldBe "1.0.0"
             parsed.mainClass().orElse(null) shouldBe "com.example.app.Main"
-            parsed.packages().shouldContainExactlyInAnyOrder(
-                "com.example.app",
-                "com.example.internal",
-                "com.example.impl",
-            )
+            parsed
+                .packages()
+                .shouldContainExactlyInAnyOrder(
+                    "com.example.app",
+                    "com.example.internal",
+                    "com.example.impl",
+                )
             parsed.requires().map { it.name() }.shouldContainExactlyInAnyOrder("java.base", "java.logging")
-            parsed
-                .exports()
-                .single()
-                .targets()
-                .shouldContainExactly("com.example.consumer")
-            parsed
-                .opens()
-                .single()
-                .source() shouldBe "com.example.internal"
+            parsed.exports().single().targets().shouldContainExactly("com.example.consumer")
+            parsed.opens().single().source() shouldBe "com.example.internal"
             parsed.uses().shouldContainExactly("com.example.spi.Plugin")
-            parsed
-                .provides()
-                .single()
-                .providers()
-                .shouldContainExactly("com.example.impl.DefaultPlugin")
+            parsed.provides().single().providers().shouldContainExactly("com.example.impl.DefaultPlugin")
 
             val openModule =
                 ModuleDescriptor.read(
@@ -322,9 +313,9 @@ class ModernClassFeaturesSpec :
                         BytecodeVerifier.verify(
                             emitModule(name = "com.example.open", access = ModuleAccess.Open) {
                                 requires("java.base", ModuleRequireAccess.Mandated)
-                            },
-                        ),
-                    ),
+                            }
+                        )
+                    )
                 )
             openModule.isOpen.shouldBeTrue()
 
@@ -427,10 +418,12 @@ class ModernClassFeaturesSpec :
 
             val shapeClass = classes.getValue(shapeName.binaryName)
             shapeClass.isSealed.shouldBeTrue()
-            shapeClass.permittedSubclasses.map { it.name }.shouldContainExactly(
-                circleName.binaryName,
-                rectName.binaryName,
-            )
+            shapeClass.permittedSubclasses
+                .map { it.name }
+                .shouldContainExactly(
+                    circleName.binaryName,
+                    rectName.binaryName,
+                )
             classes.getValue(circleName.binaryName).isSealed.shouldBeFalse()
         }
 
@@ -446,7 +439,7 @@ class ModernClassFeaturesSpec :
                             this["value"] = RetentionPolicy.RUNTIME
                         }
                         abstractMethod("value", MethodDescriptor.of(TypeDescriptor.String))
-                    },
+                    }
                 )
             val pointBytes =
                 BytecodeVerifier.verify(
@@ -472,13 +465,12 @@ class ModernClassFeaturesSpec :
                             add(TypeDescriptor.Int)
                             returnValue(TypeDescriptor.Int)
                         }
-                    },
+                    }
                 )
 
             val classes = InMemoryClassLoader().loadAll(annBytes, pointBytes)
 
-            @Suppress("UNCHECKED_CAST")
-            val tagClass = classes.getValue(annName.binaryName) as Class<out Annotation>
+            @Suppress("UNCHECKED_CAST") val tagClass = classes.getValue(annName.binaryName) as Class<out Annotation>
             val pointClass = classes.getValue(pointName.binaryName)
 
             pointClass.isRecord.shouldBeTrue()
@@ -510,24 +502,25 @@ class ModernClassFeaturesSpec :
                         version = previewVersion,
                     ) {
                         component("x", TypeDescriptor.Int)
-                    },
+                    }
                 )
             var seenVersion = 0
-            ClassReader(previewBytes).accept(
-                object : ClassVisitor(Opcodes.ASM9) {
-                    override fun visit(
-                        version: Int,
-                        access: Int,
-                        name: String?,
-                        signature: String?,
-                        superName: String?,
-                        interfaces: Array<out String>?,
-                    ) {
-                        seenVersion = version
-                    }
-                },
-                0,
-            )
+            ClassReader(previewBytes)
+                .accept(
+                    object : ClassVisitor(Opcodes.ASM9) {
+                        override fun visit(
+                            version: Int,
+                            access: Int,
+                            name: String?,
+                            signature: String?,
+                            superName: String?,
+                            interfaces: Array<out String>?,
+                        ) {
+                            seenVersion = version
+                        }
+                    },
+                    0,
+                )
             seenVersion shouldBe previewVersion.raw
 
             shouldThrow<IllegalArgumentException> {
@@ -546,10 +539,8 @@ class ModernClassFeaturesSpec :
         }
 
         test("AnnotationTarget factories and typePath builder encode the expected JVMS values") {
-            AnnotationTarget.superType().typeReference.value shouldBe
-                TypeReference.newSuperTypeReference(-1).value
-            AnnotationTarget.superType(2).typeReference.value shouldBe
-                TypeReference.newSuperTypeReference(2).value
+            AnnotationTarget.superType().typeReference.value shouldBe TypeReference.newSuperTypeReference(-1).value
+            AnnotationTarget.superType(2).typeReference.value shouldBe TypeReference.newSuperTypeReference(2).value
             AnnotationTarget.field().typeReference.value shouldBe
                 TypeReference.newTypeReference(TypeReference.FIELD).value
             AnnotationTarget.methodReturn().typeReference.value shouldBe
@@ -566,8 +557,7 @@ class ModernClassFeaturesSpec :
                 TypeReference.newTypeParameterBoundReference(TypeReference.METHOD_TYPE_PARAMETER_BOUND, 0, 1).value
             AnnotationTarget.formalParameter(1).typeReference.value shouldBe
                 TypeReference.newFormalParameterReference(1).value
-            AnnotationTarget.throws(1).typeReference.value shouldBe
-                TypeReference.newExceptionReference(1).value
+            AnnotationTarget.throws(1).typeReference.value shouldBe TypeReference.newExceptionReference(1).value
             AnnotationTarget.exceptionParameter(2).typeReference.value shouldBe
                 TypeReference.newTryCatchReference(2).value
             AnnotationTarget.localVariable().typeReference.value shouldBe
@@ -595,10 +585,11 @@ class ModernClassFeaturesSpec :
 
             typePath { argument(1) }!!.toString() shouldBe "1;"
             typePath {
-                argument(0)
-                innerType()
-                arrayElement()
-            }!!.toString() shouldBe "0;.["
+                    argument(0)
+                    innerType()
+                    arrayElement()
+                }!!
+                .toString() shouldBe "0;.["
             typePath { wildcardBound() }!!.toString() shouldBe "*"
             typePath {} shouldBe null
             shouldThrow<IllegalArgumentException> { typePath { argument(-1) } }
@@ -636,7 +627,7 @@ class ModernClassFeaturesSpec :
                             "moreTypes",
                             MethodDescriptor.of(TypeDescriptor.of(Class::class.java).arrayOf()),
                         ) {}
-                    },
+                    }
                 )
 
             val holderBytes =
@@ -658,7 +649,7 @@ class ModernClassFeaturesSpec :
                             descriptor =
                                 MethodDescriptor.of(
                                     TypeDescriptor.Boolean,
-                                    TypeDescriptor.of(Object::class.java),
+                                    TypeDescriptor.Object,
                                 ),
                         ) {
                             loadParam(0)
@@ -666,60 +657,52 @@ class ModernClassFeaturesSpec :
                             insnAnnotation(AnnotationTarget.instanceof(), type = typeUseAnn)
                             returnValue(TypeDescriptor.Boolean)
                         }
-                    },
+                    }
                 )
 
             var seenInsnDesc: String? = null
             var seenInsnSort = -1
-            ClassReader(holderBytes).accept(
-                object : ClassVisitor(Opcodes.ASM9) {
-                    override fun visitMethod(
-                        access: Int,
-                        name: String?,
-                        descriptor: String?,
-                        signature: String?,
-                        exceptions: Array<out String>?,
-                    ): org.objectweb.asm.MethodVisitor? {
-                        if (name != "isStr") return null
-                        return object : org.objectweb.asm.MethodVisitor(Opcodes.ASM9) {
-                            override fun visitInsnAnnotation(
-                                typeRef: Int,
-                                typePath: org.objectweb.asm.TypePath?,
-                                descriptor: String?,
-                                visible: Boolean,
-                            ): org.objectweb.asm.AnnotationVisitor? {
-                                seenInsnSort = typeRef
-                                seenInsnDesc = descriptor
-                                return null
+            ClassReader(holderBytes)
+                .accept(
+                    object : ClassVisitor(Opcodes.ASM9) {
+                        override fun visitMethod(
+                            access: Int,
+                            name: String?,
+                            descriptor: String?,
+                            signature: String?,
+                            exceptions: Array<out String>?,
+                        ): org.objectweb.asm.MethodVisitor? {
+                            if (name != "isStr") return null
+                            return object : org.objectweb.asm.MethodVisitor(Opcodes.ASM9) {
+                                override fun visitInsnAnnotation(
+                                    typeRef: Int,
+                                    typePath: org.objectweb.asm.TypePath?,
+                                    descriptor: String?,
+                                    visible: Boolean,
+                                ): org.objectweb.asm.AnnotationVisitor? {
+                                    seenInsnSort = typeRef
+                                    seenInsnDesc = descriptor
+                                    return null
+                                }
                             }
                         }
-                    }
-                },
-                0,
-            )
+                    },
+                    0,
+                )
             seenInsnSort shouldBe TypeReference.newTypeReference(TypeReference.INSTANCEOF).value
             seenInsnDesc shouldBe typeUseAnn.toTypeDescriptor().value
 
             val loaded = InMemoryClassLoader().loadAll(annBytes, holderBytes)
 
-            @Suppress("UNCHECKED_CAST")
-            val annClass = loaded.getValue(arrAnn.binaryName) as Class<out Annotation>
+            @Suppress("UNCHECKED_CAST") val annClass = loaded.getValue(arrAnn.binaryName) as Class<out Annotation>
             val ann = loaded.getValue(holder.binaryName).getAnnotation(annClass).shouldNotBeNull()
-            ann.javaClass
-                .getMethod("classes")
-                .invoke(ann)
-                .let { (it as Array<*>).toList() } shouldContainExactly listOf(String::class.java)
-            ann.javaClass
-                .getMethod("policies")
-                .invoke(ann)
-                .let { (it as Array<*>).toList() } shouldContainExactly
+            ann.javaClass.getMethod("classes").invoke(ann).let { (it as Array<*>).toList() } shouldContainExactly
+                listOf(String::class.java)
+            ann.javaClass.getMethod("policies").invoke(ann).let { (it as Array<*>).toList() } shouldContainExactly
                 listOf(RetentionPolicy.RUNTIME, RetentionPolicy.CLASS)
-            ann.javaClass
-                .getMethod("tags")
-                .invoke(ann)
-                .let { (it as Array<*>).toList() } shouldContainExactly listOf("x", "y")
-            (ann.javaClass.getMethod("weights").invoke(ann) as IntArray).toList() shouldContainExactly
-                listOf(7, 8)
+            ann.javaClass.getMethod("tags").invoke(ann).let { (it as Array<*>).toList() } shouldContainExactly
+                listOf("x", "y")
+            (ann.javaClass.getMethod("weights").invoke(ann) as IntArray).toList() shouldContainExactly listOf(7, 8)
             (ann.javaClass.getMethod("moreTypes").invoke(ann) as Array<*>).toList() shouldContainExactly
                 listOf(String::class.java, Int::class.javaPrimitiveType)
         }

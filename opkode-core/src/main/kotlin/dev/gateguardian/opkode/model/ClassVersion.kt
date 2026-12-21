@@ -9,13 +9,9 @@ private const val MIN_MAJOR_VERSION: Int = 45
 private const val JAVA_MAJOR_OFFSET: Int = 44
 private const val DEFAULT_RUNTIME_RELEASE: Int = 8
 
-/**
- * Typed wrapper around a JVM classfile `(minor, major)` version word (JVMS §4.1).
- */
+/** Typed wrapper around a JVM classfile `(minor, major)` version word (JVMS §4.1). */
 @JvmInline
-public value class ClassVersion(
-    public val raw: Int,
-) : Comparable<ClassVersion> {
+public value class ClassVersion(public val raw: Int) : Comparable<ClassVersion> {
     init {
         val majorVersion = raw and MAJOR_MASK
         require(majorVersion >= MIN_MAJOR_VERSION) {
@@ -23,38 +19,26 @@ public value class ClassVersion(
         }
     }
 
-    /**
-     * Classfile major version (`raw and 0xFFFF`, e.g. `52` for Java 8, `61` for Java 17).
-     */
+    /** Classfile major version (`raw and 0xFFFF`, e.g. `52` for Java 8, `61` for Java 17). */
     public val major: Int
         get() = raw and MAJOR_MASK
 
-    /**
-     * Classfile minor version (`raw ushr 16`, or `0xFFFF` when preview features are enabled).
-     */
+    /** Classfile minor version (`raw ushr 16`, or `0xFFFF` when preview features are enabled). */
     public val minor: Int
         get() = raw ushr MINOR_SHIFT
 
-    /**
-     * Whether preview features are enabled (`minor == 0xFFFF`).
-     */
+    /** Whether preview features are enabled (`minor == 0xFFFF`). */
     public val isPreview: Boolean
         get() = minor == PREVIEW_MINOR
 
-    /**
-     * Java release number (`major - 44`, e.g. `17` for Java 17, `1` for Java 1.1).
-     */
+    /** Java release number (`major - 44`, e.g. `17` for Java 17, `1` for Java 1.1). */
     public val javaRelease: Int
         get() = major - JAVA_MAJOR_OFFSET
 
-    /**
-     * Returns this classfile version with the preview minor marker (`0xFFFF`) enabled.
-     */
+    /** Returns this classfile version with the preview minor marker (`0xFFFF`) enabled. */
     public fun withPreview(): ClassVersion = ClassVersion(major or (PREVIEW_MINOR shl MINOR_SHIFT))
 
-    /**
-     * Returns this classfile version with minor version `0` (preview disabled).
-     */
+    /** Returns this classfile version with minor version `0` (preview disabled). */
     public fun withoutPreview(): ClassVersion = ClassVersion(major)
 
     override fun compareTo(other: ClassVersion): Int {
@@ -66,7 +50,7 @@ public value class ClassVersion(
         val label = if (major >= Opcodes.V1_5) "Java $javaRelease" else "Java 1.$javaRelease"
         return if (isPreview) {
             "$label (preview, raw=0x${raw.toUInt().toString(
-                HEX_RADIX,
+                HEX_RADIX
             )})"
         } else {
             "$label (v$major.$minor)"
@@ -101,9 +85,7 @@ public value class ClassVersion(
         public val Java27: ClassVersion = ClassVersion(Opcodes.V27)
         public val Java28: ClassVersion = ClassVersion(Opcodes.V28)
 
-        /**
-         * Creates a [ClassVersion] from [major] and optional [minor] version components.
-         */
+        /** Creates a [ClassVersion] from [major] and optional [minor] version components. */
         public fun of(
             major: Int,
             minor: Int = 0,
@@ -117,22 +99,18 @@ public value class ClassVersion(
             return ClassVersion(major or (minor shl MINOR_SHIFT))
         }
 
-        /**
-         * Creates a [ClassVersion] for the given Java release (`ofJava(21)` → major `65`).
-         */
+        /** Creates a [ClassVersion] for the given Java release (`ofJava(21)` → major `65`). */
         public fun ofJava(release: Int): ClassVersion {
             require(release >= 1) { "Java release must be >= 1, got $release" }
             return ClassVersion(release + JAVA_MAJOR_OFFSET)
         }
 
         /**
-         * Returns the [ClassVersion] corresponding to the running JVM specification release
-         * (e.g., [Java8] on Java 8, [Java25] on Java 25).
+         * Returns the [ClassVersion] corresponding to the running JVM specification release (e.g., [Java8] on Java 8,
+         * [Java25] on Java 25).
          */
         public fun currentRuntime(): ClassVersion {
-            val rawVersion =
-                System.getProperty("java.specification.version")
-                    ?: System.getProperty("java.version")
+            val rawVersion = System.getProperty("java.specification.version") ?: System.getProperty("java.version")
             return ofJava(parseJavaRelease(rawVersion))
         }
     }

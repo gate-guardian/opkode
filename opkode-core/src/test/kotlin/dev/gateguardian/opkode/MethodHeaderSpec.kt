@@ -25,7 +25,7 @@ class MethodHeaderSpec :
                     abstractMethod("tag", MethodDescriptor.of(TypeDescriptor.String)) {
                         defaultValue { value("default-tag") }
                     }
-                },
+                }
             )
 
         test("annotations, parameter metadata, and attributes can be declared after instructions") {
@@ -47,17 +47,13 @@ class MethodHeaderSpec :
                             paramAnnotation(0, annName)
                             attribute("com.example.Custom", byteArrayOf(1, 2, 3))
                         }
-                    },
+                    }
                 )
 
             val loaded = InMemoryClassLoader().loadAll(markerAnnBytes(), lateBytes)
 
-            @Suppress("UNCHECKED_CAST")
-            val annClass = loaded.getValue(annName.binaryName) as Class<out Annotation>
-            val method =
-                loaded
-                    .getValue(lateName.binaryName)
-                    .getMethod("late", Int::class.javaPrimitiveType)
+            @Suppress("UNCHECKED_CAST") val annClass = loaded.getValue(annName.binaryName) as Class<out Annotation>
+            val method = loaded.getValue(lateName.binaryName).getMethod("late", Int::class.javaPrimitiveType)
 
             val ann = method.getAnnotation(annClass).shouldNotBeNull()
             annClass.getMethod("tag").invoke(ann) shouldBe "declared-after-code"
@@ -80,17 +76,13 @@ class MethodHeaderSpec :
                             loadParam(0)
                             returnValue(TypeDescriptor.Int)
                         }
-                    },
+                    }
                 )
 
             val loaded = InMemoryClassLoader().loadAll(markerAnnBytes(), earlyBytes)
 
-            @Suppress("UNCHECKED_CAST")
-            val annClass = loaded.getValue(annName.binaryName) as Class<out Annotation>
-            val method =
-                loaded
-                    .getValue(earlyName.binaryName)
-                    .getMethod("early", Int::class.javaPrimitiveType)
+            @Suppress("UNCHECKED_CAST") val annClass = loaded.getValue(annName.binaryName) as Class<out Annotation>
+            val method = loaded.getValue(earlyName.binaryName).getMethod("early", Int::class.javaPrimitiveType)
 
             method.getAnnotation(annClass).shouldNotBeNull()
             method.parameters[0].name shouldBe "input"

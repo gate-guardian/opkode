@@ -5,6 +5,9 @@ package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.model.AnnotationTarget
 import dev.gateguardian.opkode.model.InternalName
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 import org.objectweb.asm.AnnotationVisitor
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.FieldVisitor
@@ -12,18 +15,13 @@ import org.objectweb.asm.Label
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.RecordComponentVisitor
 import org.objectweb.asm.TypePath
-import kotlin.contracts.ExperimentalContracts
-import kotlin.contracts.InvocationKind
-import kotlin.contracts.contract
 
 internal fun InternalName.requireAnnotationDescriptor(): String {
     require(!isArray) { "Annotation requires class or interface internal name, got '$value'" }
     return toTypeDescriptor().value
 }
 
-/**
- * Populates an annotation using [AnnotationBuilder] and closes it with `visitEnd()`.
- */
+/** Populates an annotation using [AnnotationBuilder] and closes it with `visitEnd()`. */
 @OptIn(ExperimentalContracts::class)
 public fun AnnotationVisitor.emitAnnotation(block: AnnotationBuilder.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
@@ -31,9 +29,7 @@ public fun AnnotationVisitor.emitAnnotation(block: AnnotationBuilder.() -> Unit)
     visitEnd()
 }
 
-/**
- * Populates an annotation array using [AnnotationArrayBuilder] and closes it with `visitEnd()`.
- */
+/** Populates an annotation array using [AnnotationArrayBuilder] and closes it with `visitEnd()`. */
 @OptIn(ExperimentalContracts::class)
 public fun AnnotationVisitor.emitAnnotationArray(block: AnnotationArrayBuilder.() -> Unit) {
     contract { callsInPlace(block, InvocationKind.EXACTLY_ONCE) }
@@ -187,12 +183,13 @@ internal fun MethodVisitor.emitLocalVariableAnnotation(
             "got ${start.size}/${end.size}/${index.size}"
     }
     visitLocalVariableAnnotation(
-        target.typeReference.value,
-        path,
-        start,
-        end,
-        index,
-        type.requireAnnotationDescriptor(),
-        visible,
-    )?.emitAnnotation(block)
+            target.typeReference.value,
+            path,
+            start,
+            end,
+            index,
+            type.requireAnnotationDescriptor(),
+            visible,
+        )
+        ?.emitAnnotation(block)
 }

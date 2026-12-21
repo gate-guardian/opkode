@@ -21,15 +21,15 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.booleans.shouldBeTrue
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import java.io.Serializable
+import java.lang.annotation.RetentionPolicy
+import java.lang.invoke.LambdaMetafactory
+import java.util.function.Function
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 import org.objectweb.asm.Type
 import org.objectweb.asm.tree.ClassNode
-import java.io.Serializable
-import java.lang.annotation.RetentionPolicy
-import java.lang.invoke.LambdaMetafactory
-import java.util.function.Function
 
 class DynamicAndAnnotationsSpec :
     FunSpec({
@@ -83,7 +83,7 @@ class DynamicAndAnnotationsSpec :
                         "${TypeDescriptor.String.value}" +
                         "${TypeDescriptor.Class.value}" +
                         "${methodTypeName.toTypeDescriptor().value})" +
-                        callSiteName.toTypeDescriptor().value,
+                        callSiteName.toTypeDescriptor().value
                 )
 
             val selfInfo =
@@ -105,32 +105,30 @@ class DynamicAndAnnotationsSpec :
             )
 
             val staticPublic = (MethodAccess.Public + MethodAccess.Static).raw
-            cw
-                .visitMethod(staticPublic, "condyBsm", condyBsmDesc.value, null, null)
-                .apply {
-                    visitCode()
-                    emit {
-                        load(1, TypeDescriptor.String)
-                        push(":condy")
-                        invokeVirtual(
-                            InternalName.String,
-                            "concat",
-                            MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.String),
-                        )
-                        returnValue(TypeDescriptor.String)
-                    }
-                    visitMaxs(0, 0)
-                    visitEnd()
+            cw.visitMethod(staticPublic, "condyBsm", condyBsmDesc.value, null, null).apply {
+                visitCode()
+                emit {
+                    load(1, TypeDescriptor.String)
+                    push(":condy")
+                    invokeVirtual(
+                        InternalName.String,
+                        "concat",
+                        MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.String),
+                    )
+                    returnValue(TypeDescriptor.String)
                 }
+                visitMaxs(0, 0)
+                visitEnd()
+            }
 
-            cw
-                .visitMethod(
+            cw.visitMethod(
                     staticPublic,
                     "readCondy",
                     MethodDescriptor.of(TypeDescriptor.String).value,
                     null,
                     null,
-                ).apply {
+                )
+                .apply {
                     visitCode()
                     emit {
                         val cd =
@@ -146,14 +144,14 @@ class DynamicAndAnnotationsSpec :
                     visitEnd()
                 }
 
-            cw
-                .visitMethod(
+            cw.visitMethod(
                     staticPublic,
                     "formatTarget",
                     MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.String).value,
                     null,
                     null,
-                ).apply {
+                )
+                .apply {
                     visitCode()
                     emit {
                         push("dyn:")
@@ -176,39 +174,37 @@ class DynamicAndAnnotationsSpec :
                     TypeDescriptor.String,
                     methodTypeName.toTypeDescriptor(),
                 )
-            cw
-                .visitMethod(staticPublic, "indyBsm", indyBsmDesc.value, null, null)
-                .apply {
-                    visitCode()
-                    emit {
-                        load(0, lookupName.toTypeDescriptor())
-                        dup()
-                        invokeVirtual(lookupName, "lookupClass", MethodDescriptor.of(TypeDescriptor.Class))
-                        push("formatTarget")
-                        load(5, methodTypeName.toTypeDescriptor())
-                        invokeVirtual(lookupName, "findStatic", findStaticDesc)
-                        val handleVar = 6
-                        store(handleVar, methodHandleName.toTypeDescriptor())
-                        construct(
-                            constantCallSiteName,
-                            MethodDescriptor.of(TypeDescriptor.Void, methodHandleName.toTypeDescriptor()),
-                        ) {
-                            load(handleVar, methodHandleName.toTypeDescriptor())
-                        }
-                        returnValue(callSiteName.toTypeDescriptor())
+            cw.visitMethod(staticPublic, "indyBsm", indyBsmDesc.value, null, null).apply {
+                visitCode()
+                emit {
+                    load(0, lookupName.toTypeDescriptor())
+                    dup()
+                    invokeVirtual(lookupName, "lookupClass", MethodDescriptor.of(TypeDescriptor.Class))
+                    push("formatTarget")
+                    load(5, methodTypeName.toTypeDescriptor())
+                    invokeVirtual(lookupName, "findStatic", findStaticDesc)
+                    val handleVar = 6
+                    store(handleVar, methodHandleName.toTypeDescriptor())
+                    construct(
+                        constantCallSiteName,
+                        MethodDescriptor.of(TypeDescriptor.Void, methodHandleName.toTypeDescriptor()),
+                    ) {
+                        load(handleVar, methodHandleName.toTypeDescriptor())
                     }
-                    visitMaxs(0, 0)
-                    visitEnd()
+                    returnValue(callSiteName.toTypeDescriptor())
                 }
+                visitMaxs(0, 0)
+                visitEnd()
+            }
 
-            cw
-                .visitMethod(
+            cw.visitMethod(
                     staticPublic,
                     "callDynamic",
                     MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.String).value,
                     null,
                     null,
-                ).apply {
+                )
+                .apply {
                     visitCode()
                     emit {
                         load(0, TypeDescriptor.String)
@@ -226,14 +222,14 @@ class DynamicAndAnnotationsSpec :
                     visitEnd()
                 }
 
-            cw
-                .visitMethod(
+            cw.visitMethod(
                     staticPublic,
                     "formatPair",
                     MethodDescriptor.of(TypeDescriptor.String, TypeDescriptor.String, TypeDescriptor.Int).value,
                     null,
                     null,
-                ).apply {
+                )
+                .apply {
                     visitCode()
                     emit {
                         load(0, TypeDescriptor.String)
@@ -326,16 +322,13 @@ class DynamicAndAnnotationsSpec :
 
             @Suppress("UNCHECKED_CAST")
             val fn =
-                clazz
-                    .getMethod("makeFormatter", String::class.java)
-                    .invoke(null, "opkode") as Function<String, String>
+                clazz.getMethod("makeFormatter", String::class.java).invoke(null, "opkode") as Function<String, String>
             fn.apply("lambdas") shouldBe "opkode:lambdas"
 
             @Suppress("UNCHECKED_CAST")
             val serFn =
-                clazz
-                    .getMethod("makeSerializableFormatter", String::class.java)
-                    .invoke(null, "ser") as Function<String, String>
+                clazz.getMethod("makeSerializableFormatter", String::class.java).invoke(null, "ser")
+                    as Function<String, String>
             (serFn is Serializable).shouldBeTrue()
             serFn.apply("ok") shouldBe "ser:ok"
 
@@ -419,11 +412,7 @@ class DynamicAndAnnotationsSpec :
                     Type.getObjectType("[I"),
                 )
 
-            val paramAnn =
-                cn.methods
-                    .single()
-                    .invisibleParameterAnnotations[0]
-                    .single()
+            val paramAnn = cn.methods.single().invisibleParameterAnnotations[0].single()
             paramAnn.desc shouldBe "Lexample/ParamTag;"
             paramAnn.values.shouldContainExactly("value", "param0")
         }
@@ -436,23 +425,26 @@ class DynamicAndAnnotationsSpec :
             }
 
             shouldThrow<IllegalArgumentException> {
-                cw.annotate(InternalName("example/Meta")) {
-                    this["bad"] = Any()
+                    cw.annotate(InternalName("example/Meta")) {
+                        this["bad"] = Any()
+                    }
                 }
-            }.message shouldBe
+                .message shouldBe
                 "Annotation element value must be a primitive, String, TypeDescriptor, InternalName, " +
-                "EnumConstant, Enum, or a one-dimensional array thereof, got java.lang.Object"
+                    "EnumConstant, Enum, or a one-dimensional array thereof, got java.lang.Object"
 
             shouldThrow<IllegalArgumentException> {
-                cw.annotate(InternalName("example/Meta")) {
-                    this["nested"] = arrayOf(intArrayOf(1))
+                    cw.annotate(InternalName("example/Meta")) {
+                        this["nested"] = arrayOf(intArrayOf(1))
+                    }
                 }
-            }.message shouldBe "Annotation element arrays must be one-dimensional"
+                .message shouldBe "Annotation element arrays must be one-dimensional"
 
             shouldThrow<IllegalArgumentException> {
-                cw.annotate(InternalName("example/Meta")) {
-                    this["withNull"] = arrayOf("a", null)
+                    cw.annotate(InternalName("example/Meta")) {
+                        this["withNull"] = arrayOf("a", null)
+                    }
                 }
-            }.message shouldBe "Annotation array elements cannot be null"
+                .message shouldBe "Annotation array elements cannot be null"
         }
     })

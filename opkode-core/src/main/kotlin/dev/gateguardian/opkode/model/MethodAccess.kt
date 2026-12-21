@@ -5,13 +5,11 @@ import org.objectweb.asm.Opcodes
 /**
  * Typed wrapper around JVM `method_info.access_flags` (JVMS §4.6).
  *
- * Isolates method-specific flags such as `ACC_SYNCHRONIZED` (`0x0020`), `ACC_BRIDGE` (`0x0040`),
- * and `ACC_VARARGS` (`0x0080`) from overlapping class and field flags.
+ * Isolates method-specific flags such as `ACC_SYNCHRONIZED` (`0x0020`), `ACC_BRIDGE` (`0x0040`), and `ACC_VARARGS`
+ * (`0x0080`) from overlapping class and field flags.
  */
 @JvmInline
-public value class MethodAccess(
-    public val raw: Int,
-) {
+public value class MethodAccess(public val raw: Int) {
     public val isPublic: Boolean
         get() = raw.hasAll(Opcodes.ACC_PUBLIC)
 
@@ -21,15 +19,11 @@ public value class MethodAccess(
     public val isProtected: Boolean
         get() = raw.hasAll(Opcodes.ACC_PROTECTED)
 
-    /**
-     * Whether no visibility flag is set.
-     */
+    /** Whether no visibility flag is set. */
     public val isPackagePrivate: Boolean
         get() = raw.hasNone(VISIBILITY_MASK)
 
-    /**
-     * The method's visibility derived from `ACC_PUBLIC`/`ACC_PRIVATE`/`ACC_PROTECTED`.
-     */
+    /** The method's visibility derived from `ACC_PUBLIC`/`ACC_PRIVATE`/`ACC_PROTECTED`. */
     public val visibility: AccessVisibility
         get() =
             when {
@@ -72,34 +66,22 @@ public value class MethodAccess(
     public val isDeprecated: Boolean
         get() = raw.hasAll(Opcodes.ACC_DEPRECATED)
 
-    /**
-     * Combines these flags with [other] (bitwise OR).
-     */
+    /** Combines these flags with [other] (bitwise OR). */
     public operator fun plus(other: MethodAccess): MethodAccess = MethodAccess(raw or other.raw)
 
-    /**
-     * Returns these flags without [other]'s bits.
-     */
+    /** Returns these flags without [other]'s bits. */
     public operator fun minus(other: MethodAccess): MethodAccess = MethodAccess(raw and other.raw.inv())
 
-    /**
-     * Checks whether all bits of [flag] are set.
-     */
+    /** Checks whether all bits of [flag] are set. */
     public operator fun contains(flag: MethodAccess): Boolean = raw.hasAll(flag.raw)
 
-    /**
-     * Checks whether all of [flags] are set.
-     */
+    /** Checks whether all of [flags] are set. */
     public fun hasAll(flags: MethodAccess): Boolean = raw.hasAll(flags.raw)
 
-    /**
-     * Checks whether any of [flags] is set.
-     */
+    /** Checks whether any of [flags] is set. */
     public fun hasAny(flags: MethodAccess): Boolean = raw.hasAny(flags.raw)
 
-    /**
-     * Checks whether none of [flags] is set.
-     */
+    /** Checks whether none of [flags] is set. */
     public fun hasNone(flags: MethodAccess): Boolean = raw.hasNone(flags.raw)
 
     override fun toString(): String = formatAccessFlags("MethodAccess", raw, METHOD_FLAGS)
@@ -121,14 +103,12 @@ public value class MethodAccess(
         public val Mandated: MethodAccess = MethodAccess(Opcodes.ACC_MANDATED)
 
         /**
-         * ASM pseudo-flag — deprecated is a §4.7.15 attribute, not a JVMS access_flag; ASM folds
-         * it into the access int on read and back into an attribute on write.
+         * ASM pseudo-flag — deprecated is a §4.7.15 attribute, not a JVMS access_flag; ASM folds it into the access int
+         * on read and back into an attribute on write.
          */
         public val Deprecated: MethodAccess = MethodAccess(Opcodes.ACC_DEPRECATED)
 
-        /**
-         * Builds flags by composing the companion constants, e.g. `MethodAccess { Public + Static }`.
-         */
+        /** Builds flags by composing the companion constants, e.g. `MethodAccess { Public + Static }`. */
         public inline operator fun invoke(block: Companion.() -> MethodAccess): MethodAccess = block()
     }
 }
@@ -151,13 +131,9 @@ private val METHOD_FLAGS: List<AccessFlag> =
         AccessFlag.DEPRECATED,
     )
 
-/**
- * Typed wrapper around JVM `MethodParameters` entry access flags (JVMS §4.7.24).
- */
+/** Typed wrapper around JVM `MethodParameters` entry access flags (JVMS §4.7.24). */
 @JvmInline
-public value class ParameterAccess(
-    public val raw: Int,
-) {
+public value class ParameterAccess(public val raw: Int) {
     public val isFinal: Boolean
         get() = raw.hasAll(Opcodes.ACC_FINAL)
 
@@ -167,34 +143,22 @@ public value class ParameterAccess(
     public val isMandated: Boolean
         get() = raw.hasAll(Opcodes.ACC_MANDATED)
 
-    /**
-     * Combines these flags with [other] (bitwise OR).
-     */
+    /** Combines these flags with [other] (bitwise OR). */
     public operator fun plus(other: ParameterAccess): ParameterAccess = ParameterAccess(raw or other.raw)
 
-    /**
-     * Returns these flags without [other]'s bits.
-     */
+    /** Returns these flags without [other]'s bits. */
     public operator fun minus(other: ParameterAccess): ParameterAccess = ParameterAccess(raw and other.raw.inv())
 
-    /**
-     * Checks whether all bits of [flag] are set.
-     */
+    /** Checks whether all bits of [flag] are set. */
     public operator fun contains(flag: ParameterAccess): Boolean = raw.hasAll(flag.raw)
 
-    /**
-     * Checks whether all of [flags] are set.
-     */
+    /** Checks whether all of [flags] are set. */
     public fun hasAll(flags: ParameterAccess): Boolean = raw.hasAll(flags.raw)
 
-    /**
-     * Checks whether any of [flags] is set.
-     */
+    /** Checks whether any of [flags] is set. */
     public fun hasAny(flags: ParameterAccess): Boolean = raw.hasAny(flags.raw)
 
-    /**
-     * Checks whether none of [flags] is set.
-     */
+    /** Checks whether none of [flags] is set. */
     public fun hasNone(flags: ParameterAccess): Boolean = raw.hasNone(flags.raw)
 
     override fun toString(): String = formatAccessFlags("ParameterAccess", raw, PARAMETER_FLAGS)
@@ -205,9 +169,7 @@ public value class ParameterAccess(
         public val Synthetic: ParameterAccess = ParameterAccess(Opcodes.ACC_SYNTHETIC)
         public val Mandated: ParameterAccess = ParameterAccess(Opcodes.ACC_MANDATED)
 
-        /**
-         * Builds flags by composing the companion constants, e.g. `ParameterAccess { Final + Synthetic }`.
-         */
+        /** Builds flags by composing the companion constants, e.g. `ParameterAccess { Final + Synthetic }`. */
         public inline operator fun invoke(block: Companion.() -> ParameterAccess): ParameterAccess = block()
     }
 }

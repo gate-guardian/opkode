@@ -11,9 +11,7 @@ import dev.gateguardian.opkode.model.ModuleAccess
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.ClassWriter
 
-internal enum class TestFrameMode(
-    val asmFlags: Int,
-) {
+internal enum class TestFrameMode(val asmFlags: Int) {
     ComputeFrames(ClassWriter.COMPUTE_FRAMES),
     ComputeMaxs(ClassWriter.COMPUTE_MAXS),
     Manual(0),

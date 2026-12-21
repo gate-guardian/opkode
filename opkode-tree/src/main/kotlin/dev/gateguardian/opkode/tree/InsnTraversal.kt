@@ -14,15 +14,13 @@ private const val ICONST_FOUR: Int = 4
 private const val ICONST_FIVE: Int = 5
 
 /**
- * Whether this node represents a real JVM bytecode instruction (`opcode >= 0`) rather than a
- * pseudo-node such as `LabelNode`, `LineNumberNode`, or `FrameNode`.
+ * Whether this node represents a real JVM bytecode instruction (`opcode >= 0`) rather than a pseudo-node such as
+ * `LabelNode`, `LineNumberNode`, or `FrameNode`.
  */
 public val AbstractInsnNode.isRealInsn: Boolean
     get() = opcode >= 0
 
-/**
- * Returns the next real bytecode instruction after this node, skipping pseudo-nodes.
- */
+/** Returns the next real bytecode instruction after this node, skipping pseudo-nodes. */
 public val AbstractInsnNode.nextRealInsn: AbstractInsnNode?
     get() {
         var cursor = next
@@ -32,9 +30,7 @@ public val AbstractInsnNode.nextRealInsn: AbstractInsnNode?
         return cursor
     }
 
-/**
- * Returns the previous real bytecode instruction before this node, skipping pseudo-nodes.
- */
+/** Returns the previous real bytecode instruction before this node, skipping pseudo-nodes. */
 public val AbstractInsnNode.previousRealInsn: AbstractInsnNode?
     get() {
         var cursor = previous
@@ -44,9 +40,7 @@ public val AbstractInsnNode.previousRealInsn: AbstractInsnNode?
         return cursor
     }
 
-/**
- * Extracts an `int` constant from `ICONST_M1..ICONST_5`, `BIPUSH`, `SIPUSH`, or `LDC Int`.
- */
+/** Extracts an `int` constant from `ICONST_M1..ICONST_5`, `BIPUSH`, `SIPUSH`, or `LDC Int`. */
 public fun AbstractInsnNode.intConstantOrNull(): Int? =
     when (opcode) {
         Opcodes.ICONST_M1 -> -1
@@ -56,14 +50,13 @@ public fun AbstractInsnNode.intConstantOrNull(): Int? =
         Opcodes.ICONST_3 -> ICONST_THREE
         Opcodes.ICONST_4 -> ICONST_FOUR
         Opcodes.ICONST_5 -> ICONST_FIVE
-        Opcodes.BIPUSH, Opcodes.SIPUSH -> (this as IntInsnNode).operand
+        Opcodes.BIPUSH,
+        Opcodes.SIPUSH -> (this as IntInsnNode).operand
         Opcodes.LDC -> (this as LdcInsnNode).cst as? Int
         else -> null
     }
 
-/**
- * Extracts a `long` constant from `LCONST_0`, `LCONST_1`, or `LDC Long`.
- */
+/** Extracts a `long` constant from `LCONST_0`, `LCONST_1`, or `LDC Long`. */
 public fun AbstractInsnNode.longConstantOrNull(): Long? =
     when (opcode) {
         Opcodes.LCONST_0 -> 0L
@@ -72,9 +65,7 @@ public fun AbstractInsnNode.longConstantOrNull(): Long? =
         else -> null
     }
 
-/**
- * Extracts a `float` constant from `FCONST_0..FCONST_2` or `LDC Float`.
- */
+/** Extracts a `float` constant from `FCONST_0..FCONST_2` or `LDC Float`. */
 public fun AbstractInsnNode.floatConstantOrNull(): Float? =
     when (opcode) {
         Opcodes.FCONST_0 -> 0.0f
@@ -84,9 +75,7 @@ public fun AbstractInsnNode.floatConstantOrNull(): Float? =
         else -> null
     }
 
-/**
- * Extracts a `double` constant from `DCONST_0`, `DCONST_1`, or `LDC Double`.
- */
+/** Extracts a `double` constant from `DCONST_0`, `DCONST_1`, or `LDC Double`. */
 public fun AbstractInsnNode.doubleConstantOrNull(): Double? =
     when (opcode) {
         Opcodes.DCONST_0 -> 0.0
@@ -95,15 +84,13 @@ public fun AbstractInsnNode.doubleConstantOrNull(): Double? =
         else -> null
     }
 
-/**
- * Extracts a `String` constant from `LDC String`.
- */
+/** Extracts a `String` constant from `LDC String`. */
 public fun AbstractInsnNode.stringConstantOrNull(): String? =
     if (opcode == Opcodes.LDC) (this as LdcInsnNode).cst as? String else null
 
 /**
- * Extracts any non-null constant value (`Int`, `Long`, `Float`, `Double`, `String`, ASM `Type`,
- * `Handle`, or `ConstantDynamic`) pushed by this instruction, or `null` otherwise.
+ * Extracts any non-null constant value (`Int`, `Long`, `Float`, `Double`, `String`, ASM `Type`, `Handle`, or
+ * `ConstantDynamic`) pushed by this instruction, or `null` otherwise.
  */
 public fun AbstractInsnNode.constantValueOrNull(): Any? =
     intConstantOrNull()
@@ -112,28 +99,20 @@ public fun AbstractInsnNode.constantValueOrNull(): Any? =
         ?: doubleConstantOrNull()
         ?: (this as? LdcInsnNode)?.cst
 
-/**
- * Returns a [Sequence] iterating over all nodes in this [InsnList].
- */
+/** Returns a [Sequence] iterating over all nodes in this [InsnList]. */
 public fun InsnList.asSequence(): Sequence<AbstractInsnNode> = generateSequence(first) { it.next }
 
-/**
- * Returns a [Sequence] iterating only over real bytecode instructions (`opcode >= 0`).
- */
+/** Returns a [Sequence] iterating only over real bytecode instructions (`opcode >= 0`). */
 public fun InsnList.realInsns(): Sequence<AbstractInsnNode> = asSequence().filter { it.isRealInsn }
 
-/**
- * Returns the first real instruction in this [InsnList], or `null` if none exists.
- */
+/** Returns the first real instruction in this [InsnList], or `null` if none exists. */
 public val InsnList.firstRealInsn: AbstractInsnNode?
     get() {
         val head = first
         return if (head == null || head.isRealInsn) head else head.nextRealInsn
     }
 
-/**
- * Counts the number of real bytecode instructions in this [InsnList].
- */
+/** Counts the number of real bytecode instructions in this [InsnList]. */
 public val InsnList.realInsnCount: Int
     get() {
         var count = 0
@@ -142,8 +121,8 @@ public val InsnList.realInsnCount: Int
     }
 
 /**
- * Iterates over every real instruction, pre-fetching `current.next` so [action] can safely remove
- * or replace the current instruction in place.
+ * Iterates over every real instruction, pre-fetching `current.next` so [action] can safely remove or replace the
+ * current instruction in place.
  */
 public inline fun InsnList.forEachRealInsn(action: (AbstractInsnNode) -> Unit) {
     var current = first
@@ -156,9 +135,7 @@ public inline fun InsnList.forEachRealInsn(action: (AbstractInsnNode) -> Unit) {
     }
 }
 
-/**
- * Returns `true` if any real instruction matches [predicate].
- */
+/** Returns `true` if any real instruction matches [predicate]. */
 public inline fun InsnList.anyRealInsn(predicate: (AbstractInsnNode) -> Boolean): Boolean {
     var matched = false
     var current = first
@@ -171,15 +148,11 @@ public inline fun InsnList.anyRealInsn(predicate: (AbstractInsnNode) -> Boolean)
     return matched
 }
 
-/**
- * Returns a [Sequence] of real instructions that are instances of [T].
- */
+/** Returns a [Sequence] of real instructions that are instances of [T]. */
 public inline fun <reified T : AbstractInsnNode> InsnList.realInsnsOfType(): Sequence<T> =
     realInsns().filterIsInstance<T>()
 
-/**
- * Mutation-safe iteration over every real instruction of subtype [T], pre-fetching `current.next`.
- */
+/** Mutation-safe iteration over every real instruction of subtype [T], pre-fetching `current.next`. */
 public inline fun <reified T : AbstractInsnNode> InsnList.forEachInsnOfType(action: (T) -> Unit) {
     forEachRealInsn { node ->
         if (node is T) {
@@ -188,11 +161,9 @@ public inline fun <reified T : AbstractInsnNode> InsnList.forEachInsnOfType(acti
     }
 }
 
-/**
- * Returns the first real instruction of subtype [T] matching [predicate], or `null` if none matches.
- */
+/** Returns the first real instruction of subtype [T] matching [predicate], or `null` if none matches. */
 public inline fun <reified T : AbstractInsnNode> InsnList.firstInsnOfTypeOrNull(
-    predicate: (T) -> Boolean = { true },
+    predicate: (T) -> Boolean = { true }
 ): T? {
     var found: T? = null
     var current = first

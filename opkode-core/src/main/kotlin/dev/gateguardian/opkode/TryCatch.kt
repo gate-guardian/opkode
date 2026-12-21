@@ -18,7 +18,7 @@ import kotlin.contracts.contract
 @BytecodeDsl
 public class TryCatchScope<E : CodeEmitter> internal constructor() {
     internal class HandlerSpec<E : CodeEmitter>(
-        val exceptionTypes: List<InternalName?>,
+        val exceptionTypes: Collection<InternalName?>,
         val handler: E.() -> Unit,
     )
 
@@ -27,77 +27,69 @@ public class TryCatchScope<E : CodeEmitter> internal constructor() {
     internal val handlers = ArrayList<HandlerSpec<E>>()
     private val registeredTypes = HashSet<InternalName>()
 
-    /**
-     * Declares the guarded `try` body.
-     */
+    /** Declares the guarded `try` body. */
     public fun tryBlock(block: E.() -> Unit) {
-        check(tryBlockAction == null) { "Duplicate tryBlock in tryCatch" }
+        check(tryBlockAction == null) { "tryCatch cannot declare multiple try blocks" }
         tryBlockAction = block
     }
 
-    /**
-     * Registers a catch handler for [exceptionType]; entered with the caught exception on top of stack.
-     */
+    /** Registers a catch handler for [exceptionType]; entered with the caught exception on top of stack. */
     public fun catch(
         exceptionType: InternalName,
         handler: E.() -> Unit,
     ): Unit = catch(listOf(exceptionType), handler)
 
     /**
-     * Registers a catch handler shared by all [exceptionTypes] (`catch (A | B e)` multi-catch):
-     * each type gets a try/catch-table entry pointing at this one handler.
+     * Registers a catch handler shared by all [exceptionTypes] (`catch (A | B e)` multi-catch): each type gets a
+     * try/catch-table entry pointing at this one handler.
      */
     public fun catch(
         exceptionTypes: List<InternalName>,
         handler: E.() -> Unit,
     ) {
         require(exceptionTypes.isNotEmpty()) { "catch requires at least one exception type" }
+        val pending = linkedSetOf<InternalName>()
         for (type in exceptionTypes) {
             type.requireClassName("Catch exception type")
-            require(registeredTypes.add(type)) {
-                "Catch exception type '${type.value}' is already handled by an earlier catch"
+            require(type !in registeredTypes && pending.add(type)) {
+                "Catch exception type must be unique, got '${type.value}'"
             }
         }
-        handlers += HandlerSpec(exceptionTypes, handler)
+        registeredTypes.addAll(pending)
+        handlers += HandlerSpec(pending, handler)
     }
 
-    /**
-     * Registers a catch handler for reified [Throwable] subtype [T].
-     */
+    /** Registers a catch handler for reified [Throwable] subtype [T]. */
     public inline fun <reified T : Throwable> catch(noinline handler: E.() -> Unit): Unit =
         catch(InternalName.of<T>(), handler)
 
-    /**
-     * Registers a catch-all handler (`null` catch type); entered with the caught exception on top of stack.
-     */
+    /** Registers a catch-all handler (`null` catch type); entered with the caught exception on top of stack. */
     public fun catchAll(handler: E.() -> Unit) {
         handlers += HandlerSpec(listOf(null), handler)
     }
 
     /**
-     * Registers a `finally` block, duplicated onto every completion path javac-style:
-     * inlined after the `try` body, after each handler body, before any `xRETURN`
-     * emitted inside the bodies, before unconditional `goto` escapes to labels marked
-     * outside the region, and inside a synthetic catch-all guard covering try+handlers
-     * that rethrows the in-flight exception.
+     * Registers a `finally` block, duplicated onto every completion path javac-style: inlined after the `try` body,
+     * after each handler body, before any `xRETURN` emitted inside the bodies, before unconditional `goto` escapes to
+     * labels marked outside the region, and inside a synthetic catch-all guard covering try+handlers that rethrows the
+     * in-flight exception.
      *
      * Three constraints apply:
-     * - Forward `goto`/`jumpIf` escapes (targets marked after the region closes, e.g.
-     *   `break`/`continue` out of an enclosing loop) are rejected at region close —
-     *   restructure the control flow instead.
+     * - Forward `goto`/`jumpIf` escapes (targets marked after the region closes, e.g. `break`/`continue` out of an
+     *   enclosing loop) are rejected at region close — restructure the control flow instead.
      * - Conditional-jump escapes to labels already outside are rejected on the spot.
-     * - The guard copy runs with the in-flight throwable on the operand stack; the
-     *   block must be stack-balanced so [throwException] can rethrow it.
+     * - The guard copy runs with the in-flight throwable on the operand stack; the block must be stack-balanced so
+     *   [CodeEmitter.throwException] can rethrow it.
      */
     public fun finally(block: E.() -> Unit) {
-        check(finallyAction == null) { "Duplicate finally in tryCatch" }
+        check(finallyAction == null) { "tryCatch cannot declare multiple finally blocks" }
         finallyAction = block
     }
 }
 
 /**
- * Emits a structured `try { ... } catch (...) { ... }` block using a single [TryCatchScope]
- * (`tryCatch { tryBlock { ... }; catch<Ex> { ... } }`).
+ * Emits a structured `try { ... } catch (...) { ... }` block using a single [TryCatchScope] (`tryCatch { tryBlock { ...
+ * }; catch<Ex> { ... } }`).
  */
 @OptIn(ExperimentalContracts::class)
 public fun <E : CodeEmitter> E.tryCatch(block: TryCatchScope<E>.() -> Unit) {
@@ -110,8 +102,8 @@ public fun <E : CodeEmitter> E.tryCatch(block: TryCatchScope<E>.() -> Unit) {
 /**
  * Convenience single-handler overload for `try { ... } catch (...) { ... }`.
  *
- * [catchBlock] is entered with the caught exception reference on top of the operand stack.
- * For `finally` or multiple handlers use the scope form `tryCatch { ... }`.
+ * [catchBlock] is entered with the caught exception reference on top of the operand stack. For `finally` or multiple
+ * handlers use the scope form `tryCatch { ... }`.
  */
 @OptIn(ExperimentalContracts::class)
 public inline fun <E : CodeEmitter> E.tryCatch(
@@ -145,9 +137,7 @@ public inline fun <E : CodeEmitter> E.tryCatch(
     markMergeLabelInternal(endLabel)
 }
 
-/**
- * Convenience single-handler `try { ... } catch (...) { ... }` for reified [Throwable] subtype [T].
- */
+/** Convenience single-handler `try { ... } catch (...) { ... }` for reified [Throwable] subtype [T]. */
 @OptIn(ExperimentalContracts::class)
 @JvmName("tryCatchTyped")
 public inline fun <reified T : Throwable> CodeEmitter.tryCatch(
@@ -162,8 +152,8 @@ public inline fun <reified T : Throwable> CodeEmitter.tryCatch(
 }
 
 /**
- * Registers a catch handler for [exceptionType] inside [MethodBuilder], storing the caught
- * exception into a scoped [Local] passed to [handler].
+ * Registers a catch handler for [exceptionType] inside [MethodBuilder], storing the caught exception into a scoped
+ * [Local] passed to [handler].
  */
 public fun TryCatchScope<MethodBuilder>.catchLocal(
     exceptionType: InternalName,
@@ -179,8 +169,8 @@ public fun TryCatchScope<MethodBuilder>.catchLocal(
 }
 
 /**
- * Registers a catch handler for reified [Throwable] subtype [T] inside [MethodBuilder], storing
- * the caught exception into a scoped [Local] passed to [handler].
+ * Registers a catch handler for reified [Throwable] subtype [T] inside [MethodBuilder], storing the caught exception
+ * into a scoped [Local] passed to [handler].
  */
 public inline fun <reified T : Throwable> TryCatchScope<MethodBuilder>.catchLocal(
     name: String? = null,
@@ -188,8 +178,8 @@ public inline fun <reified T : Throwable> TryCatchScope<MethodBuilder>.catchLoca
 ): Unit = catchLocal(InternalName.of<T>(), name, handler)
 
 /**
- * Registers a catch-all handler inside [MethodBuilder], storing the caught `Throwable` into a
- * scoped [Local] passed to [handler].
+ * Registers a catch-all handler inside [MethodBuilder], storing the caught `Throwable` into a scoped [Local] passed to
+ * [handler].
  */
 public fun TryCatchScope<MethodBuilder>.catchAllLocal(
     name: String? = null,
@@ -229,10 +219,9 @@ private fun <E : CodeEmitter> E.emitTryCatch(
         mv.visitTryCatchBlock(tryStart, guardEnd, guardHandler, null)
     }
 
-    val region =
-        finallyBlock?.let { fb ->
-            (mv as? CodeReachabilityVisitor)?.pushFinallyRegion { fb(this) }
-        }
+    val region = finallyBlock?.let { fb ->
+        (mv as? CodeReachabilityVisitor)?.pushFinallyRegion { fb(this) }
+    }
 
     markMergeLabelInternal(tryStart)
     val emittedBefore = emittedInsnCount

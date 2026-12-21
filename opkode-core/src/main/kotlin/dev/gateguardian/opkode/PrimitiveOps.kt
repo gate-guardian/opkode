@@ -70,28 +70,42 @@ internal fun emitPushDouble(
 
 internal fun loadOpcodeFor(type: TypeDescriptor): Int =
     when (type.value[0]) {
-        'Z', 'C', 'B', 'S', 'I' -> Opcodes.ILOAD
+        'Z',
+        'C',
+        'B',
+        'S',
+        'I' -> Opcodes.ILOAD
         'J' -> Opcodes.LLOAD
         'F' -> Opcodes.FLOAD
         'D' -> Opcodes.DLOAD
-        'L', '[' -> Opcodes.ALOAD
+        'L',
+        '[' -> Opcodes.ALOAD
         else -> throw IllegalArgumentException("Cannot load value of type '${type.value}'")
     }
 
 internal fun storeOpcodeFor(type: TypeDescriptor): Int =
     when (type.value[0]) {
-        'Z', 'C', 'B', 'S', 'I' -> Opcodes.ISTORE
+        'Z',
+        'C',
+        'B',
+        'S',
+        'I' -> Opcodes.ISTORE
         'J' -> Opcodes.LSTORE
         'F' -> Opcodes.FSTORE
         'D' -> Opcodes.DSTORE
-        'L', '[' -> Opcodes.ASTORE
+        'L',
+        '[' -> Opcodes.ASTORE
         else -> throw IllegalArgumentException("Cannot store value of type '${type.value}'")
     }
 
 internal fun returnOpcodeFor(type: TypeDescriptor): Int =
     when (type.value[0]) {
         'V' -> Opcodes.RETURN
-        'Z', 'C', 'B', 'S', 'I' -> Opcodes.IRETURN
+        'Z',
+        'C',
+        'B',
+        'S',
+        'I' -> Opcodes.IRETURN
         'J' -> Opcodes.LRETURN
         'F' -> Opcodes.FRETURN
         'D' -> Opcodes.DRETURN
@@ -112,34 +126,39 @@ internal fun emitNewArray(
         'F' -> mv.visitIntInsn(Opcodes.NEWARRAY, Opcodes.T_FLOAT)
         'J' -> mv.visitIntInsn(Opcodes.NEWARRAY, Opcodes.T_LONG)
         'D' -> mv.visitIntInsn(Opcodes.NEWARRAY, Opcodes.T_DOUBLE)
-        'L', '[' -> mv.visitTypeInsn(Opcodes.ANEWARRAY, elementType.toInternalName().value)
+        'L',
+        '[' -> mv.visitTypeInsn(Opcodes.ANEWARRAY, elementType.toInternalName().value)
         else -> throw IllegalArgumentException("Cannot create array of element type '${elementType.value}'")
     }
 }
 
 internal fun arrayLoadOpcodeFor(elementType: TypeDescriptor): Int =
     when (elementType.value[0]) {
-        'Z', 'B' -> Opcodes.BALOAD
+        'Z',
+        'B' -> Opcodes.BALOAD
         'C' -> Opcodes.CALOAD
         'S' -> Opcodes.SALOAD
         'I' -> Opcodes.IALOAD
         'J' -> Opcodes.LALOAD
         'F' -> Opcodes.FALOAD
         'D' -> Opcodes.DALOAD
-        'L', '[' -> Opcodes.AALOAD
+        'L',
+        '[' -> Opcodes.AALOAD
         else -> throw IllegalArgumentException("Cannot load from array of element type '${elementType.value}'")
     }
 
 internal fun arrayStoreOpcodeFor(elementType: TypeDescriptor): Int =
     when (elementType.value[0]) {
-        'Z', 'B' -> Opcodes.BASTORE
+        'Z',
+        'B' -> Opcodes.BASTORE
         'C' -> Opcodes.CASTORE
         'S' -> Opcodes.SASTORE
         'I' -> Opcodes.IASTORE
         'J' -> Opcodes.LASTORE
         'F' -> Opcodes.FASTORE
         'D' -> Opcodes.DASTORE
-        'L', '[' -> Opcodes.AASTORE
+        'L',
+        '[' -> Opcodes.AASTORE
         else -> throw IllegalArgumentException("Cannot store into array of element type '${elementType.value}'")
     }
 
@@ -151,7 +170,10 @@ internal fun numericOpcode(
     doubleOp: Int,
 ): Int =
     when (type.value[0]) {
-        'I', 'B', 'C', 'S' -> intOp
+        'I',
+        'B',
+        'C',
+        'S' -> intOp
         'J' -> longOp
         'F' -> floatOp
         'D' -> doubleOp
@@ -164,7 +186,10 @@ internal fun integralOpcode(
     longOp: Int,
 ): Int =
     when (type.value[0]) {
-        'I', 'B', 'C', 'S' -> intOp
+        'I',
+        'B',
+        'C',
+        'S' -> intOp
         'J' -> longOp
         else -> throw IllegalArgumentException("Unsupported integral type '${type.value}'")
     }
@@ -197,7 +222,10 @@ internal fun emitConvertPrimitive(
 
 private fun stackCategory(ch: Char): Char =
     when (ch) {
-        'B', 'C', 'S', 'I' -> 'I'
+        'B',
+        'C',
+        'S',
+        'I' -> 'I'
         else -> ch
     }
 
@@ -316,7 +344,11 @@ internal fun emitPushDefault(
 ) {
     when (type.value[0]) {
         'V' -> Unit
-        'Z', 'C', 'B', 'S', 'I' -> mv.visitInsn(Opcodes.ICONST_0)
+        'Z',
+        'C',
+        'B',
+        'S',
+        'I' -> mv.visitInsn(Opcodes.ICONST_0)
         'J' -> mv.visitInsn(Opcodes.LCONST_0)
         'F' -> mv.visitInsn(Opcodes.FCONST_0)
         'D' -> mv.visitInsn(Opcodes.DCONST_0)

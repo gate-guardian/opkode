@@ -1,5 +1,3 @@
-@file:Suppress("TooManyFunctions", "LongParameterList")
-
 package dev.gateguardian.opkode
 
 import dev.gateguardian.opkode.model.AnnotationTarget
@@ -13,19 +11,19 @@ import dev.gateguardian.opkode.model.MethodAccess
 import dev.gateguardian.opkode.model.MethodDescriptor
 import dev.gateguardian.opkode.model.TypeDescriptor
 import dev.gateguardian.opkode.model.requireClassName
-import org.objectweb.asm.ClassVisitor
-import org.objectweb.asm.TypePath
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.TypePath
 
 /**
- * Shared class-level declaration scope for [ClassBuilder], [EnumBuilder], and [RecordBuilder],
- * providing annotations, type annotations, source metadata, enclosing class, nest, and inner-class
- * declarations on an ASM [ClassVisitor].
+ * Shared class-level declaration scope for [ClassBuilder], [EnumBuilder], and [RecordBuilder], providing annotations,
+ * type annotations, source metadata, enclosing class, nest, and inner-class declarations on an ASM [ClassVisitor].
  */
 @BytecodeDsl
-public sealed class ClassDeclarationBuilder protected constructor(
+public sealed class ClassDeclarationBuilder
+protected constructor(
     public val cv: ClassVisitor,
     public val className: InternalName,
     public val version: ClassVersion,
@@ -34,32 +32,24 @@ public sealed class ClassDeclarationBuilder protected constructor(
         className.requireClassName("Class name")
     }
 
-    /**
-     * [TypeDescriptor] of the class currently being declared (`L<className>;`).
-     */
+    /** [TypeDescriptor] of the class currently being declared (`L<className>;`). */
     public val classType: TypeDescriptor
         get() = className.toTypeDescriptor()
 
-    /**
-     * Records source file and optional debug stratum metadata (`visitSource`).
-     */
+    /** Records source file and optional debug stratum metadata (`visitSource`). */
     public fun sourceInfo(
         source: String?,
         debug: String? = null,
     ): Unit = cv.visitSource(source, debug)
 
-    /**
-     * Emits a class-level annotation (`visitAnnotation`).
-     */
+    /** Emits a class-level annotation (`visitAnnotation`). */
     override fun annotation(
         type: InternalName,
         visible: Boolean,
         block: AnnotationBuilder.() -> Unit,
     ): Unit = cv.annotate(type, visible, block)
 
-    /**
-     * Emits a class-level type annotation (`visitTypeAnnotation`).
-     */
+    /** Emits a class-level type annotation (`visitTypeAnnotation`). */
     public fun typeAnnotation(
         target: AnnotationTarget,
         path: TypePath? = null,
@@ -68,9 +58,7 @@ public sealed class ClassDeclarationBuilder protected constructor(
         block: AnnotationBuilder.() -> Unit = {},
     ): Unit = cv.emitTypeAnnotation(target, path, type, visible, block)
 
-    /**
-     * Emits a reified class-level type annotation of annotation class [A].
-     */
+    /** Emits a reified class-level type annotation of annotation class [A]. */
     public inline fun <reified A : Annotation> typeAnnotation(
         target: AnnotationTarget,
         path: TypePath? = null,
@@ -78,17 +66,13 @@ public sealed class ClassDeclarationBuilder protected constructor(
         noinline block: AnnotationBuilder.() -> Unit = {},
     ): Unit = typeAnnotation(target, path, InternalName.of<A>(), visible, block)
 
-    /**
-     * Emits a custom class-level `attribute_info` entry (JVMS §4.7) not modeled by the DSL.
-     */
+    /** Emits a custom class-level `attribute_info` entry (JVMS §4.7) not modeled by the DSL. */
     public fun attribute(
         name: String,
         data: ByteArray,
     ): Unit = cv.visitAttribute(rawAttribute(name, data))
 
-    /**
-     * Records the enclosing class/method of a local or anonymous class (`visitOuterClass`).
-     */
+    /** Records the enclosing class/method of a local or anonymous class (`visitOuterClass`). */
     public fun outerClass(
         owner: InternalName,
         name: String? = null,
@@ -101,25 +85,19 @@ public sealed class ClassDeclarationBuilder protected constructor(
         cv.visitOuterClass(owner.value, name, descriptor?.value)
     }
 
-    /**
-     * Declares a Java 11+ `NestHost` attribute on this class.
-     */
+    /** Declares a Java 11+ `NestHost` attribute on this class. */
     public fun nestHost(host: InternalName): Unit =
         cv.visitNestHost(
-            host.requireClassName("Nest host").also { requireVersion(ClassVersion.Java11, "NestHost") }.value,
+            host.requireClassName("Nest host").also { requireVersion(ClassVersion.Java11, "NestHost") }.value
         )
 
-    /**
-     * Declares a Java 11+ `NestMembers` entry on this class.
-     */
+    /** Declares a Java 11+ `NestMembers` entry on this class. */
     public fun nestMember(member: InternalName): Unit =
         cv.visitNestMember(
-            member.requireClassName("Nest member").also { requireVersion(ClassVersion.Java11, "NestMembers") }.value,
+            member.requireClassName("Nest member").also { requireVersion(ClassVersion.Java11, "NestMembers") }.value
         )
 
-    /**
-     * Records an `InnerClasses` attribute entry (`visitInnerClass`).
-     */
+    /** Records an `InnerClasses` attribute entry (`visitInnerClass`). */
     public fun innerClass(
         name: InternalName,
         outerName: InternalName? = null,
@@ -143,11 +121,10 @@ public sealed class ClassDeclarationBuilder protected constructor(
     }
 }
 
-/**
- * Structured class-definition DSL scope emitting declarations to an ASM [ClassVisitor].
- */
+/** Structured class-definition DSL scope emitting declarations to an ASM [ClassVisitor]. */
 @BytecodeDsl
-public class ClassBuilder internal constructor(
+public class ClassBuilder
+internal constructor(
     cv: ClassVisitor,
     className: InternalName,
     version: ClassVersion,
@@ -158,17 +135,15 @@ public class ClassBuilder internal constructor(
         superName?.requireClassName("Superclass name")
     }
 
-    /**
-     * Declares a Java 15+ `PermittedSubclasses` entry for a `sealed` class or interface.
-     */
+    /** Declares a Java 15+ `PermittedSubclasses` entry for a `sealed` class or interface. */
     public fun permittedSubclass(subclass: InternalName) {
         requireVersion(ClassVersion.Java15, "PermittedSubclasses")
         cv.visitPermittedSubclass(subclass.requireClassName("Permitted subclass").value)
     }
 
     /**
-     * Declares a raw Java 16+ `Record` component metadata entry with optional annotations.
-     * For full component declaration with backing field synthesis use `RecordBuilder.component`.
+     * Declares a raw Java 16+ `Record` component metadata entry with optional annotations. For full component
+     * declaration with backing field synthesis use `RecordBuilder.component`.
      */
     @OptIn(ExperimentalContracts::class)
     public fun recordComponent(
@@ -186,18 +161,14 @@ public class ClassBuilder internal constructor(
         rcv.visitEnd()
     }
 
-    /**
-     * Declares a Java 16+ `Record` component metadata entry of reified type [T].
-     */
+    /** Declares a Java 16+ `Record` component metadata entry of reified type [T]. */
     public inline fun <reified T> recordComponent(
         name: String,
         signature: JvmSignature? = null,
         noinline block: RecordComponentBuilder.() -> Unit = {},
     ): Unit = recordComponent(name, TypeDescriptor.of<T>(), signature, block)
 
-    /**
-     * Declares a field with optional compile-time `ConstantValue` initializer [value] and annotations.
-     */
+    /** Declares a field with optional compile-time `ConstantValue` initializer [value] and annotations. */
     @OptIn(ExperimentalContracts::class)
     public fun field(
         name: String,
@@ -213,7 +184,9 @@ public class ClassBuilder internal constructor(
         val effectiveAccess =
             if (classAccess.isInterface) {
                 access - FieldAccess.Private - FieldAccess.Protected +
-                    FieldAccess.Public + FieldAccess.Static + FieldAccess.Final
+                    FieldAccess.Public +
+                    FieldAccess.Static +
+                    FieldAccess.Final
             } else {
                 access
             }
@@ -221,8 +194,8 @@ public class ClassBuilder internal constructor(
     }
 
     /**
-     * Declares a field of reified type [T] with optional compile-time `ConstantValue` initializer
-     * [value] and annotations.
+     * Declares a field of reified type [T] with optional compile-time `ConstantValue` initializer [value] and
+     * annotations.
      */
     public inline fun <reified T> field(
         name: String,
@@ -232,9 +205,7 @@ public class ClassBuilder internal constructor(
         noinline block: FieldBuilder.() -> Unit = {},
     ): Unit = field(name, TypeDescriptor.of<T>(), access, value, signature, block)
 
-    /**
-     * Declares and implements a concrete method using [MethodBuilder].
-     */
+    /** Declares and implements a concrete method using [MethodBuilder]. */
     @OptIn(ExperimentalContracts::class)
     public fun method(
         name: String,
@@ -248,9 +219,7 @@ public class ClassBuilder internal constructor(
         cv.emitMethod(className, name, descriptor, access, exceptions, signature, body)
     }
 
-    /**
-     * Declares an abstract method without a `Code` attribute, configuring annotations or defaults.
-     */
+    /** Declares an abstract method without a `Code` attribute, configuring annotations or defaults. */
     @OptIn(ExperimentalContracts::class)
     public fun abstractMethod(
         name: String,
@@ -270,9 +239,7 @@ public class ClassBuilder internal constructor(
         mv.visitEnd()
     }
 
-    /**
-     * Declares a `native` method without a `Code` attribute, configuring annotations or parameters.
-     */
+    /** Declares a `native` method without a `Code` attribute, configuring annotations or parameters. */
     @OptIn(ExperimentalContracts::class)
     public fun nativeMethod(
         name: String,
@@ -292,9 +259,7 @@ public class ClassBuilder internal constructor(
         mv.visitEnd()
     }
 
-    /**
-     * Declares and implements a constructor (`<init>`).
-     */
+    /** Declares and implements a constructor (`<init>`). */
     @OptIn(ExperimentalContracts::class)
     public fun constructor(
         descriptor: MethodDescriptor = MethodDescriptor.VoidNoArgs,
@@ -307,9 +272,7 @@ public class ClassBuilder internal constructor(
         method("<init>", descriptor, access, exceptions, signature, body)
     }
 
-    /**
-     * Generates a no-argument constructor delegating directly to `super.<init>()V`.
-     */
+    /** Generates a no-argument constructor delegating directly to `super.<init>()V`. */
     public fun defaultConstructor(access: MethodAccess = MethodAccess.Public) {
         val parent = checkNotNull(superName) { "Cannot generate default constructor without a superclass" }
         constructor(MethodDescriptor.VoidNoArgs, access) {
@@ -319,9 +282,7 @@ public class ClassBuilder internal constructor(
         }
     }
 
-    /**
-     * Declares and implements the static class initializer (`<clinit>`).
-     */
+    /** Declares and implements the static class initializer (`<clinit>`). */
     @OptIn(ExperimentalContracts::class)
     public fun clinit(body: MethodBuilder.() -> Unit) {
         contract { callsInPlace(body, InvocationKind.AT_MOST_ONCE) }

@@ -256,10 +256,31 @@ class ClassAndMethodBuilderSpec :
                         Int::class.javaPrimitiveType,
                         Long::class.javaPrimitiveType,
                         Double::class.javaPrimitiveType,
-                    ).invoke(instance, 3, 10L, 0.5)
+                    )
+                    .invoke(instance, 3, 10L, 0.5)
             result shouldBe 34.5
             clazz.getMethod("scopedReuse", Int::class.javaPrimitiveType).invoke(null, 40) shouldBe 42
             clazz.getMethod("staticNoThis", Int::class.javaPrimitiveType).invoke(null, 9) shouldBe 9
+        }
+
+        test("delegating named parameters and locals reuses their slots and replaces their LVT names") {
+            val bytes =
+                buildClass(InternalName("example/Delegates")) {
+                    method("copy", MethodDescriptor.of(TypeDescriptor.Long, TypeDescriptor.Long)) {
+                        val input by param(0, "original")
+                        val temp by newLocal<Long>("temporary")
+                        val result by temp
+                        load(input)
+                        store(result)
+                        load(result)
+                        returnValue()
+                    }
+                }
+            collectLvt(BytecodeVerifier.verify(bytes), "copy")
+                .shouldContainExactly(
+                    Triple("input", "J", 1),
+                    Triple("result", "J", 3),
+                )
         }
 
         test("MethodVisitor.emitCode populates standalone MethodVisitor") {
@@ -334,14 +355,13 @@ class ClassAndMethodBuilderSpec :
             cw2.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC, "example/NonLocalEmit", null, "java/lang/Object", null)
             val mv2 = cw2.visitMethod(Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC, "noop", "()V", null, null)
             mv2.visitCode()
-            val earlyExitResult =
-                run {
-                    emitWithWrapper(mv2) {
-                        returnVoid()
-                        return@run 99
-                    }
-                    0
+            val earlyExitResult = run {
+                emitWithWrapper(mv2) {
+                    returnVoid()
+                    return@run 99
                 }
+                0
+            }
             mv2.visitMaxs(0, 0)
             mv2.visitEnd()
             cw2.visitEnd()
@@ -378,13 +398,13 @@ class ClassAndMethodBuilderSpec :
                 }
 
             val customHierarchy =
-                (
-                    ClassHierarchyResolver.of(
+                (ClassHierarchyResolver.of(
                         ClassInfo.ofBytes(baseBytes),
                         ClassInfo.ofBytes(leftBytes),
                         ClassInfo.ofBytes(rightBytes),
-                    ) + ClassHierarchyResolver.Default
-                ).cached().toHierarchy()
+                    ) + ClassHierarchyResolver.Default)
+                    .cached()
+                    .toHierarchy()
             customHierarchy.lenient().isLenient.shouldBeTrue()
 
             val userBytes =
@@ -580,9 +600,7 @@ class ClassAndMethodBuilderSpec :
 
             val instance = clazz.getConstructor(Int::class.javaPrimitiveType).newInstance(5)
             clazz.getDeclaredField("value").getInt(instance) shouldBe 5
-            instance.javaClass.superclass
-                .getDeclaredField("base")
-                .getInt(instance) shouldBe 7
+            instance.javaClass.superclass.getDeclaredField("base").getInt(instance) shouldBe 7
 
             shouldThrow<IllegalArgumentException> {
                 emitClass(InternalName("dev/gateguardian/opkode/dsl/test/BadSuperCtorCall")) {
@@ -669,15 +687,9 @@ class ClassAndMethodBuilderSpec :
             clazz.isInterface.shouldBeTrue()
 
             val plain = clazz.getField("PLAIN")
-            java.lang.reflect.Modifier
-                .isPublic(plain.modifiers)
-                .shouldBeTrue()
-            java.lang.reflect.Modifier
-                .isStatic(plain.modifiers)
-                .shouldBeTrue()
-            java.lang.reflect.Modifier
-                .isFinal(plain.modifiers)
-                .shouldBeTrue()
+            java.lang.reflect.Modifier.isPublic(plain.modifiers).shouldBeTrue()
+            java.lang.reflect.Modifier.isStatic(plain.modifiers).shouldBeTrue()
+            java.lang.reflect.Modifier.isFinal(plain.modifiers).shouldBeTrue()
             plain.get(null) shouldBe 42
 
             clazz.getField("ALREADY").get(null) shouldBe 7
@@ -689,34 +701,35 @@ private fun collectLvt(
     methodName: String,
 ): List<Triple<String, String, Int>> {
     val entries = ArrayList<Triple<String, String, Int>>()
-    ClassReader(bytecode).accept(
-        object : ClassVisitor(Opcodes.ASM9) {
-            override fun visitMethod(
-                access: Int,
-                name: String,
-                descriptor: String,
-                signature: String?,
-                exceptions: Array<out String>?,
-            ): MethodVisitor? {
-                if (name != methodName) {
-                    return null
-                }
-                return object : MethodVisitor(Opcodes.ASM9) {
-                    override fun visitLocalVariable(
-                        varName: String,
-                        varDesc: String,
-                        varSig: String?,
-                        start: Label,
-                        end: Label,
-                        index: Int,
-                    ) {
-                        entries += Triple(varName, varDesc, index)
+    ClassReader(bytecode)
+        .accept(
+            object : ClassVisitor(Opcodes.ASM9) {
+                override fun visitMethod(
+                    access: Int,
+                    name: String,
+                    descriptor: String,
+                    signature: String?,
+                    exceptions: Array<out String>?,
+                ): MethodVisitor? {
+                    if (name != methodName) {
+                        return null
+                    }
+                    return object : MethodVisitor(Opcodes.ASM9) {
+                        override fun visitLocalVariable(
+                            varName: String,
+                            varDesc: String,
+                            varSig: String?,
+                            start: Label,
+                            end: Label,
+                            index: Int,
+                        ) {
+                            entries += Triple(varName, varDesc, index)
+                        }
                     }
                 }
-            }
-        },
-        0,
-    )
+            },
+            0,
+        )
     return entries.sortedBy { it.third }
 }
 

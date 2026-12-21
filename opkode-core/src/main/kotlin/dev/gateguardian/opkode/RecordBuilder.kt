@@ -1,5 +1,4 @@
 @file:JvmName("RecordBuilders")
-@file:Suppress("TooManyFunctions", "LongParameterList")
 
 package dev.gateguardian.opkode
 
@@ -15,9 +14,7 @@ import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
-/**
- * Immutable descriptor of a Java 16+ record component declared inside [RecordBuilder].
- */
+/** Immutable descriptor of a Java 16+ record component declared inside [RecordBuilder]. */
 public class RecordComponent(
     public val name: String,
     public val type: TypeDescriptor,
@@ -30,12 +27,7 @@ public class RecordComponent(
 
     override fun equals(other: Any?): Boolean =
         this === other ||
-            (
-                other is RecordComponent &&
-                    name == other.name &&
-                    type == other.type &&
-                    signature == other.signature
-            )
+            (other is RecordComponent && name == other.name && type == other.type && signature == other.signature)
 
     override fun hashCode(): Int {
         var result = name.hashCode()
@@ -48,20 +40,20 @@ public class RecordComponent(
 }
 
 /**
- * DSL scope for generating Java 16+ `record` classes, automatically synthesizing the canonical
- * constructor, component accessors, and `ObjectMethods.bootstrap`-backed `equals`, `hashCode`,
- * and `toString` implementations when not explicitly overridden.
+ * DSL scope for generating Java 16+ `record` classes, automatically synthesizing the canonical constructor, component
+ * accessors, and `ObjectMethods.bootstrap`-backed `equals`, `hashCode`, and `toString` implementations when not
+ * explicitly overridden.
  */
 @BytecodeDsl
-public class RecordBuilder internal constructor(
-    internal val classBuilder: ClassBuilder,
-) : ClassDeclarationBuilder(classBuilder.cv, classBuilder.className, classBuilder.version) {
+@Suppress("TooManyFunctions")
+public class RecordBuilder internal constructor(internal val classBuilder: ClassBuilder) :
+    ClassDeclarationBuilder(classBuilder.cv, classBuilder.className, classBuilder.version) {
     private val components = ArrayList<RecordComponent>()
     private val declaredMethods = HashSet<MethodSignature>()
 
     /**
-     * Declares a record component together with its backing `private final` field.
-     * For raw component metadata without field synthesis use `ClassBuilder.recordComponent`.
+     * Declares a record component together with its backing `private final` field. For raw component metadata without
+     * field synthesis use `ClassBuilder.recordComponent`.
      */
     @OptIn(ExperimentalContracts::class)
     public fun component(
@@ -78,9 +70,7 @@ public class RecordBuilder internal constructor(
         return component
     }
 
-    /**
-     * Declares a record component of reified type [T] together with its backing `private final` field.
-     */
+    /** Declares a record component of reified type [T] together with its backing `private final` field. */
     public inline fun <reified T> component(
         name: String,
         signature: JvmSignature? = null,
@@ -202,12 +192,11 @@ public class RecordBuilder internal constructor(
     private fun synthesizeObjectMethods() {
         val componentNames = components.joinToString(";") { it.name }
         val getterHandles = components.map { Handles.getField(className, it.name, it.type) }
-        val bootstrapArgs =
-            buildList {
-                add(className.toAsmType())
-                add(componentNames)
-                addAll(getterHandles)
-            }
+        val bootstrapArgs = buildList {
+            add(className.toAsmType())
+            add(componentNames)
+            addAll(getterHandles)
+        }
         val selfType = classType
         synthesizeEquals(selfType, bootstrapArgs)
         synthesizeHashCode(selfType, bootstrapArgs)

@@ -1,5 +1,4 @@
 @file:JvmName("EnumBuilders")
-@file:Suppress("TooManyFunctions", "LongParameterList")
 
 package dev.gateguardian.opkode
 
@@ -14,14 +13,13 @@ import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
 /**
- * DSL scope for generating JVM `enum` classes, automatically synthesizing enum constant fields,
- * `$VALUES`, default `(String, Int)V` constructor (when none declared), `<clinit>`, `values()`,
- * and `valueOf(String)`.
+ * DSL scope for generating JVM `enum` classes, automatically synthesizing enum constant fields, `$VALUES`, default
+ * `(String, Int)V` constructor (when none declared), `<clinit>`, `values()`, and `valueOf(String)`.
  */
 @BytecodeDsl
-public class EnumBuilder internal constructor(
-    internal val classBuilder: ClassBuilder,
-) : ClassDeclarationBuilder(classBuilder.cv, classBuilder.className, classBuilder.version) {
+@Suppress("TooManyFunctions")
+public class EnumBuilder internal constructor(internal val classBuilder: ClassBuilder) :
+    ClassDeclarationBuilder(classBuilder.cv, classBuilder.className, classBuilder.version) {
     private class ConstantSpec(
         val name: String,
         val constructorDescriptor: MethodDescriptor,
@@ -39,18 +37,15 @@ public class EnumBuilder internal constructor(
     private val declaredMethods = HashSet<MethodSignature>()
     private val userClinitBlocks = ArrayList<MethodBuilder.() -> Unit>()
 
-    /**
-     * Declares an enum constant constructed with the standard `(String, Int)V` constructor.
-     */
+    /** Declares an enum constant constructed with the standard `(String, Int)V` constructor. */
     public fun constant(
         name: String,
         annotations: FieldBuilder.() -> Unit = {},
     ): Unit = registerConstant(name, DefaultEnumCtorDescriptor, annotations, pushExtraArgs = null)
 
     /**
-     * Declares an enum constant constructed via [constructorDescriptor] (whose first two parameters
-     * must be `(String, Int)` and whose return type must be `V`), pushing any extra constructor
-     * arguments inside [pushExtraArgs].
+     * Declares an enum constant constructed via [constructorDescriptor] (whose first two parameters must be `(String,
+     * Int)` and whose return type must be `V`), pushing any extra constructor arguments inside [pushExtraArgs].
      */
     public fun constant(
         name: String,
@@ -120,8 +115,8 @@ public class EnumBuilder internal constructor(
     }
 
     /**
-     * Appends static initializer logic executed inside `<clinit>` immediately after enum constants
-     * and `$VALUES` are initialized.
+     * Appends static initializer logic executed inside `<clinit>` immediately after enum constants and `$VALUES` are
+     * initialized.
      */
     public fun clinit(body: MethodBuilder.() -> Unit) {
         userClinitBlocks.add(body)

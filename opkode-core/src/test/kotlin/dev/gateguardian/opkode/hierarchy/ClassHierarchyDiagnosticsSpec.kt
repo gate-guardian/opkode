@@ -16,10 +16,10 @@ import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
+import java.io.IOException
 import org.objectweb.asm.ClassReader
 import org.objectweb.asm.Label
 import org.objectweb.asm.Opcodes
-import java.io.IOException
 
 class ClassHierarchyDiagnosticsSpec :
     FunSpec({
@@ -32,12 +32,12 @@ class ClassHierarchyDiagnosticsSpec :
             val brokenSibling = InternalName("example/BrokenSibling")
             val brokenIface = InternalName("example/BrokenIface")
             val partialHierarchy =
-                ClassHierarchyResolver
-                    .of(
+                ClassHierarchyResolver.of(
                         ClassInfo(brokenBase, superName = missing, interfaces = listOf(brokenIface)),
                         ClassInfo(brokenChild, superName = brokenBase),
                         ClassInfo(brokenSibling, superName = InternalName.Object),
-                    ).toHierarchy()
+                    )
+                    .toHierarchy()
 
             hierarchy.isLenient.shouldBeFalse()
             lenientHierarchy.isLenient.shouldBeTrue()
@@ -80,8 +80,9 @@ class ClassHierarchyDiagnosticsSpec :
 
             val ifaceOnlyChild = InternalName("example/IfaceOnlyChild")
             val ifaceOnlyHierarchy =
-                ClassHierarchyResolver
-                    .of(ClassInfo(ifaceOnlyChild, superName = InternalName.Object, interfaces = listOf(brokenIface)))
+                ClassHierarchyResolver.of(
+                        ClassInfo(ifaceOnlyChild, superName = InternalName.Object, interfaces = listOf(brokenIface))
+                    )
                     .toHierarchy()
             val ifaceOnlyEx =
                 shouldThrow<UnresolvedClassException> {
@@ -121,16 +122,14 @@ class ClassHierarchyDiagnosticsSpec :
             // BadClassFileException fails fast even under lenient() unless skipBadClassFiles() is enabled
             val corruptName = InternalName("example/CorruptClass")
             val ioFailName = InternalName("example/IoFailClass")
-            val corruptSource =
-                ClassFileSource { name ->
-                    when (name) {
-                        corruptName -> byteArrayOf(1, 2, 3)
-                        ioFailName -> throw IOException("disk read error")
-                        else -> null
-                    }
+            val corruptSource = ClassFileSource { name ->
+                when (name) {
+                    corruptName -> byteArrayOf(1, 2, 3)
+                    ioFailName -> throw IOException("disk read error")
+                    else -> null
                 }
-            val lenientCorrupt =
-                ClassHierarchyResolver.ofSource(corruptSource, "test.jar").toHierarchy(lenient = true)
+            }
+            val lenientCorrupt = ClassHierarchyResolver.ofSource(corruptSource, "test.jar").toHierarchy(lenient = true)
 
             val badCorrupt = shouldThrow<BadClassFileException> { lenientCorrupt.resolve(corruptName) }
             val resolutionEx: ClassResolutionException = badCorrupt
@@ -148,7 +147,7 @@ class ClassHierarchyDiagnosticsSpec :
 
         test(
             "lenient() and skipBadClassFiles propagate across resolver cache, withSelf, +, " +
-                "and HierarchyClassWriter self registration",
+                "and HierarchyClassWriter self registration"
         ) {
             val missing = InternalName("does/not/Exist")
             val selfInfo = ClassInfo(InternalName("example/SelfBranch"))
@@ -157,32 +156,15 @@ class ClassHierarchyDiagnosticsSpec :
 
             val cachedLenient = baseResolver.cached().toHierarchy().lenient()
             cachedLenient.isLenient.shouldBeTrue()
-            baseResolver
-                .cached(4)
-                .toHierarchy()
-                .lenient()
-                .isLenient
-                .shouldBeTrue()
+            baseResolver.cached(4).toHierarchy().lenient().isLenient.shouldBeTrue()
 
-            val emptyCachedLenient =
-                ClassHierarchyResolver.Empty
-                    .cached()
-                    .toHierarchy()
-                    .lenient()
+            val emptyCachedLenient = ClassHierarchyResolver.Empty.cached().toHierarchy().lenient()
             emptyCachedLenient.isLenient.shouldBeTrue()
             emptyCachedLenient[missing].shouldBeNull()
             emptyCachedLenient.commonSuperClass(missing, InternalName.String) shouldBe InternalName.Object
 
-            base
-                .lenient()
-                .withSelf(selfInfo)
-                .isLenient
-                .shouldBeTrue()
-            ClassHierarchy.Empty
-                .lenient()
-                .withSelf(selfInfo)
-                .isLenient
-                .shouldBeTrue()
+            base.lenient().withSelf(selfInfo).isLenient.shouldBeTrue()
+            ClassHierarchy.Empty.lenient().withSelf(selfInfo).isLenient.shouldBeTrue()
 
             (base + ClassHierarchy.Empty.lenient()).isLenient.shouldBeTrue()
             (base.lenient() + ClassHierarchy.Default).isLenient.shouldBeTrue()
@@ -238,7 +220,7 @@ class ClassHierarchyDiagnosticsSpec :
                     ClassHierarchyResolver.of(
                         ClassInfo(selfBase),
                         ClassInfo(InternalName.Object),
-                    ),
+                    )
                 )
             val selfBytes =
                 HierarchyClassWriter(strictHierarchy).write {

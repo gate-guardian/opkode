@@ -116,11 +116,7 @@ class AccessFlagsSpec :
             field.isStatic.shouldBeTrue()
             field.isFinal.shouldBeTrue()
             field.isPackagePrivate.shouldBeFalse()
-            field
-                .toString()
-                .shouldContain("PRIVATE")
-                .shouldContain("STATIC")
-                .shouldContain("FINAL")
+            field.toString().shouldContain("PRIVATE").shouldContain("STATIC").shouldContain("FINAL")
 
             val pkgField = FieldAccess.Static
             pkgField.isPackagePrivate.shouldBeTrue()

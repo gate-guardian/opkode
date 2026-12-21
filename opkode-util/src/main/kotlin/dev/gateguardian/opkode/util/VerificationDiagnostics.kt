@@ -3,9 +3,7 @@ package dev.gateguardian.opkode.util
 import dev.gateguardian.opkode.model.InternalName
 import dev.gateguardian.opkode.model.MethodDescriptor
 
-/**
- * Pipeline stage at which a [VerificationDiagnostic] was recorded.
- */
+/** Pipeline stage at which a [VerificationDiagnostic] was recorded. */
 public enum class VerificationPhase {
     /** Classfile header parsing or version bounds validation. */
     Header,
@@ -17,9 +15,7 @@ public enum class VerificationPhase {
     DataFlow,
 }
 
-/**
- * Diagnostic item collected by [BytecodeVerifier.diagnose] without aborting on the first failure.
- */
+/** Diagnostic item collected by [BytecodeVerifier.diagnose] without aborting on the first failure. */
 public class VerificationDiagnostic(
     public val phase: VerificationPhase,
     public val message: String,
@@ -31,15 +27,13 @@ public class VerificationDiagnostic(
 ) {
     override fun equals(other: Any?): Boolean =
         this === other ||
-            (
-                other is VerificationDiagnostic &&
-                    phase == other.phase &&
-                    message == other.message &&
-                    owner == other.owner &&
-                    methodName == other.methodName &&
-                    methodDescriptor == other.methodDescriptor &&
-                    instructionIndex == other.instructionIndex
-            )
+            (other is VerificationDiagnostic &&
+                phase == other.phase &&
+                message == other.message &&
+                owner == other.owner &&
+                methodName == other.methodName &&
+                methodDescriptor == other.methodDescriptor &&
+                instructionIndex == other.instructionIndex)
 
     override fun hashCode(): Int {
         var result = phase.hashCode()
@@ -51,12 +45,11 @@ public class VerificationDiagnostic(
         return result
     }
 
-    override fun toString(): String =
-        buildString {
-            append("VerificationDiagnostic(phase=").append(phase)
-            owner?.let { append(", owner=").append(it.value) }
-            methodName?.let { append(", method=").append(it).append(methodDescriptor?.value.orEmpty()) }
-            instructionIndex?.let { append(", insn=").append(it) }
-            append(", message=").append(message).append(')')
-        }
+    override fun toString(): String = buildString {
+        append("VerificationDiagnostic(phase=").append(phase)
+        owner?.let { append(", owner=").append(it.value) }
+        methodName?.let { append(", method=").append(it).append(methodDescriptor?.value.orEmpty()) }
+        instructionIndex?.let { append(", insn=").append(it) }
+        append(", message=").append(message).append(')')
+    }
 }

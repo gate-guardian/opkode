@@ -49,7 +49,7 @@ internal fun openJdkHomeClassPath(jdkHome: Path): ClassPath {
     val effectiveHome =
         resolveEffectiveJdkHome(jdkHome)
             ?: throw IllegalArgumentException(
-                "Directory '$jdkHome' does not contain a recognized JDK layout (lib/modules or lib/rt.jar).",
+                "Directory '$jdkHome' does not contain a recognized JDK layout (lib/modules or lib/rt.jar)."
             )
     if (Files.isRegularFile(effectiveHome.resolve("lib/modules"))) {
         return openModularJdkHome(effectiveHome)
@@ -105,9 +105,10 @@ private fun openLegacyJdk8Home(effectiveHome: Path): ClassPath {
         val iterator = stream.iterator()
         while (iterator.hasNext()) {
             val candidate = iterator.next()
-            if (Files.isRegularFile(candidate) &&
-                candidate.fileName.toString().endsWith(".jar", ignoreCase = true) &&
-                candidate != rtJar
+            if (
+                Files.isRegularFile(candidate) &&
+                    candidate.fileName.toString().endsWith(".jar", ignoreCase = true) &&
+                    candidate != rtJar
             ) {
                 extraJars.add(candidate)
             }
@@ -123,9 +124,10 @@ private class JrtClassPath(
     private val ownsFileSystem: Boolean,
     private val ownedClassLoader: Closeable?,
 ) : ClassPath {
-    private val cachedEntries: Set<InternalName> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        collectJrtEntries(fs)
-    }
+    private val cachedEntries: Set<InternalName> by
+        lazy(LazyThreadSafetyMode.PUBLICATION) {
+            collectJrtEntries(fs)
+        }
 
     override fun readBytes(name: InternalName): ByteArray? =
         when {

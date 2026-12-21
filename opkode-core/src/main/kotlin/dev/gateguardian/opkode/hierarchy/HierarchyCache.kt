@@ -13,9 +13,7 @@ private const val LRU_LOAD_FACTOR: Float = 0.75f
  * Implementations decide concurrency, eviction, and whether `null` (miss) results are cached.
  */
 public fun interface HierarchyCache {
-    /**
-     * Returns the cached [ClassInfo] for [name], or computes it via [loader].
-     */
+    /** Returns the cached [ClassInfo] for [name], or computes it via [loader]. */
     public fun getOrPut(
         name: InternalName,
         loader: (InternalName) -> ClassInfo?,
@@ -23,14 +21,14 @@ public fun interface HierarchyCache {
 
     public companion object {
         /**
-         * Creates an unbounded thread-safe [HierarchyCache] backed by a [ConcurrentHashMap] that
-         * caches both hits and misses.
+         * Creates an unbounded thread-safe [HierarchyCache] backed by a [ConcurrentHashMap] that caches both hits and
+         * misses.
          */
         public fun unbounded(): HierarchyCache = UnboundedHierarchyCache()
 
         /**
-         * Creates a thread-safe bounded LRU [HierarchyCache] retaining at most [maxEntries] entries
-         * (including cached misses). Does not hold internal locks while invoking `loader`.
+         * Creates a thread-safe bounded LRU [HierarchyCache] retaining at most [maxEntries] entries (including cached
+         * misses). Does not hold internal locks while invoking `loader`.
          */
         public fun lru(maxEntries: Int): HierarchyCache {
             require(maxEntries > 0) { "LRU cache maxEntries must be > 0, got $maxEntries" }
@@ -56,9 +54,7 @@ private class UnboundedHierarchyCache : HierarchyCache {
     }
 }
 
-private class LruHierarchyCache(
-    private val maxEntries: Int,
-) : HierarchyCache {
+private class LruHierarchyCache(private val maxEntries: Int) : HierarchyCache {
     private val lock = Any()
     private val cache =
         object : LinkedHashMap<InternalName, Any>(LRU_INITIAL_CAPACITY, LRU_LOAD_FACTOR, true) {

@@ -32,11 +32,9 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import org.objectweb.asm.ClassWriter
-import org.objectweb.asm.Opcodes
 import org.objectweb.asm.tree.AnnotationNode
 import org.objectweb.asm.tree.ClassNode
 import org.objectweb.asm.tree.FieldInsnNode
-import org.objectweb.asm.tree.FieldNode
 import org.objectweb.asm.tree.MethodInsnNode
 import org.objectweb.asm.tree.RecordComponentNode
 import org.objectweb.asm.tree.TypeInsnNode
@@ -89,18 +87,13 @@ class GraphAndAnnotationsSpec :
             source.readClassNode(baseName)?.internalName shouldBe baseName
             source.readClassNode(dogName).shouldBeNull()
 
-            val tempDir =
-                java.nio.file.Files
-                    .createTempDirectory("opkode-tree-cp")
+            val tempDir = java.nio.file.Files.createTempDirectory("opkode-tree-cp")
             try {
                 val basePath = tempDir.resolve("${baseName.value}.class")
                 val dogPath = tempDir.resolve("${dogName.value}.class")
-                java.nio.file.Files
-                    .createDirectories(basePath.parent)
-                java.nio.file.Files
-                    .write(basePath, baseBytes)
-                java.nio.file.Files
-                    .write(dogPath, dogBytes)
+                java.nio.file.Files.createDirectories(basePath.parent)
+                java.nio.file.Files.write(basePath, baseBytes)
+                java.nio.file.Files.write(dogPath, dogBytes)
                 ClassPath.ofDirectory(tempDir).use { cp ->
                     val walked = ArrayList<InternalName>()
                     cp.forEachClassNode { walked.add(it.internalName) }
@@ -132,29 +125,13 @@ class GraphAndAnnotationsSpec :
                     returnValue(TypeDescriptor.String)
                 }
             pickMethod.isConstructor.shouldBeFalse()
-            hostNode
-                .findConstructors()
-                .single()
-                .isConstructor
-                .shouldBeTrue()
-            hostNode
-                .findClinit()
-                .shouldNotBeNull()
-                .isClinit
-                .shouldBeTrue()
+            hostNode.findConstructors().single().isConstructor.shouldBeTrue()
+            hostNode.findClinit().shouldNotBeNull().isClinit.shouldBeTrue()
             hostNode.findMethods("pick") shouldHaveSize 1
 
-            val newNode =
-                pickMethod.instructions
-                    .realInsns()
-                    .filterIsInstance<TypeInsnNode>()
-                    .first()
+            val newNode = pickMethod.instructions.realInsns().filterIsInstance<TypeInsnNode>().first()
             newNode.internalName shouldBe dogName
-            val callNode =
-                pickMethod.instructions
-                    .realInsns()
-                    .filterIsInstance<MethodInsnNode>()
-                    .last()
+            val callNode = pickMethod.instructions.realInsns().filterIsInstance<MethodInsnNode>().last()
             callNode.methodRef shouldBe
                 MethodRef(baseName, "speak", MethodDescriptor.of(TypeDescriptor.String), isInterface = false)
 
@@ -163,12 +140,13 @@ class GraphAndAnnotationsSpec :
             BytecodeVerifier.verify(baseNode.toByteArray())
 
             val loaded =
-                InMemoryClassLoader().loadAll(
-                    baseNode.toByteArray(hierarchy),
-                    dogNode.toByteArray(hierarchy),
-                    catNode.toByteArray(hierarchy),
-                    hostBytes,
-                )
+                InMemoryClassLoader()
+                    .loadAll(
+                        baseNode.toByteArray(hierarchy),
+                        dogNode.toByteArray(hierarchy),
+                        catNode.toByteArray(hierarchy),
+                        hostBytes,
+                    )
             val hostCls = loaded.getValue(hostName.binaryName)
             hostCls.getMethod("pick", Boolean::class.javaPrimitiveType).invoke(null, true) shouldBe "woof"
             hostCls.getMethod("pick", Boolean::class.javaPrimitiveType).invoke(null, false) shouldBe "meow"
@@ -235,11 +213,7 @@ class GraphAndAnnotationsSpec :
 
             val ann = parsed.findAnnotation(InternalName("example/Marker")).shouldNotBeNull()
             ann.internalName shouldBe markerAnn
-            ann
-                .valuesMap()
-                .keys
-                .contains("enabled")
-                .shouldBeTrue()
+            ann.valuesMap().keys.contains("enabled").shouldBeTrue()
             ann.getTyped<Boolean>("enabled") shouldBe true
             ann.getTyped<Int>("count") shouldBe 42
             ann.getTyped<Long>("big") shouldBe 999L
@@ -252,10 +226,11 @@ class GraphAndAnnotationsSpec :
             ann.getTyped<IntArray>("nums")!!.toList().shouldContainExactly(1, 2, 3)
             ann.getTypedList<String>("tags").shouldContainExactly("a", "b")
             ann.getTypedList<TypeDescriptor>("types").shouldContainExactly(TypeDescriptor.Int, TypeDescriptor.String)
-            ann.getTypedList<EnumConstant>("modes").shouldContainExactly(
-                EnumConstant(enumType, "SAFE"),
-                EnumConstant(enumType, "FAST"),
-            )
+            ann.getTypedList<EnumConstant>("modes")
+                .shouldContainExactly(
+                    EnumConstant(enumType, "SAFE"),
+                    EnumConstant(enumType, "FAST"),
+                )
             ann.getTypedList<AnnotationNode>("items")?.map { it.getTyped<String>() }.shouldContainExactly("item1")
 
             // Mutate and remove attributes
@@ -310,11 +285,7 @@ class GraphAndAnnotationsSpec :
 
             val accessor = cn.findMethod("id").shouldNotBeNull()
             accessor.methodAccess = MethodAccess.Public
-            val getFieldInsn =
-                accessor.instructions
-                    .realInsns()
-                    .filterIsInstance<FieldInsnNode>()
-                    .single()
+            val getFieldInsn = accessor.instructions.realInsns().filterIsInstance<FieldInsnNode>().single()
             getFieldInsn.fieldRef shouldBe FieldRef(cn.internalName, "id", TypeDescriptor.Int)
 
             val rc: RecordComponentNode = cn.recordComponents.single()
@@ -323,10 +294,7 @@ class GraphAndAnnotationsSpec :
             val serialized = BytecodeVerifier.verify(cn)
             val parsed = serialized.toClassNode()
             parsed.findField("id")?.findAnnotation(tagAnn)?.getTyped<String>() shouldBe "field-tag"
-            parsed.recordComponents
-                .single()
-                .findAnnotation(tagAnn)
-                ?.getTyped<String>() shouldBe "component-tag"
+            parsed.recordComponents.single().findAnnotation(tagAnn)?.getTyped<String>() shouldBe "component-tag"
 
             val annNode =
                 buildAnnotationNode(InternalName("example/SafeLists")) {

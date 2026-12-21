@@ -185,7 +185,7 @@ val pointBytes = writer.toByteArray()
 | **Descriptors & Versions** | `name<T>()` for internal names, `type<T>()` for descriptors, `classType<T> { ... }` for generic class signatures, `InternalName`, `TypeDescriptor`, `MethodDescriptor` (`methodDescriptor { param<Int>(); returns<String>() }`, `MethodDescriptor.of<R>()`, `void(...)`), `ClassValue`-cached `of(...)`, bidirectional primitive/wrapper mapping (`boxedInternalNameOrNull`, `boxedTypeOrNull`, `unboxedTypeOrNull`), `TypeKind` (`isSubword`, `wrapperInternalName`), `ClassVersion` (with preview bit support), destructurable `FieldRef` & `MethodRef`, and pure `remap` / `remapConstant` helpers. |
 | **Isolated Access Flags** | Location-specific `ClassAccess`, `InnerClassAccess`, `FieldAccess`, `MethodAccess`, `ParameterAccess`, `ModuleAccess`, `ModuleRequireAccess`, and `ModulePackageAccess` sets with scope DSL (`MethodAccess { Public + Static }`). |
 | **Class & Member DSL** | Streaming `ClassVisitor.emit*` / `emitMethod` / `emitField` adapters and `MethodVisitor.emitCode`, plus `ByteArray`-returning `buildClass` / `buildInterface` / `buildEnum` / `buildRecord` / `buildAnnotation` / `buildModule` entries (auto `COMPUTE_FRAMES` + self-registration) and `buildClasses(hierarchy) { declare; build* }` batch emission, with classfile-version gating for version-locked attributes (`nestHost`/`nestMember`, `permittedSubclass`, `recordComponent`, generic signatures, enums, annotations) and JVMS-normalized interface fields (`dev.gateguardian.opkode`). |
-| **Structured `CodeEmitter`** | `MethodVisitor.emit` fragment emitter, `by param(i)` / `by newLocal<T>()` LVT-aware delegates, scoped `withLocal`, `reified` ops (`add<T>()`, `convertPrimitive<From, To>()`, `box<T>()`, exact `unbox<T>()` vs `unboxNumber<T>()`, `construct<T>()`, `invokeVirtual<Owner>()`), `returnValue()` / `returnNull` / `returnDefault`, `invokeSuperConstructor`, `ifThen` / `ifThenElse`, `jumpIfCompare` (`Comparison`), `Any`-keyed `label`/`markLabel`, raw `localVariable` LVT escape hatch, plus legacy `jsr`/`ret`, `whileLoop` / `doWhileLoop` / `loop`, escapable `block { exit -> }`, `intSwitch`, low-level `tableSwitch` / `lookupSwitch`, single-block `tryCatch` (with multi-type `catch(listOf(...))` shared handlers and javac-style duplicated `finally`), and explicit `frame(listOf(...))` / `appendFrame` / `chopFrame` / `sameFrame` helpers. |
+| **Structured `CodeEmitter`** | `MethodVisitor.emit` fragment emitter, `by param(i)` / `by newLocal<T>()` LVT-aware delegates, scoped `withLocal`, `reified` ops (`add<T>()`, `convertPrimitive<From, To>()`, `box<T>()`, exact `unbox<T>()` vs `unboxNumber<T>()`, `construct<T>()`, `invokeVirtual<Owner>()`), `returnValue()` / `returnNull` / `returnDefault`, `invokeSuperConstructor`, `ifThen` / `ifThenElse`, `jumpIfCompare` (`Comparison`), `Any`-keyed `label`/`markLabel`, `rawLocalVariable` LVT escape hatch, plus legacy `jsr`/`ret`, `whileLoop` / `doWhileLoop` / `loop`, escapable `block { exit -> }`, `intSwitch`, low-level `tableSwitch` / `lookupSwitch`, single-block `tryCatch` (with multi-type `catch(listOf(...))` shared handlers and javac-style duplicated `finally`), and explicit `frame(listOf(...))` / `appendFrame` / `chopFrame` / `sameFrame` helpers. |
 | **Dynamic & Annotations** | Typed `Handles`, `BootstrapMethods`, `invokeDynamic`, `lambda`, `stringConcat`, `constantDynamic`, unified `AnnotationBuilder` (`this["k"] = v`, `annotation<A>`, `array(...)`, type & parameter annotations), and `typePath` (`dev.gateguardian.opkode.model`). |
 | **Classpath (`opkode-core`)** | `ClassFileSource` and `Closeable` `ClassPath` (`of`, `ofDirectory`, `ofJar` with Multi-Release JAR support, `ofJmod`, `ofJrt`, `ofJdkHome`, `ofJdkRelease` for `ct.sym`, `entries()`) (`dev.gateguardian.opkode.classpath`). |
 | **Hierarchy Resolution (`opkode-core`)** | Layered `ClassHierarchyResolver` (`Empty`, `Default`, `of`, `of(interfaces, superClasses)`, `ofSource`, `ofBytes`, `ofStream`, `ofClassLoader`, `+`, `withSelf`, `map`, `cached()`, `cached(maxEntries)`, `cached(HierarchyCache)`), `ClassHierarchy` (`lenient()`, `strict()`, `skipBadClassFiles()`, `isSubtypeOf`, `commonSuperClass`, `superclassChain`, `allInterfaces`, `superTypes`), `ClassInfo`, and `HierarchyClassWriter` (`write`, `asSelfRegisteringVisitor()`, `ClassReader`) (`dev.gateguardian.opkode.hierarchy`). |
@@ -195,34 +195,25 @@ val pointBytes = writer.toByteArray()
 `opkode-tree` bridges `ByteArray`, `ClassNode`, and `CodeEmitter` for safe inspection and bytecode patching. `MethodNode.rewriteAllMatches` enforces `MatchBoundary.BasicBlock` and `RangePreservation.LabelsAndFrames` by default so peephole rewrites never accidentally cross jump targets, stack frames, or `try`/`catch` boundaries.
 
 ```kotlin
-import dev.gateguardian.opkode.add
-import dev.gateguardian.opkode.tree.findMethod
 import dev.gateguardian.opkode.tree.insnPattern
-import dev.gateguardian.opkode.tree.intConstantOrNull
-import dev.gateguardian.opkode.tree.rewriteAllMatches
-import dev.gateguardian.opkode.tree.toByteArray
-import dev.gateguardian.opkode.tree.toClassNode
+import dev.gateguardian.opkode.tree.modifyMethod
+import dev.gateguardian.opkode.tree.removeAllMatches
+import dev.gateguardian.opkode.tree.transform
 import org.objectweb.asm.Opcodes
 
-val addConstPattern = insnPattern {
-    capture("rhs") { intConstant() }
+val addZero = insnPattern {
+    opcode(Opcodes.ICONST_0)
     opcode(Opcodes.IADD)
 }
 
-val classNode = originalBytes.toClassNode()
-val method = classNode.findMethod("compute")!!
-
-method.rewriteAllMatches(addConstPattern) { match ->
-    val delta = match["rhs"].intConstantOrNull()!!
-    if (delta != 0) {
-        push(delta)
-        add<Int>()
+val transformedBytes = originalBytes.transform {
+    modifyMethod("compute") {
+        removeAllMatches(addZero)
     }
-    // Emitting nothing when delta == 0 removes redundant `ICONST_0; IADD` while preserving labels/frames
 }
-
-val transformedBytes = classNode.toByteArray()
 ```
+
+`transform` requires Java 6+ classfiles and recomputes stack-map frames using the supplied hierarchy. Use `toClassNode()` and an explicit writer for older classes or legacy JSR/RET bytecode. `modifyMethod` throws `NoSuchElementException` for a missing method and requires a descriptor for overloads. `removeAllMatches` returns the number of non-overlapping matches removed.
 
 | Area | Key Capabilities |
 | :--- | :--- |
@@ -319,7 +310,7 @@ flowchart TD
 # Enable local Git hooks (Conventional Commits + pre-push Spotless check)
 ./gradlew installGitHooks
 
-# Run unit tests, Spotless (ktlint), and Detekt
+# Run unit tests, Spotless (ktfmt), and Detekt
 ./gradlew check
 
 # Run check + aggregated Dokka HTML docs + aggregated Kover XML coverage

@@ -9,8 +9,7 @@ import kotlin.contracts.InvocationKind.EXACTLY_ONCE
 import kotlin.contracts.contract
 
 /**
- * Builds a `ClassTypeSignature` — DSL scope behind `classType(name) {}`, also reused for
- * inner-class suffix segments.
+ * Builds a `ClassTypeSignature` — DSL scope behind `classType(name) {}`, also reused for inner-class suffix segments.
  */
 @BytecodeDsl
 public class ClassTypeSignatureBuilder {
@@ -56,14 +55,9 @@ public class ClassTypeSignatureBuilder {
     }
 }
 
-/**
- * Builds one type-parameter declaration (`T:bound:ifaceBound...`) inside a class or method
- * signature's `<...>`.
- */
+/** Builds one type-parameter declaration (`T:bound:ifaceBound...`) inside a class or method signature's `<...>`. */
 @BytecodeDsl
-public class TypeParameterBuilder(
-    private val name: String,
-) {
+public class TypeParameterBuilder(private val name: String) {
     private var classBound: TypeSignature.Reference? = null
     private val interfaceBounds = mutableListOf<TypeSignature.Reference>()
 
@@ -105,9 +99,7 @@ public class TypeParameterBuilder(
     }
 }
 
-/**
- * Builds a `ClassSignature` (`<params>Superclass Interfaces...`).
- */
+/** Builds a `ClassSignature` (`<params>Superclass Interfaces...`). */
 @BytecodeDsl
 public class ClassSignatureBuilder {
     private val typeParameters = mutableListOf<TypeParameterBuilder>()
@@ -153,22 +145,24 @@ public class ClassSignatureBuilder {
         superinterfaces += classType(name, block)
     }
 
-    internal fun emit(): JvmSignature {
-        val out = StringBuilder()
-        if (typeParameters.isNotEmpty()) {
-            out.append('<')
-            typeParameters.forEach { it.emit(out) }
-            out.append('>')
-        }
-        superclass.emitTo(out)
-        superinterfaces.forEach { it.emitTo(out) }
-        return JvmSignature(out.toString())
-    }
+    internal fun build(): JvmSignature =
+        JvmSignature(
+            buildString {
+                appendTypeParameters(typeParameters)
+                superclass.emitTo(this)
+                superinterfaces.forEach { it.emitTo(this) }
+            }
+        )
 }
 
-/**
- * Builds a `MethodSignature` (`<params>(args)Result^Throws...`).
- */
+private fun StringBuilder.appendTypeParameters(parameters: List<TypeParameterBuilder>) {
+    if (parameters.isEmpty()) return
+    append('<')
+    parameters.forEach { it.emit(this) }
+    append('>')
+}
+
+/** Builds a `MethodSignature` (`<params>(args)Result^Throws...`). */
 @BytecodeDsl
 public class MethodSignatureBuilder {
     private val typeParameters = mutableListOf<TypeParameterBuilder>()
@@ -236,36 +230,32 @@ public class MethodSignatureBuilder {
         throwsTypes += TypeSignature.ClassType(name)
     }
 
-    internal fun emit(): JvmSignature {
-        val out = StringBuilder()
-        if (typeParameters.isNotEmpty()) {
-            out.append('<')
-            typeParameters.forEach { it.emit(out) }
-            out.append('>')
-        }
-        out.append('(')
-        parameters.forEach { it.emitTo(out) }
-        out.append(')')
-        result?.emitTo(out) ?: out.append('V')
-        for (type in throwsTypes) {
-            out.append('^')
-            type.emitTo(out)
-        }
-        return JvmSignature(out.toString())
-    }
+    internal fun build(): JvmSignature =
+        JvmSignature(
+            buildString {
+                appendTypeParameters(typeParameters)
+                append('(')
+                parameters.forEach { it.emitTo(this) }
+                append(')')
+                result?.emitTo(this) ?: append('V')
+                for (type in throwsTypes) {
+                    append('^')
+                    type.emitTo(this)
+                }
+            }
+        )
 }
 
 /**
- * Builds a `ClassSignature` for `signature` parameters of `buildClass`/`emitClass`/field/method
- * DSL functions.
+ * Builds the generic signature of a class or interface.
  *
  * ```
- * signature = classSignature {
+ * val signature = classSignature {
  *     typeParameter("T") {
- *         classBound(InternalName.Number)
+ *         classBound(name<Number>())
  *     }
- *     superclass(InternalName.ArrayList) { argument("T") }
- *     superinterface(InternalName.List) { argument("T") }
+ *     superclass(name<ArrayList<*>>()) { argument("T") }
+ *     superinterface(name<List<*>>()) { argument("T") }
  * }
  * // → "<T:Ljava/lang/Number;>Ljava/util/ArrayList<TT;>;Ljava/util/List<TT;>;"
  * ```
@@ -274,32 +264,25 @@ public fun classSignature(block: ClassSignatureBuilder.() -> Unit): JvmSignature
     contract { callsInPlace(block, EXACTLY_ONCE) }
     val b = ClassSignatureBuilder()
     b.block()
-    return b.emit()
+    return b.build()
 }
 
-/**
- * Builds a `MethodSignature` for `signature` parameters of method DSL functions.
- */
+/** Builds a `MethodSignature` for `signature` parameters of method DSL functions. */
 public fun methodSignature(block: MethodSignatureBuilder.() -> Unit): JvmSignature {
     contract { callsInPlace(block, EXACTLY_ONCE) }
     val b = MethodSignatureBuilder()
     b.block()
-    return b.emit()
+    return b.build()
 }
 
-/**
- * Builds a `FieldSignature` (a single `ReferenceTypeSignature`) for `signature` parameters of
- * field DSL functions.
- */
+/** Builds a `FieldSignature` (a single `ReferenceTypeSignature`) for `signature` parameters of field DSL functions. */
 public fun fieldSignature(type: TypeSignature.Reference): JvmSignature {
     val out = StringBuilder()
     type.emitTo(out)
     return JvmSignature(out.toString())
 }
 
-/**
- * A class type signature — the canonical `ReferenceTypeSignature` constructor.
- */
+/** A class type signature — the canonical `ReferenceTypeSignature` constructor. */
 public fun classType(
     name: InternalName,
     block: ClassTypeSignatureBuilder.() -> Unit = {},
@@ -312,25 +295,19 @@ public fun classType(
 
 /** Uses the raw class of [T] as the owner and declares its type arguments in [block]. */
 public inline fun <reified T : Any> classType(
-    noinline block: ClassTypeSignatureBuilder.() -> Unit = {},
+    noinline block: ClassTypeSignatureBuilder.() -> Unit = {}
 ): TypeSignature.ClassType {
     contract { callsInPlace(block, EXACTLY_ONCE) }
     return classType(name<T>(), block)
 }
 
-/**
- * A `TypeVariableSignature` reference (`T`).
- */
+/** A `TypeVariableSignature` reference (`T`). */
 public fun typeVariable(name: String): TypeSignature.TypeVariable = TypeSignature.TypeVariable(name)
 
-/**
- * An `ArrayTypeSignature` (`[elem`).
- */
+/** An `ArrayTypeSignature` (`[elem`). */
 public fun TypeSignature.arrayOf(): TypeSignature.Array = TypeSignature.Array(this)
 
-/**
- * A `BaseType` — non-void primitive descriptor.
- */
+/** A `BaseType` — non-void primitive descriptor. */
 public fun primitive(descriptor: TypeDescriptor): TypeSignature.Primitive = TypeSignature.Primitive(descriptor)
 
 private fun TypeDescriptor.toTypeSignature(): TypeSignature =

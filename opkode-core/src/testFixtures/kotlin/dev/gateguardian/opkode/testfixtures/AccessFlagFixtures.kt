@@ -4,8 +4,8 @@ import org.objectweb.asm.ClassWriter
 import org.objectweb.asm.Opcodes
 
 /**
- * Classfile fixtures covering overlapping JVM access flags (`ACC_VOLATILE` vs `ACC_BRIDGE`),
- * compile-time constant fields, always-throwing methods, and trivial vs non-trivial `<clinit>`.
+ * Classfile fixtures covering overlapping JVM access flags (`ACC_VOLATILE` vs `ACC_BRIDGE`), compile-time constant
+ * fields, always-throwing methods, and trivial vs non-trivial `<clinit>`.
  */
 object AccessFlagFixtures {
     const val FIELD_FLAGS_SAMPLE: String = "dev/gateguardian/opkode/fixtures/flags/FieldFlagsSample"
@@ -14,8 +14,8 @@ object AccessFlagFixtures {
     const val TRIVIAL_CLINIT_SAMPLE: String = "dev/gateguardian/opkode/fixtures/flags/TrivialClinitSample"
 
     /**
-     * Generates a class declaring `public volatile` (`0x0040`), public/private `ConstantValue` fields,
-     * and a `public static final Object` field initialized dynamically in `<clinit>`.
+     * Generates a class declaring `public volatile` (`0x0040`), public/private `ConstantValue` fields, and a `public
+     * static final Object` field initialized dynamically in `<clinit>`.
      */
     fun fieldFlagsClass(internalName: String = FIELD_FLAGS_SAMPLE): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES)
@@ -23,38 +23,38 @@ object AccessFlagFixtures {
         emitDefaultConstructor(cw, "java/lang/Object")
 
         cw.visitField(Opcodes.ACC_PUBLIC or Opcodes.ACC_VOLATILE, "volatileCounter", "I", null, null).visitEnd()
-        cw
-            .visitField(
+        cw.visitField(
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
                 "PUBLIC_CONST_INT",
                 "I",
                 null,
                 42,
-            ).visitEnd()
-        cw
-            .visitField(
+            )
+            .visitEnd()
+        cw.visitField(
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
                 "PUBLIC_CONST_STR",
                 "Ljava/lang/String;",
                 null,
                 "opkode",
-            ).visitEnd()
-        cw
-            .visitField(
+            )
+            .visitEnd()
+        cw.visitField(
                 Opcodes.ACC_PRIVATE or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
                 "PRIVATE_CONST_INT",
                 "I",
                 null,
                 7,
-            ).visitEnd()
-        cw
-            .visitField(
+            )
+            .visitEnd()
+        cw.visitField(
                 Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC or Opcodes.ACC_FINAL,
                 "NON_COMPILE_CONST",
                 "Ljava/lang/Object;",
                 null,
                 null,
-            ).visitEnd()
+            )
+            .visitEnd()
 
         val clinit = cw.visitMethod(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null)
         clinit.visitCode()
@@ -70,9 +70,7 @@ object AccessFlagFixtures {
         return cw.toByteArray()
     }
 
-    /**
-     * Generates an open base class with `public Object value()` for bridge-method subclassing.
-     */
+    /** Generates an open base class with `public Object value()` for bridge-method subclassing. */
     fun genericBaseClass(internalName: String = GENERIC_BOX): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES)
         cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)
@@ -145,9 +143,7 @@ object AccessFlagFixtures {
         return cw.toByteArray()
     }
 
-    /**
-     * Generates a class with a trivial no-op `<clinit>` (`RETURN` only).
-     */
+    /** Generates a class with a trivial no-op `<clinit>` (`RETURN` only). */
     fun trivialClinitClass(internalName: String = TRIVIAL_CLINIT_SAMPLE): ByteArray {
         val cw = ClassWriter(ClassWriter.COMPUTE_FRAMES)
         cw.visit(Opcodes.V1_8, Opcodes.ACC_PUBLIC or Opcodes.ACC_SUPER, internalName, null, "java/lang/Object", null)

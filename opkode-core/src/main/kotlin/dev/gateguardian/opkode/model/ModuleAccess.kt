@@ -2,13 +2,9 @@ package dev.gateguardian.opkode.model
 
 import org.objectweb.asm.Opcodes
 
-/**
- * Typed wrapper around JVM `Module` declaration flags (JVMS §4.7.25).
- */
+/** Typed wrapper around JVM `Module` declaration flags (JVMS §4.7.25). */
 @JvmInline
-public value class ModuleAccess(
-    public val raw: Int,
-) {
+public value class ModuleAccess(public val raw: Int) {
     public val isOpen: Boolean
         get() = raw.hasAll(Opcodes.ACC_OPEN)
 
@@ -18,34 +14,22 @@ public value class ModuleAccess(
     public val isMandated: Boolean
         get() = raw.hasAll(Opcodes.ACC_MANDATED)
 
-    /**
-     * Combines these flags with [other] (bitwise OR).
-     */
+    /** Combines these flags with [other] (bitwise OR). */
     public operator fun plus(other: ModuleAccess): ModuleAccess = ModuleAccess(raw or other.raw)
 
-    /**
-     * Returns these flags without [other]'s bits.
-     */
+    /** Returns these flags without [other]'s bits. */
     public operator fun minus(other: ModuleAccess): ModuleAccess = ModuleAccess(raw and other.raw.inv())
 
-    /**
-     * Checks whether all bits of [flag] are set.
-     */
+    /** Checks whether all bits of [flag] are set. */
     public operator fun contains(flag: ModuleAccess): Boolean = raw.hasAll(flag.raw)
 
-    /**
-     * Checks whether all of [flags] are set.
-     */
+    /** Checks whether all of [flags] are set. */
     public fun hasAll(flags: ModuleAccess): Boolean = raw.hasAll(flags.raw)
 
-    /**
-     * Checks whether any of [flags] is set.
-     */
+    /** Checks whether any of [flags] is set. */
     public fun hasAny(flags: ModuleAccess): Boolean = raw.hasAny(flags.raw)
 
-    /**
-     * Checks whether none of [flags] is set.
-     */
+    /** Checks whether none of [flags] is set. */
     public fun hasNone(flags: ModuleAccess): Boolean = raw.hasNone(flags.raw)
 
     override fun toString(): String = formatAccessFlags("ModuleAccess", raw, MODULE_FLAGS)
@@ -56,9 +40,7 @@ public value class ModuleAccess(
         public val Synthetic: ModuleAccess = ModuleAccess(Opcodes.ACC_SYNTHETIC)
         public val Mandated: ModuleAccess = ModuleAccess(Opcodes.ACC_MANDATED)
 
-        /**
-         * Builds flags by composing the companion constants, e.g. `ModuleAccess { Open + Synthetic }`.
-         */
+        /** Builds flags by composing the companion constants, e.g. `ModuleAccess { Open + Synthetic }`. */
         public inline operator fun invoke(block: Companion.() -> ModuleAccess): ModuleAccess = block()
     }
 }
@@ -70,48 +52,32 @@ private val MODULE_FLAGS: List<AccessFlag> =
         AccessFlag.MANDATED,
     )
 
-/**
- * Typed wrapper around JVM `Module.exports` and `Module.opens` directive flags (JVMS §4.7.25).
- */
+/** Typed wrapper around JVM `Module.exports` and `Module.opens` directive flags (JVMS §4.7.25). */
 @JvmInline
-public value class ModulePackageAccess(
-    public val raw: Int,
-) {
+public value class ModulePackageAccess(public val raw: Int) {
     public val isSynthetic: Boolean
         get() = raw.hasAll(Opcodes.ACC_SYNTHETIC)
 
     public val isMandated: Boolean
         get() = raw.hasAll(Opcodes.ACC_MANDATED)
 
-    /**
-     * Combines these flags with [other] (bitwise OR).
-     */
+    /** Combines these flags with [other] (bitwise OR). */
     public operator fun plus(other: ModulePackageAccess): ModulePackageAccess = ModulePackageAccess(raw or other.raw)
 
-    /**
-     * Returns these flags without [other]'s bits.
-     */
+    /** Returns these flags without [other]'s bits. */
     public operator fun minus(other: ModulePackageAccess): ModulePackageAccess =
         ModulePackageAccess(raw and other.raw.inv())
 
-    /**
-     * Checks whether all bits of [flag] are set.
-     */
+    /** Checks whether all bits of [flag] are set. */
     public operator fun contains(flag: ModulePackageAccess): Boolean = raw.hasAll(flag.raw)
 
-    /**
-     * Checks whether all of [flags] are set.
-     */
+    /** Checks whether all of [flags] are set. */
     public fun hasAll(flags: ModulePackageAccess): Boolean = raw.hasAll(flags.raw)
 
-    /**
-     * Checks whether any of [flags] is set.
-     */
+    /** Checks whether any of [flags] is set. */
     public fun hasAny(flags: ModulePackageAccess): Boolean = raw.hasAny(flags.raw)
 
-    /**
-     * Checks whether none of [flags] is set.
-     */
+    /** Checks whether none of [flags] is set. */
     public fun hasNone(flags: ModulePackageAccess): Boolean = raw.hasNone(flags.raw)
 
     override fun toString(): String = formatAccessFlags("ModulePackageAccess", raw, MODULE_PACKAGE_FLAGS)
@@ -121,10 +87,7 @@ public value class ModulePackageAccess(
         public val Synthetic: ModulePackageAccess = ModulePackageAccess(Opcodes.ACC_SYNTHETIC)
         public val Mandated: ModulePackageAccess = ModulePackageAccess(Opcodes.ACC_MANDATED)
 
-        /**
-         * Builds flags by composing the companion constants,
-         * e.g. `ModulePackageAccess { Synthetic + Mandated }`.
-         */
+        /** Builds flags by composing the companion constants, e.g. `ModulePackageAccess { Synthetic + Mandated }`. */
         public inline operator fun invoke(block: Companion.() -> ModulePackageAccess): ModulePackageAccess = block()
     }
 }
@@ -135,13 +98,9 @@ private val MODULE_PACKAGE_FLAGS: List<AccessFlag> =
         AccessFlag.MANDATED,
     )
 
-/**
- * Typed wrapper around JVM `Module.requires` directive flags (JVMS §4.7.25).
- */
+/** Typed wrapper around JVM `Module.requires` directive flags (JVMS §4.7.25). */
 @JvmInline
-public value class ModuleRequireAccess(
-    public val raw: Int,
-) {
+public value class ModuleRequireAccess(public val raw: Int) {
     public val isTransitive: Boolean
         get() = raw.hasAll(Opcodes.ACC_TRANSITIVE)
 
@@ -154,35 +113,23 @@ public value class ModuleRequireAccess(
     public val isMandated: Boolean
         get() = raw.hasAll(Opcodes.ACC_MANDATED)
 
-    /**
-     * Combines these flags with [other] (bitwise OR).
-     */
+    /** Combines these flags with [other] (bitwise OR). */
     public operator fun plus(other: ModuleRequireAccess): ModuleRequireAccess = ModuleRequireAccess(raw or other.raw)
 
-    /**
-     * Returns these flags without [other]'s bits.
-     */
+    /** Returns these flags without [other]'s bits. */
     public operator fun minus(other: ModuleRequireAccess): ModuleRequireAccess =
         ModuleRequireAccess(raw and other.raw.inv())
 
-    /**
-     * Checks whether all bits of [flag] are set.
-     */
+    /** Checks whether all bits of [flag] are set. */
     public operator fun contains(flag: ModuleRequireAccess): Boolean = raw.hasAll(flag.raw)
 
-    /**
-     * Checks whether all of [flags] are set.
-     */
+    /** Checks whether all of [flags] are set. */
     public fun hasAll(flags: ModuleRequireAccess): Boolean = raw.hasAll(flags.raw)
 
-    /**
-     * Checks whether any of [flags] is set.
-     */
+    /** Checks whether any of [flags] is set. */
     public fun hasAny(flags: ModuleRequireAccess): Boolean = raw.hasAny(flags.raw)
 
-    /**
-     * Checks whether none of [flags] is set.
-     */
+    /** Checks whether none of [flags] is set. */
     public fun hasNone(flags: ModuleRequireAccess): Boolean = raw.hasNone(flags.raw)
 
     override fun toString(): String = formatAccessFlags("ModuleRequireAccess", raw, MODULE_REQUIRE_FLAGS)
@@ -195,8 +142,7 @@ public value class ModuleRequireAccess(
         public val Mandated: ModuleRequireAccess = ModuleRequireAccess(Opcodes.ACC_MANDATED)
 
         /**
-         * Builds flags by composing the companion constants,
-         * e.g. `ModuleRequireAccess { Transitive + StaticPhase }`.
+         * Builds flags by composing the companion constants, e.g. `ModuleRequireAccess { Transitive + StaticPhase }`.
          */
         public inline operator fun invoke(block: Companion.() -> ModuleRequireAccess): ModuleRequireAccess = block()
     }
