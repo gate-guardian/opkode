@@ -1,7 +1,7 @@
 [versions]
 kotlin = "2.5.0"
 asm = "9.11.1"
-kotest = "6.2.7"
+kotest = "6.3.0"
 dokka = "2.3.1"
 vanniktechPublish = "0.37.0"
 spotless = "8.12.0"
